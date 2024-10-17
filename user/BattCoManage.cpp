@@ -113,7 +113,7 @@ bool battco::SetDisCharge()
 				if (gWorkShiftMode != 0) // 如果开错峰 并且都不满足核容
 				{
 					DisChargePri_Now = 1; // 核完还有剩余电池 并还处于尖高峰则从优先级1开始放电
-					//							return false;
+										  //							return false;
 				}
 				else
 				{

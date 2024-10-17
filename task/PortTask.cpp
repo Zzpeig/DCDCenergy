@@ -2,61 +2,55 @@
 extern u8 resetCount;
 u8 gtaskdetect1;
 u8 gtaskdetect2;
-extern u8  specilCount2;
-u8 delayalarm=0;
-void PORT_Task(void * pvParameters)
+extern u8 specilCount2;
+u8 delayalarm = 0;
+void PORT_Task(void *pvParameters)
 {
-	  while(1)
+	while (1)
 	{
-		
-		//DownElectronicCtrl();
-			
+
+		// DownElectronicCtrl();
+
 		pgh52c0->portOntick();
-			
-		if(ExistModuleType == 1)
+
+		if (ExistModuleType == 1)
 		{
-			DownElectronicCtrl2();//后续改的	
+			DownElectronicCtrl2(); // 后续改的
 			pgh52c0->SaveEnergyOnTick();
 			DownElectronicDetectAC();
 		}
-		
-		
-		
-		
+
 		delayalarm++;
-		
-		if(delayalarm>50)// 每隔 2s 检查一次告警信息
+
+		if (delayalarm > 50) // 每隔 2s 检查一次告警信息
 		{
-			  delayalarm=0;
-			  OnTickAlarm();
+			delayalarm = 0;
+			OnTickAlarm();
 		}
-			
+
 		BeeAndLed();
-		
-		if((gtaskdetect1<250)&&(gtaskdetect2<250))
+
+		if ((gtaskdetect1 < 250) && (gtaskdetect2 < 250))
 		{
-				gtaskdetect1++;
-				gtaskdetect2++;
-				
-				fwdgt_counter_reload();
+			gtaskdetect1++;
+			gtaskdetect2++;
+
+			fwdgt_counter_reload();
 		}
-		
-		if(resetCount>5)
+
+		if (resetCount > 5)
 		{
-			  resetCount=0;
-			  SoftReset();
+			resetCount = 0;
+			SoftReset();
 		}
-		
-		if(specilCount2>10)
+
+		if (specilCount2 > 10)
 		{
-			 specilCount2=0;
-			 gOled.initSPI();
-			 gOled.Init();//OLED初始化
+			specilCount2 = 0;
+			gOled.initSPI();
+			gOled.Init(); // OLED初始化
 		}
-		
-		
-		 vTaskDelay(40 / portTICK_RATE_MS);	
-		
+
+		vTaskDelay(40 / portTICK_RATE_MS);
 	}
 }
-

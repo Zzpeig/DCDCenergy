@@ -7,20 +7,16 @@
 #define CHECK_TIME 2
 #define CHECK_TYPE 3
 
-
-
-
-s8 SetSPeakData(u8 n,u8 mon,u8 day);
-s8 SetIimeInteval(u8 n,u8 m,u8 hour,u8 min);
-s8 SetIimeIntevalEx(u8 n,u8 m,u8 hour,u8 min);
-void SetSpeakFlag(u8 n,u8 m,SpeakFlag flag);
-SpeakFlag GetSpeakFlag(u8 n,u8 m);
+s8 SetSPeakData(u8 n, u8 mon, u8 day);
+s8 SetIimeInteval(u8 n, u8 m, u8 hour, u8 min);
+s8 SetIimeIntevalEx(u8 n, u8 m, u8 hour, u8 min);
+void SetSpeakFlag(u8 n, u8 m, SpeakFlag flag);
+SpeakFlag GetSpeakFlag(u8 n, u8 m);
 SpeakFlag FindOnSolt(u8 n);
 
-s8 YeardayToDate(u16 yday,u8 *pdate,u8 rtu);
-s16 DateToYearday(u8 mon,u8 day);
-s8 GetTimeInMin(u16 min,u8 *ptime,u8 rtu);
-void checkTimetable(u8 btime,u8 type);
+s8 YeardayToDate(u16 yday, u8 *pdate, u8 rtu);
+s16 DateToYearday(u8 mon, u8 day);
+s8 GetTimeInMin(u16 min, u8 *ptime, u8 rtu);
+void checkTimetable(u8 btime, u8 type);
 
-
-#endif 
+#endif

@@ -1,1280 +1,1080 @@
-//告警历史记录
+// 告警历史记录
 #include "globalval.h"
 #include "LiBattery.h"
 
-u16 gDiInPutFlag=0;
-Alarmbit * gpAlarmbit=(Alarmbit *)&gWarnbit;
+u16 gDiInPutFlag = 0;
+Alarmbit *gpAlarmbit = (Alarmbit *)&gWarnbit;
 
-u16 recordAlarmCount=0;// 第一个表示当显示告警记示位置，第二个表示E2ROM中，告警最大记示数
-u8 alarmdisplay[3]={0,0,0};	
-u8 alarmCount[]={0,0,0};	
-u8 outAlarm[12]={0,0,0,0,0,0,0,0,0,0,0,0};
+u16 recordAlarmCount = 0; // 第一个表示当显示告警记示位置，第二个表示E2ROM中，告警最大记示数
+u8 alarmdisplay[3] = {0, 0, 0};
+u8 alarmCount[] = {0, 0, 0};
+u8 outAlarm[12] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-u8 acAlarmV[8],AlarmVolitage,ACstopflag,mod,galram=0,downflag,battbreak,locdDownFlag;
-u32  moduleBreakFlag=0,moduleCommBreakFlag=0 /*,moduleOutputVolUnderFlag=0,moduleOutputVolOverFlag=0 ,modulecomm=0,*/;
-u8 moduleCommAlarm[8] = {0};		//表达模块通讯故障 48V光电储最多8个模块
+u8 acAlarmV[8], AlarmVolitage, ACstopflag, mod, galram = 0, downflag, battbreak, locdDownFlag;
+u32 moduleBreakFlag = 0, moduleCommBreakFlag = 0 /*,moduleOutputVolUnderFlag=0,moduleOutputVolOverFlag=0 ,modulecomm=0,*/;
+u8 moduleCommAlarm[8] = {0}; // 表达模块通讯故障 48V光电储最多8个模块
 
 u8 gledtimer;
-u8 ation[]={ NO,UNNOMAL,UNNOMAL,BROKEN,BROKEN,BROKEN,BREAK,BREAK,BREAK,BREAK,BREAK,BREAK};
-u8 shift[]={ 28,26,27,20,22,23,21,22,19,29,30,31};
+u8 ation[] = {NO, UNNOMAL, UNNOMAL, BROKEN, BROKEN, BROKEN, BREAK, BREAK, BREAK, BREAK, BREAK, BREAK};
+u8 shift[] = {28, 26, 27, 20, 22, 23, 21, 22, 19, 29, 30, 31};
 
 extern u32 LiBatcomm;
 extern u8 LiBWarnFlag;
 extern u8 gAcOnLineFlag;
 extern u8 usart3ConnetTimeOut;
-u8 ctrl_bee=0;
+u8 ctrl_bee = 0;
 s8 Alarmcount = 0;
 
-void removeModule(u8 nb)//从1号开始
+void removeModule(u8 nb) // 从1号开始
 {
-	u8 i, beh[2]={COMM_BROKEN,BROKEN};
-	
-	//清除告警显示
-	 u16 Altype;
-	
-	for(u8 j=0;j<2;j++){
-		
-		((WarnStruct *)&Altype)->wtype=MODULE;
-	   ((WarnStruct *)&Altype)->wstatus=0;
-	  ((WarnStruct *)&Altype)->nb=nb;
-	  ((WarnStruct *)&Altype)->behavior=beh[j];//查找模块故障及通信故障
-	 
-	 i=0;
-	  for(i=0;i<alarmCount[0];i++)
+	u8 i, beh[2] = {COMM_BROKEN, BROKEN};
+
+	// 清除告警显示
+	u16 Altype;
+
+	for (u8 j = 0; j < 2; j++)
 	{
-		    if(palarmtable[i]==Altype)
-				
-		     break;
-	}
-	  
-	
-	
-	
-	
-	
-	     if(i!=alarmCount[0]) //找到模块故障或通信故障
-			 {
-				for(;i<alarmCount[0];i++)
-				{ 
-						palarmtable[i]= palarmtable[i+1];
-				}
-				
-					 alarmCount[2]--;
-					 alarmCount[0]--;
-						 alarmCount[1]=alarmCount[2];
+
+		((WarnStruct *)&Altype)->wtype = MODULE;
+		((WarnStruct *)&Altype)->wstatus = 0;
+		((WarnStruct *)&Altype)->nb = nb;
+		((WarnStruct *)&Altype)->behavior = beh[j]; // 查找模块故障及通信故障
+
+		i = 0;
+		for (i = 0; i < alarmCount[0]; i++)
+		{
+			if (palarmtable[i] == Altype)
+
+				break;
+		}
+
+		if (i != alarmCount[0]) // 找到模块故障或通信故障
+		{
+			for (; i < alarmCount[0]; i++)
+			{
+				palarmtable[i] = palarmtable[i + 1];
 			}
-			 
-			
-		}		
-			
-			
-			
-		romveModuleMasklist&=(~((u32)1<<(nb-1)));	//设置屏敝位，忽略该位对应的告警
-			
+
+			alarmCount[2]--;
+			alarmCount[0]--;
+			alarmCount[1] = alarmCount[2];
+		}
+	}
+
+	romveModuleMasklist &= (~((u32)1 << (nb - 1))); // 设置屏敝位，忽略该位对应的告警
 }
 
-void minusAlarm(AlarmType type,u8 nb,AlarmBehavior behavior)
-{ u8 i ;
-	
-	
-	 u16 Altype;
-		((WarnStruct *)&Altype)->wtype=type;
-	   ((WarnStruct *)&Altype)->wstatus=0;
-	  ((WarnStruct *)&Altype)->nb=nb;
-	  ((WarnStruct *)&Altype)->behavior=behavior;
-	 // palarmtable[alarmCount[0]]=Altype;
-	
-	  for(i=0;i<alarmCount[0];i++)
+void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
+{
+	u8 i;
+
+	u16 Altype;
+	((WarnStruct *)&Altype)->wtype = type;
+	((WarnStruct *)&Altype)->wstatus = 0;
+	((WarnStruct *)&Altype)->nb = nb;
+	((WarnStruct *)&Altype)->behavior = behavior;
+	// palarmtable[alarmCount[0]]=Altype;
+
+	for (i = 0; i < alarmCount[0]; i++)
 	{
-		    if(palarmtable[i]==Altype)
-				
-		     break;
-	}
-	  
-	
-	
-	
-	
-	
-	     if(i==alarmCount[0]) return ;//没有要去掉的告警
-	
-	for(;i<alarmCount[0];i++)
-	{ 
-		  palarmtable[i]= palarmtable[i+1];	//后面的告警往前面移
-	}
-	
-	   alarmCount[2]--;
-	   alarmCount[0]--;
-	     alarmCount[1]=alarmCount[2];
-	
-	          u16 count=0;
-	          
-	
-	            ((WarnStruct *)&Altype)->wstatus=1;//设置告警恢复标志
-	
-	
-	
-	     u8 tmpSave[12];
-					    *((uTIME*)&tmpSave[0])=gTimer;//保存时间
-							*((u16 *)&tmpSave[6])=Altype;//保存告警信息
-							*((u32 *)&tmpSave[8])=0;//addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
-	        	RecordInfo Record={ &recordAlarmCount,&galarmRecordMax,NULL};	
-	
-	        count=pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG,&Record,ALARM_RECORD_LEN);
-	                pgh52c0->writeI2C(ALARM_DATA_STAR+12*count,tmpSave,12);
-	                count++;//指向下一条记录位置（可看作当前记录数）
+		if (palarmtable[i] == Altype)
 
-					        if(count>=ALARM_RECORD_LEN) count=0;
-														 
-														 
-															
-	             pgh52c0->writeI2C(ALARM_DATA_LEN,(u8 *)&count,2);//写入存储记录数
-							
-							
-							
-	
+			break;
+	}
+
+	if (i == alarmCount[0])
+		return; // 没有要去掉的告警
+
+	for (; i < alarmCount[0]; i++)
+	{
+		palarmtable[i] = palarmtable[i + 1]; // 后面的告警往前面移
+	}
+
+	alarmCount[2]--;
+	alarmCount[0]--;
+	alarmCount[1] = alarmCount[2];
+
+	u16 count = 0;
+
+	((WarnStruct *)&Altype)->wstatus = 1; // 设置告警恢复标志
+
+	u8 tmpSave[12];
+	*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
+	*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
+	*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
+	RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
+
+	count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
+	pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
+	count++; // 指向下一条记录位置（可看作当前记录数）
+
+	if (count >= ALARM_RECORD_LEN)
+		count = 0;
+
+	pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
 }
 
-void addAlarm(AlarmType type,u8 nb,AlarmBehavior behavior)
-{  u16 count=0;
-	
-	
-	  u16 Altype;
-		((WarnStruct *)&Altype)->wtype=type;
-	   ((WarnStruct *)&Altype)->wstatus=0;
-	  ((WarnStruct *)&Altype)->nb=nb;
-	  ((WarnStruct *)&Altype)->behavior=behavior;
-	
-	  palarmtable[alarmCount[0]]=Altype;
-	 alarmCount[0]++;
-	if(alarmCount[0]>99)
-	   alarmCount[0]=0;
-	 if( alarmCount[2]<100)
-	  alarmCount[2]++;
-	 alarmCount[1]= alarmCount[2];
-	 
-	           u8 tmpSave[12];
-					    *((uTIME*)&tmpSave[0])=gTimer;//保存时间
-							*((u16 *)&tmpSave[6])=Altype;//保存告警信息
-							*((u32 *)&tmpSave[8])=0;//addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
-	        	RecordInfo Record={ &recordAlarmCount,&galarmRecordMax,NULL};	
-	
-	               count=pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG,&Record,ALARM_RECORD_LEN);
-	                pgh52c0->writeI2C(ALARM_DATA_STAR+12*count,tmpSave,12);
-	                count++;//指向下一条记录位置（可看作当前记录数）
-	 
+void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
+{
+	u16 count = 0;
 
-					                  if(count>=ALARM_RECORD_LEN) count=0;
-																	
-															
-	             pgh52c0->writeI2C(ALARM_DATA_LEN,(u8 *)&count,2);//写入存储记录数
-					    
-	          
-	 
-	 
+	u16 Altype;
+	((WarnStruct *)&Altype)->wtype = type;
+	((WarnStruct *)&Altype)->wstatus = 0;
+	((WarnStruct *)&Altype)->nb = nb;
+	((WarnStruct *)&Altype)->behavior = behavior;
+
+	palarmtable[alarmCount[0]] = Altype;
+	alarmCount[0]++;
+	if (alarmCount[0] > 99)
+		alarmCount[0] = 0;
+	if (alarmCount[2] < 100)
+		alarmCount[2]++;
+	alarmCount[1] = alarmCount[2];
+
+	u8 tmpSave[12];
+	*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
+	*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
+	*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
+	RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
+
+	count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
+	pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
+	count++; // 指向下一条记录位置（可看作当前记录数）
+
+	if (count >= ALARM_RECORD_LEN)
+		count = 0;
+
+	pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
 }
-
 
 void ledFlash(u8 ledflsah)
 {
-	
 
-       if((ledflsah&0x01)==0x01)
-			 {
-				   if(gledtimer==1)
-					 {
-						 
-						 pgh52c0->m_io.set(WARN_LED,LED_ON);
-					 }
-					 else
-					 {
-						
-						 pgh52c0->m_io.set(WARN_LED,LED_OFF);
-					 }
-			 }
-			 else
-			 {
-				  
-				  pgh52c0->m_io.set(WARN_LED,LED_OFF);
-			 }
+	if ((ledflsah & 0x01) == 0x01)
+	{
+		if (gledtimer == 1)
+		{
 
-			  if((ledflsah&0x02)==0x02)
-			 {
-				   if(gledtimer==1)
-					 {
-							if(gbeeEnable==0)
-							{ 
-									pgh52c0->m_io.set(BEE,BEE_ON );
-							}
-						
-					 }
-					 else
-					 {
-						
-						  pgh52c0->m_io.set(BEE,BEE_OFF );
-					 }
-			 }
-			 else
-			 {
-				   
-				   pgh52c0->m_io.set(BEE,BEE_OFF );
-			 }
+			pgh52c0->m_io.set(WARN_LED, LED_ON);
+		}
+		else
+		{
 
-				
+			pgh52c0->m_io.set(WARN_LED, LED_OFF);
+		}
+	}
+	else
+	{
+
+		pgh52c0->m_io.set(WARN_LED, LED_OFF);
+	}
+
+	if ((ledflsah & 0x02) == 0x02)
+	{
+		if (gledtimer == 1)
+		{
+			if (gbeeEnable == 0)
+			{
+				pgh52c0->m_io.set(BEE, BEE_ON);
+			}
+		}
+		else
+		{
+
+			pgh52c0->m_io.set(BEE, BEE_OFF);
+		}
+	}
+	else
+	{
+
+		pgh52c0->m_io.set(BEE, BEE_OFF);
+	}
 }
-
 
 extern u32 OnlineLiBatt;
 void OnTickAlarm(void)
-{ 
-	
-	
-	 if(genableTimeFlag==0)return;
-	
-			//默认上拉高电平，低电平触发
-		{//DI输入告警 包括 门禁 水浸 烟雾 防雷 风机 空调 市电输入 油机输入 防雷开关 电池熔丝 负载熔丝1 负载熔丝2
-			   for(u8 i=0;i<12;i++)
-			{ 
-				u16 diMask=1;
-				u8   distatus=0;
-				u8* pDC8data=gDCdistribution.pst_status;//(u8 *)gpDCdistribution->GetDataAddr(WRANNING);
-				 if((pgh52c0->m_di._diData&(diMask<<i))!=0)
-				 {
-					    distatus=1;			//默认状态
-				 }
-				 
+{
 
-				 
-				 if(gInPutAlarm[i].st_AlarmTrigger==2)//不产生告警
-				 {
-					   if((gDiInPutFlag&(diMask<<i))!=0)//之前已发生该告警
-							 {
-					        minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType+20),gInPutAlarm[i].st_InputNb,(AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
-								 
-								   
-								         gWarnbit&=~((u32)1<<shift[gInPutAlarm[i].st_AlarmType]);
-								    gDiInPutFlag&=~(diMask<<i);//清除告警标志		 
-							 }
-							 continue;
-				 
-				 }
-				 
-				 
-				 if(distatus==gInPutAlarm[i].st_AlarmTrigger)   
-				 {  
-					 
-					    if((gDiInPutFlag&(diMask<<i))==0)//之前未发生该告警
-							 {
+	if (genableTimeFlag == 0)
+		return;
 
-									
-									
-									  addAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType+20),gInPutAlarm[i].st_InputNb,(AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
-								 
-								   // gWarnbit|=((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//设置告警标志
-								      gWarnbit|=(u32)1<<shift[gInPutAlarm[i].st_AlarmType];//设置告警标志(用在闪灯和蜂鸣器开关判断)
-								 
-								    gDiInPutFlag|=(diMask<<i);//设置告警标志
-								 
-		
-									   if((gInPutAlarm[i].st_AlarmType+20)==LOAD_FUSE1)//设置配电1熔丝告警
-										 {
-											 // tuserfues[0]=1;
-											  pDC8data[0]|=0x80;
-										 }
-										 
-										 if((gInPutAlarm[i].st_AlarmType+20)==LOAD_FUSE2)//设置配电2熔丝告警
-										 {
-											  //tuserfues[1]=1;
-											  pDC8data[1]|=0x80;
-										 }
-										 
-			
-										 
-										 
-									
-							 }
-				 }
-				 else																						
-				 {
-					    
-					    
-					      if((gDiInPutFlag&(diMask<<i))!=0)//之前已发生该告警
-							 {
-					        minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType+20),gInPutAlarm[i].st_InputNb,(AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
-								 
-								     //gWarnbit&=~((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//清除告警标志
-								         gWarnbit&=~((u32)1<<shift[gInPutAlarm[i].st_AlarmType]);
-								    gDiInPutFlag&=~(diMask<<i);//清除告警标志
-								 
-										 
-										 if((gInPutAlarm[i].st_AlarmType+28)==LOAD_FUSE1)//设置配电1熔丝告警
-										 {
-											 // tuserfues[0]=0;
-											 pDC8data[0]&=0x7F;
-										 }
-										 
-										if((gInPutAlarm[i].st_AlarmType+28==LOAD_FUSE2))//设置配电2熔丝告警
-										 {
-											  //tuserfues[1]=0;
-											  pDC8data[1]&=0x7F;
-										 }
-										 
-										 
-							 }
-				 }
-	
+	// 默认上拉高电平，低电平触发
+	{ // DI输入告警 包括 门禁 水浸 烟雾 防雷 风机 空调 市电输入 油机输入 防雷开关 电池熔丝 负载熔丝1 负载熔丝2
+		for (u8 i = 0; i < 12; i++)
+		{
+			u16 diMask = 1;
+			u8 distatus = 0;
+			u8 *pDC8data = gDCdistribution.pst_status; //(u8 *)gpDCdistribution->GetDataAddr(WRANNING);
+			if ((pgh52c0->m_di._diData & (diMask << i)) != 0)
+			{
+				distatus = 1; // 默认状态
 			}
-		}		
 
-      
+			if (gInPutAlarm[i].st_AlarmTrigger == 2) // 不产生告警
+			{
+				if ((gDiInPutFlag & (diMask << i)) != 0) // 之前已发生该告警
+				{
+					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
-
-
-
-
-
-		
-		
-
-		
-		
-		{//直流母线电压（电池电压）    
-					 AlarmVolitage=0;
-					 if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOverVLimit)//过压
-					 {
-						if(gpAlarmbit->bit_OVER_V==0) 
-						addAlarm(OUT_V,0,HIGH_);
-						 gpAlarmbit->bit_OVER_V=1;
-						
-						AlarmVolitage=2;
-					 }
-					 else
-					 {
-							if(gpAlarmbit->bit_OVER_V==1) 
-						minusAlarm(OUT_V,0,HIGH_);
-							gpAlarmbit->bit_OVER_V=0;
-
-					 }
-					 
-					 
-		}	
-		//
-				 
-		if(ExistModuleType==1){//三相交流输入告警			 
-					 
-						 acAlarmV[0]=0;
-						 acAlarmV[1]=0;
-						 acAlarmV[2]=0;
-			       acAlarmV[3]=0;
-			
-					 if(pgACmointor->st_Ua>gInOverVLimit)//A相过压
-					 {
-						if(gpAlarmbit->bit_IN_OVER_VA==0) 
-						 addAlarm(IN_VA,0,HIGH_);
-						 gpAlarmbit->bit_IN_OVER_VA=1;
-							 acAlarmV[0]=2;
-					 }
-					 else
-					 {
-						 if(gpAlarmbit->bit_IN_OVER_VA==1) 
-							 minusAlarm(IN_VA,0,HIGH_);
-							gpAlarmbit->bit_IN_OVER_VA=0;
-						 
-					 }
-					 
-					 	 if(pgACmointor->st_Ia>gInOverILimit)//A相过流
-					 {
-						if(gpAlarmbit->bit_IN_OVER_IA==0) 
-						 addAlarm(IN_IA,0,HIGH_);
-						 gpAlarmbit->bit_IN_OVER_IA=1;
-					 }
-					 else
-					 {
-							if(gpAlarmbit->bit_IN_OVER_IA==1) 
-								minusAlarm(IN_IA,0,HIGH_);
-							gpAlarmbit->bit_IN_OVER_IA=0;
-					 }
-					 
-					 
-			if(pgACmointor->st_Frq>gOverFLimit/10)//频率过高
-			 {
-				if(gpAlarmbit->bit_OVER_FRQ==0) 
-					 addAlarm(FRQ,0,HIGH_);
-					 gpAlarmbit->bit_OVER_FRQ=1;
-					 acAlarmV[3]=2;
-			 }
-			 else
-			 {
-					if(gpAlarmbit->bit_OVER_FRQ==1) 
-					
-						minusAlarm(FRQ,0,HIGH_);
-						gpAlarmbit->bit_OVER_FRQ=0;
-						//acAlarmV[3]=0;
-					
-			 }
-					 
-					 
-					 
-					
-					 
-					 
-					 
-					 if(gSinglePhase==0	)
-					 {
-							
-
-								//三相
-
-               	if(pgACmointor->st_Ub>gInOverVLimit)//B相过压
-							 {
-								if(gpAlarmbit->bit_IN_OVER_VB==0) 
-								 addAlarm(IN_VB,0,HIGH_);
-								 gpAlarmbit->bit_IN_OVER_VB=1;
-									acAlarmV[1]=2;
-							 }
-							 else
-							 {
-								 if(gpAlarmbit->bit_IN_OVER_VB==1) 
-									 minusAlarm(IN_VB,0,HIGH_);
-									gpAlarmbit->bit_IN_OVER_VB=0;
-							
-								
-							 }
-							 
-							 
-							 if(pgACmointor->st_Uc>gInOverVLimit)//C相过压
-							 {
-								if(gpAlarmbit->bit_IN_OVER_VC==0) 
-								 addAlarm(IN_VC,0,HIGH_);
-								 gpAlarmbit->bit_IN_OVER_VC=1;
-								 acAlarmV[2]=2;
-							 }
-							 else
-							 {
-								 if(gpAlarmbit->bit_IN_OVER_VC==1) 
-									 minusAlarm(IN_VC,0,HIGH_);
-									gpAlarmbit->bit_IN_OVER_VC=0;
-							
-							 }
-
-
-							 if(pgACmointor->st_Ib>gInOverILimit)//B相过流
-							 {
-								if(gpAlarmbit->bit_IN_OVER_IB==0) 
-								 addAlarm(IN_IB,0,HIGH_);
-								 gpAlarmbit->bit_IN_OVER_IB=1;
-							 }
-							 else
-							 {
-									if(gpAlarmbit->bit_IN_OVER_IB==1) 
-										minusAlarm(IN_IB,0,HIGH_);
-									gpAlarmbit->bit_IN_OVER_IB=0;
-							 }
-							 
-							 
-							 if(pgACmointor->st_Ic>gInOverILimit)//C相过流
-							 {
-								if(gpAlarmbit->bit_IN_OVER_IC==0) 
-								 addAlarm(IN_IC,0,HIGH_);
-								 gpAlarmbit->bit_IN_OVER_IC=1;
-							 }
-							 else
-							 {
-									 if(gpAlarmbit->bit_IN_OVER_IC==1) 
-										minusAlarm(IN_IC,0,HIGH_);
-									gpAlarmbit->bit_IN_OVER_IC=0;
-							 }
-
-
-
-						 
-							 if(((pgACmointor->st_Ua<5000)&&(pgACmointor->st_Ub<5000)&&(pgACmointor->st_Uc<5000)&&((gAcOnLineFlag==1)||(usart3ConnetTimeOut==1)))||//三相都缺相时，为交流停电
-								     ((gAcOnLineFlag==0)&&(usart3ConnetTimeOut==0)&&((gAcFlag==0)||(gmoduleInputLowV==7))))//交流检测单元不在线时，看三相是否都在欠压缺相状态
-							 {
-								 //三相交流停电状态
-								 if(ACstopflag==0)
-								 {
-								    ACstopflag=1;
-								      acAlarmV[7]=0xE0;//交流停电
-								       mod=2;//电池供电
-								      addAlarm(ACINPUT,0,STOP_SUPPLY);
-							    }
-								
-								   if(*((u16 *)&gpSysData[DCVOLTAGE])<gOutOwrVLimit)//电池欠压
-											 {
-													 if(gpAlarmbit->bit_OWR_V==0) 
-													 addAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													gpAlarmbit->bit_OWR_V=1;
-													 AlarmVolitage=1;
-											 }
-											 else
-											 {
-													 if(gpAlarmbit->bit_OWR_V==1) 
-														 minusAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V=0;
-												
-											 }
-											 
-											 
-									 // if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
-											{
-													 if(gpAlarmbit->bit_OWR_V2==1) 
-														 minusAlarm(OUT_V,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V2=0;
-												
-											 }	 
-											 
-											 
-								
-		
-									
-							 }
-							 else
-							 { //三相交流非停电状态
-									 if(ACstopflag==1) 
-									{  
-										  ACstopflag=0;
-										  minusAlarm(ACINPUT,0,STOP_SUPPLY);
-											acAlarmV[7]=0;
-											mod=0;
-									}
-									
-									     
-									
-									
-									    // if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
-											 {
-													 if(gpAlarmbit->bit_OWR_V==1) 
-														 minusAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V=0;
-												
-											 }
-											 
-											 
-											 
-											  if(*((u16 *)&gpSysData[DCVOLTAGE])<goutPutOwrV)//输出欠压
-											 {
-													 if(gpAlarmbit->bit_OWR_V2==0) 
-													 addAlarm(OUT_V,0,LOW_VOLT);
-													gpAlarmbit->bit_OWR_V2=1;
-													 AlarmVolitage=1;
-											 }
-											 else
-											 {
-													 if(gpAlarmbit->bit_OWR_V2==1) 
-														 minusAlarm(OUT_V,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V2=0;
-												
-											 }	
-									     
-									
-									
-									  	 if(((pgACmointor->st_Ua<5000)&&((gAcOnLineFlag==1)||(usart3ConnetTimeOut==1)))||//A相缺相
-												  ((gAcOnLineFlag==0)&&(usart3ConnetTimeOut==0)&&((gmoduleInputLowV&0x01)==0x01)))
-											 {
-												if(gpAlarmbit->bit_OWR_PHA==0) 
-												 addAlarm(OWR_PHA,0,NO);
-												 gpAlarmbit->bit_OWR_PHA=1;
-													acAlarmV[0]=3;
-											 }
-											 else
-											 {
-												 if(gpAlarmbit->bit_OWR_PHA==1) 
-													 minusAlarm(OWR_PHA,0,NO);
-													gpAlarmbit->bit_OWR_PHA=0;
-
-											 }
-										 
-											 
-											 if((pgACmointor->st_Ua<gInOwrVLimit)&& (gpAlarmbit->bit_OWR_PHA==0))//A相欠压//在对应相位不缺相时，才能产生欠压告警
-												 {
-													if(gpAlarmbit->bit_IN_OWR_VA==0) 
-														 addAlarm(IN_VA,0,LOW_);
-														 gpAlarmbit->bit_IN_OWR_VA=1;
-														acAlarmV[0]=1;
-												 }
-												 else
-												 {
-													 if(gpAlarmbit->bit_IN_OWR_VA==1) 
-														minusAlarm(IN_VA,0,LOW_);
-														gpAlarmbit->bit_IN_OWR_VA=0;
-
-
-												 } 
-											 
-											 
-										 
-										 
-										 
-									  if(((pgACmointor->st_Ub<5000)&&((gAcOnLineFlag==1)||(usart3ConnetTimeOut==1)))||//B相缺相
-											 ((gAcOnLineFlag==0)&&(usart3ConnetTimeOut==0)&&((gmoduleInputLowV&0x02)==0x02)))
-										 {
-											if(gpAlarmbit->bit_OWR_PHB==0) 
-											 addAlarm(OWR_PHB,0,NO);
-											 gpAlarmbit->bit_OWR_PHB=1;
-												acAlarmV[1]=3;
-										 }
-										 else
-										 {
-											 if(gpAlarmbit->bit_OWR_PHB==1) 
-													minusAlarm(OWR_PHB,0,NO);
-												gpAlarmbit->bit_OWR_PHB=0;
- 										
-										 }
-										 
-										 
-										 	if((pgACmointor->st_Ub<gInOwrVLimit)&&(gpAlarmbit->bit_OWR_PHB==0))//B相欠压，在对应相位不缺相时，才能产生欠压告警
-											 {
-												if(gpAlarmbit->bit_IN_OWR_VB==0) 
-												 addAlarm(IN_VB,0,LOW_);
-												 gpAlarmbit->bit_IN_OWR_VB=1;
-													acAlarmV[1]=1;
-											 }
-											 else
-											 {
-												 if(gpAlarmbit->bit_IN_OWR_VB==1) 
-													 minusAlarm(IN_VB,0,LOW_);
-													gpAlarmbit->bit_IN_OWR_VB=0;
-												 
-											 }
-											 
-										 
-										 
-										 
-										 if(((pgACmointor->st_Uc<5000)&&((gAcOnLineFlag==1)||(usart3ConnetTimeOut==1)))||//C相缺相
-											  ((gAcOnLineFlag==0)&&(usart3ConnetTimeOut==0)&&((gmoduleInputLowV&0x04)==0x04)))
-										 {
-
-											if(gpAlarmbit->bit_OWR_PHC==0) 
-											 addAlarm(OWR_PHC,0,NO);
-											 gpAlarmbit->bit_OWR_PHC=1;
-												acAlarmV[2]=3;
-										 }
-										 else
-										 {
-												if(gpAlarmbit->bit_OWR_PHC==1) 
-													minusAlarm(OWR_PHC,0,NO);		 
-												  gpAlarmbit->bit_OWR_PHC=0;										
-												
-										 }
-										 
-										 	if((pgACmointor->st_Uc<gInOwrVLimit)&&(gpAlarmbit->bit_OWR_PHC==0))//C相欠压，在对应相位不缺相时，才能产生欠压告警
-											{
-												if(gpAlarmbit->bit_IN_OWR_VC==0) 
-												 addAlarm(IN_VC,0,LOW_);
-												 gpAlarmbit->bit_IN_OWR_VC=1;
-													acAlarmV[2]=1;
-											}
-											else
-										 {
-												 if(gpAlarmbit->bit_IN_OWR_VC==1) 
-													 minusAlarm(IN_VC,0,LOW_);
-													gpAlarmbit->bit_IN_OWR_VC=0;
-													
-											}	
-									
-									
-										
-                     	if(pgACmointor->st_Frq<gOwrFLimit/10)//频率过低
-											 {
-												if(gpAlarmbit->bit_OWR_FRQ==0) 
-												
-													 addAlarm(FRQ,0,LOW_);
-													 gpAlarmbit->bit_OWR_FRQ=1;
-													 acAlarmV[3]=1;
-												
-											 }
-											 else
-											 {
-													if(gpAlarmbit->bit_OWR_FRQ==1)
-																											
-														minusAlarm(FRQ,0,LOW_);
-														gpAlarmbit->bit_OWR_FRQ=0;
-														//acAlarmV[3]=0;
-													
-											 }										 
-
-									
-							 }
-							 
-						 			 
-
-
-								
-
-
-							 
-								 
+					gWarnbit &= ~((u32)1 << shift[gInPutAlarm[i].st_AlarmType]);
+					gDiInPutFlag &= ~(diMask << i); // 清除告警标志
+				}
+				continue;
 			}
-				else
-			  {
-						 
-						  //if(pgACmointor->st_Ua<5000)//A相缺相
-					   if((gAcFlag==0)||(gmoduleInputLowV==1))//(gmoduleInputLowV==1)
-						 {
-								  //单相停电状态
-									if(gpAlarmbit->bit_OWR_PHA==0) 
-									{
-												gpAlarmbit->bit_OWR_PHA=1;
-													acAlarmV[7]=0xE0;//交流停电
-													 mod=2;//电池供电
-													addAlarm(ACINPUT,0,STOP_SUPPLY);
-									}
 
-							
-							 if(*((u16 *)&gpSysData[DCVOLTAGE])<gOutOwrVLimit)///电池低压
-											 {
-													 if(gpAlarmbit->bit_OWR_V==0) 
-													 addAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													gpAlarmbit->bit_OWR_V=1;
-													 AlarmVolitage=1;
-											 }
-											 else
-											 {
-													 if(gpAlarmbit->bit_OWR_V==1) 
-														 minusAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V=0;
-												
-											 }
-									
-									
-								// if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
-											{
-													 if(gpAlarmbit->bit_OWR_V2==1) 
-														 minusAlarm(OUT_V,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V2=0;
-												
-											 }	 			 
-											 
-									
-									
-							
-								
-						 }
-						 else
-						 {
-							    //单相非停电状态
-							    // if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
-							      {
-													 if(gpAlarmbit->bit_OWR_V==1) 
-														 minusAlarm(BATTSUPPLY_ALARM,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V=0;
-												
-									  }
-										
-										
-											  if(*((u16 *)&gpSysData[DCVOLTAGE])<goutPutOwrV)//输出欠压
-											 {
-													 if(gpAlarmbit->bit_OWR_V2==0) 
-													 addAlarm(OUT_V,0,LOW_VOLT);
-													gpAlarmbit->bit_OWR_V2=1;
-													 AlarmVolitage=1;
-											 }
-											 else
-											 {
-													 if(gpAlarmbit->bit_OWR_V2==1) 
-														 minusAlarm(OUT_V,0,LOW_VOLT);
-													 gpAlarmbit->bit_OWR_V2=0;
-												
-											 }	
-							 
-							 
-							 
-							 
-							 
-							 
-							 
-							      if(pgACmointor->st_Ua<gInOwrVLimit)//A相欠压
-									 {
-										if(gpAlarmbit->bit_IN_OWR_VA==0) 
-											 addAlarm(IN_VA,0,LOW_);
-											 gpAlarmbit->bit_IN_OWR_VA=1;
-											acAlarmV[0]=1;
-									 }
-									 else
-									 {
-										 if(gpAlarmbit->bit_IN_OWR_VA==1) 
-											minusAlarm(IN_VA,0,LOW_);
-											gpAlarmbit->bit_IN_OWR_VA=0;
+			if (distatus == gInPutAlarm[i].st_AlarmTrigger)
+			{
 
+				if ((gDiInPutFlag & (diMask << i)) == 0) // 之前未发生该告警
+				{
 
-									 }
-							 
-							 
-							    if(gpAlarmbit->bit_OWR_PHA==1) 
-									{  
-										  gpAlarmbit->bit_OWR_PHA=0;
-										  minusAlarm(ACINPUT,0,STOP_SUPPLY);
-											acAlarmV[7]=0;
-											mod=0;
-									}
-									
-									if(pgACmointor->st_Frq<gOwrFLimit/10)//频率过低
-									{
-												if(gpAlarmbit->bit_OWR_FRQ==0) 
-												 addAlarm(FRQ,0,LOW_);
-												 gpAlarmbit->bit_OWR_FRQ=1;
-												 acAlarmV[3]=1;
-									}
-									else
-									{
-													if(gpAlarmbit->bit_OWR_FRQ==1) 
-													minusAlarm(FRQ,0,LOW_);
-													gpAlarmbit->bit_OWR_FRQ=0;
-													 //acAlarmV[3]=0;
-									}				
-									
-							 
-							 
-							} 
-						 
-					 }
-					 
-		}			 
-		//			 
-					 
+					addAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
+					// gWarnbit|=((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//设置告警标志
+					gWarnbit |= (u32)1 << shift[gInPutAlarm[i].st_AlarmType]; // 设置告警标志(用在闪灯和蜂鸣器开关判断)
 
-		if(ExistModuleType==1){//模块告警							 
-					u8 * moduleAlarm=(u8 *)pModuledata->GetDataAddr(WRANNING); 
-					u8 * moduleph=	(u8 *)pModuledata->GetDataAddr(PHASEPOSITION);
-					u8 * moduleType=((u8 *)pModuledata->GetDataAddr(MODULETYPE));
-					u8 * moduleUnderVol=	(u8 *)pModuledata->GetDataAddr(OUTPUTUNDERVOLTAGE);			
-					u8 * moduleOverVol=	(u8 *)pModuledata->GetDataAddr(OUTPUTOVERVOLTAGE);	
-					u32  tmp=1;			//tmp的每一位用来对应同一告警下的不同模块 标志哪一个模块的告警
-			
-			   if(ACstopflag==0){//只有不停电时、选择系统有模块模式才产生模块告警
-					 for(u8 i=0;i<ModuleOnlineMessage[2];i++)
-					    {  
-								
-								   if((moduleph[i]%3==0x01)&&((gmoduleInputLowV&0x01)==0x01))
-									 {
-										   tmp<<=1;
-										   continue;//跳过相应相位缺相的模块产生告警
-									 }
-									 
-									  if((moduleph[i]%3==0x02)&&((gmoduleInputLowV&0x02)==0x02))
-									 {
-										   tmp<<=1;
-										   continue;//跳过相应相位缺相的模块产生告警
-									 }
-								
-								
-								  	  if((moduleph[i]%3==0)&&(moduleph[i]!=0)&&((gmoduleInputLowV&0x04)==0x04))
-									 {
-										   tmp<<=1;
-										   continue;//跳过相应相位缺相的模块产生告警
-									 }
-								
-								
-								
-								  if(moduleAlarm[i]==1)//模块故障
-									{
-										if(moduleType[i]==ACDC)
-										{
-											if((moduleBreakFlag&tmp)==0)
-											 addAlarm(MODULE,i+1,BROKEN);
-										    moduleBreakFlag|=tmp;
-										} 		
-									}
-									else            
-									{
-										    if((moduleBreakFlag&tmp)!=0)
-												minusAlarm(MODULE,i+1,BROKEN);//模块故障恢复
-										 	moduleBreakFlag&=~tmp;
-									}
-								
-								
-								  if((pModule->m_ModuleCommStatus&tmp)==0)//通信断开
-									{
-										   if((moduleCommBreakFlag&tmp)==0)
-										    addAlarm(MODULE,i+1,COMM_BROKEN);
-									   	moduleCommBreakFlag|=tmp;
-									}
-									else//通信连接上
-									{
-										  if((moduleCommBreakFlag&tmp)!=0)
-												minusAlarm(MODULE,i+1,COMM_BROKEN);//通信故障恢复
-										 	moduleCommBreakFlag&=~tmp;
-									}
-									
-//									//模块输出电压低告警
-//									if(moduleUnderVol[i] ==1)
-//									{
-//										if((moduleOutputVolUnderFlag&tmp) == 0)
-//										{
-//											addAlarm(MODULE,i+1,LOW_VOLT);
-//										}
-//										moduleOutputVolUnderFlag|=tmp;
-//									}
-//									else
-//									{
-//										if((moduleOutputVolUnderFlag&tmp) != 0)
-//										{
-//											minusAlarm(MODULE,i+1,LOW_VOLT);
-//										}
-//										moduleOutputVolUnderFlag&=~tmp;
-//									}
-//									
-//									//模块输出电压高告警
-//									if(moduleOverVol[i] ==1)
-//									{
-//										if((moduleOutputVolOverFlag&tmp) == 0)
-//										{
-//											addAlarm(MODULE,i+1,HIGH_VOLT);
-//										}
-//										moduleOutputVolOverFlag|=tmp;
-//									}
-//									else
-//									{
-//										if((moduleOutputVolOverFlag&tmp) != 0)
-//										{
-//											minusAlarm(MODULE,i+1,HIGH_VOLT);
-//										}
-//										moduleOutputVolOverFlag&=~tmp;
-//									}
-									
-								   tmp<<=1;
-							}	
-						}							
-				}	
-		//
-				
-		{//电池温度告警
-			 
-												 if(*((s16 *)(&gpSysData[ENV_TEMP]))>ghtemp)
-												 {
-															if(gpAlarmbit->bit_BATT_HTEMP==0)
-															{addAlarm(BATT_TEMP,0,HIGH_);
-																 galram=2;//过高
-															}
-																	gpAlarmbit->bit_BATT_HTEMP=1;
-															  
-												 }
-												 else
-												 {
-															 if(gpAlarmbit->bit_BATT_HTEMP==1)
-															 {minusAlarm(BATT_TEMP,0,HIGH_);
-																  galram=0;//正常
-															 }
-													 
-																gpAlarmbit->bit_BATT_HTEMP=0;
-															
-												 }										 
-												 
-												 if(*((s16 *)(&gpSysData[ENV_TEMP]))<((s16)gltemp)&&(*((s16 *)(&gpSysData[ENV_TEMP]))>-2900))
-												 {
-															if(gpAlarmbit->bit_BATT_LTEMP==0)
-															{
-																	addAlarm(BATT_TEMP,0,LOW_);
-																  galram=1;//过低
-															}
-																	gpAlarmbit->bit_BATT_LTEMP=1;
-															   
-												 }
-												 else
-												 {
-																 if(gpAlarmbit->bit_BATT_LTEMP==1)
-																 {
-																	  minusAlarm(BATT_TEMP,0,LOW_);
-																	 galram=0;//正常
-																 }
-																gpAlarmbit->bit_BATT_LTEMP=0;
-																 
-												 }			
+					gDiInPutFlag |= (diMask << i); // 设置告警标志
 
-		}	
-		//
-												 
-		{//电池电流告警										 
-												
-												if((*((s16 *)(&gpSysData[TOTAL_BATTI]))<-15)&& OnlineLiBatt == 0)//备电电流
-												 {
-													 if(gpAlarmbit->bit_BATTSUPPLY_ALARM==0)
+					if ((gInPutAlarm[i].st_AlarmType + 20) == LOAD_FUSE1) // 设置配电1熔丝告警
+					{
+						// tuserfues[0]=1;
+						pDC8data[0] |= 0x80;
+					}
 
-													 addAlarm(BATTSUPPLY_ALARM,0,NO);
-																	gpAlarmbit->bit_BATTSUPPLY_ALARM=1;
-												 }
-												 else
-												 {
-													if(gpAlarmbit->bit_BATTSUPPLY_ALARM==1)
-																	minusAlarm(BATTSUPPLY_ALARM,0,NO);
-													 
-																	gpAlarmbit->bit_BATTSUPPLY_ALARM=0;
-												 }
-												 
-												 
-		}										 
-		//									 
-																					 
-		{//电池下电及告警
-			
+					if ((gInPutAlarm[i].st_AlarmType + 20) == LOAD_FUSE2) // 设置配电2熔丝告警
+					{
+						// tuserfues[1]=1;
+						pDC8data[1] |= 0x80;
+					}
+				}
+			}
+			else
+			{
 
-						 if(gbattDownMod==1)	
-							{					 
-								if(*((u16 *)&gpSysData[DCVOLTAGE])<gdownV)
-								{
-									 
-									downflag=0x80;
-									 if(gpAlarmbit->bit_BATTDOWN_ALARM ==0)
-									 {  
-										 addAlarm(BATTDOWN_ALARM,0,NO);
-											 gpAlarmbit->bit_BATTDOWN_ALARM=1; 
-											//gsecondtimer2=0;
-									 }
-									 if(gbattDownDelay==0)
-										pgh52c0->m_do._doBit.output2=1;//DO b2对于应OC11 电池下电
-									 
-									 
-								}
-								else
-								{  if(*((u16 *)&gpSysData[DCVOLTAGE])>(recoverbat))
-											{
-												 pgh52c0->m_do._doBit.output2=0;//DO对于应DO11
-												downflag=0;
-												
-												 if(gpAlarmbit->bit_BATTDOWN_ALARM ==1)
-												 {
-													 minusAlarm(BATTDOWN_ALARM,0,NO);
-													 gbattDownDelay=30;
-												 }
-												gpAlarmbit->bit_BATTDOWN_ALARM=0; 
-											}
-								}
-							}
-							else if(gbattDownMod==2)
-							{
-										if(gbattDownCount==0)
-											{
-													pgh52c0->m_do._doBit.output2=1;//DO b2对于应DO11 电池下电
-													downflag=0x80;
-													 if(gpAlarmbit->bit_BATTDOWN_ALARM ==0)
-														 addAlarm(BATTDOWN_ALARM,0,NO);
-														 gpAlarmbit->bit_BATTDOWN_ALARM=1; 
-												 
-												
-											}
-											else
-											{
-													 pgh52c0->m_do._doBit.output2=0;//DO b2对于应DO11
-													downflag=0;
-													if(gpAlarmbit->bit_BATTDOWN_ALARM ==1)
-													 minusAlarm(BATTDOWN_ALARM,0,NO);
-													gpAlarmbit->bit_BATTDOWN_ALARM=0; 
-											}
-														
-									
-							}
-							else
-							{
-									pgh52c0->m_do._doBit.output2=0;//DO b2对于应DO10
-									downflag=0;
-								
-									if(gpAlarmbit->bit_BATTDOWN_ALARM ==1)
-									 minusAlarm(BATTDOWN_ALARM,0,NO);
-								 gpAlarmbit->bit_BATTDOWN_ALARM=0; 
-								
-							}		
+				if ((gDiInPutFlag & (diMask << i)) != 0) // 之前已发生该告警
+				{
+					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
-              //电池供电故障
-             if(ghadbattflag==0)	
-						 {
-									 if(battbreak==0)		
-									 {									 
-											addAlarm(BATTSUPPLY_ALARM,0,BROKEN);
-											battbreak=1;
-									 }
-								    	 
-						 }
-            else
-						{
-									 if(battbreak==1)		
-									 {									 
-										 minusAlarm(BATTSUPPLY_ALARM,0,BROKEN);
-										 battbreak=0;
-									 }
-						}							
-												 
-												 
+					// gWarnbit&=~((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//清除告警标志
+					gWarnbit &= ~((u32)1 << shift[gInPutAlarm[i].st_AlarmType]);
+					gDiInPutFlag &= ~(diMask << i); // 清除告警标志
+
+					if ((gInPutAlarm[i].st_AlarmType + 28) == LOAD_FUSE1) // 设置配电1熔丝告警
+					{
+						// tuserfues[0]=0;
+						pDC8data[0] &= 0x7F;
+					}
+
+					if ((gInPutAlarm[i].st_AlarmType + 28 == LOAD_FUSE2)) // 设置配电2熔丝告警
+					{
+						// tuserfues[1]=0;
+						pDC8data[1] &= 0x7F;
+					}
+				}
+			}
 		}
-		
-		{	//锂电告警 qpz
-			Process_BMS_AlarmAndProtection();
-		}											
+	}
 
+	{ // 直流母线电压（电池电压）
+		AlarmVolitage = 0;
+		if (*((u16 *)&gpSysData[DCVOLTAGE]) > gOutOverVLimit) // 过压
+		{
+			if (gpAlarmbit->bit_OVER_V == 0)
+				addAlarm(OUT_V, 0, HIGH_);
+			gpAlarmbit->bit_OVER_V = 1;
 
-		if((gWarnbit&0x007fffE0)!=0)//检查输入告警
-		        outAlarm[0]=1;
-				else
-					  outAlarm[0]=0;
-				
-				  if((gWarnbit&0x00000017)!=0)//检查输出告警
-		        outAlarm[1]=1;
-				else
-					  outAlarm[1]=0;
-				
-			if(((moduleBreakFlag&romveModuleMasklist)|(moduleCommBreakFlag&romveModuleMasklist))!=0)//模块告警
-					{
-						outAlarm[2]=1;
-					}
-					else
-					{
-							outAlarm[2]=0;
-					}
-					
-				 if((gWarnbit&0xE0000000)!=0)//熔丝告警
-		        outAlarm[3]=1;
-				else
-					  outAlarm[3]=0;
-				
-				  if((gWarnbit&0x0f800000)!=0)//环境
-		        outAlarm[4]=1;
-				else
-					  outAlarm[4]=0;
-				
-				if((outAlarm[0]+outAlarm[1]+outAlarm[2]+outAlarm[3]+outAlarm[4])>0) //共公告警
+			AlarmVolitage = 2;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_OVER_V == 1)
+				minusAlarm(OUT_V, 0, HIGH_);
+			gpAlarmbit->bit_OVER_V = 0;
+		}
+	}
+	//
+
+	if (ExistModuleType == 1)
+	{ // 三相交流输入告警
+
+		acAlarmV[0] = 0;
+		acAlarmV[1] = 0;
+		acAlarmV[2] = 0;
+		acAlarmV[3] = 0;
+
+		if (pgACmointor->st_Ua > gInOverVLimit) // A相过压
+		{
+			if (gpAlarmbit->bit_IN_OVER_VA == 0)
+				addAlarm(IN_VA, 0, HIGH_);
+			gpAlarmbit->bit_IN_OVER_VA = 1;
+			acAlarmV[0] = 2;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_IN_OVER_VA == 1)
+				minusAlarm(IN_VA, 0, HIGH_);
+			gpAlarmbit->bit_IN_OVER_VA = 0;
+		}
+
+		if (pgACmointor->st_Ia > gInOverILimit) // A相过流
+		{
+			if (gpAlarmbit->bit_IN_OVER_IA == 0)
+				addAlarm(IN_IA, 0, HIGH_);
+			gpAlarmbit->bit_IN_OVER_IA = 1;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_IN_OVER_IA == 1)
+				minusAlarm(IN_IA, 0, HIGH_);
+			gpAlarmbit->bit_IN_OVER_IA = 0;
+		}
+
+		if (pgACmointor->st_Frq > gOverFLimit / 10) // 频率过高
+		{
+			if (gpAlarmbit->bit_OVER_FRQ == 0)
+				addAlarm(FRQ, 0, HIGH_);
+			gpAlarmbit->bit_OVER_FRQ = 1;
+			acAlarmV[3] = 2;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_OVER_FRQ == 1)
+
+				minusAlarm(FRQ, 0, HIGH_);
+			gpAlarmbit->bit_OVER_FRQ = 0;
+			// acAlarmV[3]=0;
+		}
+
+		if (gSinglePhase == 0)
+		{
+
+			// 三相
+
+			if (pgACmointor->st_Ub > gInOverVLimit) // B相过压
+			{
+				if (gpAlarmbit->bit_IN_OVER_VB == 0)
+					addAlarm(IN_VB, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_VB = 1;
+				acAlarmV[1] = 2;
+			}
+			else
+			{
+				if (gpAlarmbit->bit_IN_OVER_VB == 1)
+					minusAlarm(IN_VB, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_VB = 0;
+			}
+
+			if (pgACmointor->st_Uc > gInOverVLimit) // C相过压
+			{
+				if (gpAlarmbit->bit_IN_OVER_VC == 0)
+					addAlarm(IN_VC, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_VC = 1;
+				acAlarmV[2] = 2;
+			}
+			else
+			{
+				if (gpAlarmbit->bit_IN_OVER_VC == 1)
+					minusAlarm(IN_VC, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_VC = 0;
+			}
+
+			if (pgACmointor->st_Ib > gInOverILimit) // B相过流
+			{
+				if (gpAlarmbit->bit_IN_OVER_IB == 0)
+					addAlarm(IN_IB, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_IB = 1;
+			}
+			else
+			{
+				if (gpAlarmbit->bit_IN_OVER_IB == 1)
+					minusAlarm(IN_IB, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_IB = 0;
+			}
+
+			if (pgACmointor->st_Ic > gInOverILimit) // C相过流
+			{
+				if (gpAlarmbit->bit_IN_OVER_IC == 0)
+					addAlarm(IN_IC, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_IC = 1;
+			}
+			else
+			{
+				if (gpAlarmbit->bit_IN_OVER_IC == 1)
+					minusAlarm(IN_IC, 0, HIGH_);
+				gpAlarmbit->bit_IN_OVER_IC = 0;
+			}
+
+			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // 三相都缺相时，为交流停电
+				((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gAcFlag == 0) || (gmoduleInputLowV == 7))))												   // 交流检测单元不在线时，看三相是否都在欠压缺相状态
+			{
+				// 三相交流停电状态
+				if (ACstopflag == 0)
 				{
-					outAlarm[5]=1;
+					ACstopflag = 1;
+					acAlarmV[7] = 0xE0; // 交流停电
+					mod = 2;			// 电池供电
+					addAlarm(ACINPUT, 0, STOP_SUPPLY);
+				}
+
+				if (*((u16 *)&gpSysData[DCVOLTAGE]) < gOutOwrVLimit) // 电池欠压
+				{
+					if (gpAlarmbit->bit_OWR_V == 0)
+						addAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 1;
+					AlarmVolitage = 1;
 				}
 				else
 				{
-					outAlarm[5]=0;
+					if (gpAlarmbit->bit_OWR_V == 1)
+						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 0;
 				}
-				if(locdDownFlag!=0)//负载下电
+
+				// if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
 				{
-					outAlarm[10]=1;
-				}
-				else
-				{
-					outAlarm[10]=0;
-				}
-				 if((gWarnbit&0x00000008)!=0)//电池下电
-				 {
-					outAlarm[11]=1;
-				}
-				else
-				{
-					outAlarm[11]=0;
-				}
-							
-			  for(u8 i=0;i<9;i++)			
-				{
-				 if( gInPutAlarm[i].st_behavior>0)
-				{
-				  if(outAlarm[gInPutAlarm[i].st_behavior-1]!=0)
-					{
-						//动作继电器
-						 pgh52c0->setdo(13-i);//output13对应于实际硬件的 端口1     output8 对应于实际硬件的 端口5 
-					}
-					else
-					{
-						//关闭继电器
-						 pgh52c0->clrdo(13-i);
-					}
-				}
-				else
-				{
-					//关闭继电器
-						 pgh52c0->clrdo(13-i);
+					if (gpAlarmbit->bit_OWR_V2 == 1)
+						minusAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 0;
 				}
 			}
-				
+			else
+			{ // 三相交流非停电状态
+				if (ACstopflag == 1)
+				{
+					ACstopflag = 0;
+					minusAlarm(ACINPUT, 0, STOP_SUPPLY);
+					acAlarmV[7] = 0;
+					mod = 0;
+				}
 
-					
+				// if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
+				{
+					if (gpAlarmbit->bit_OWR_V == 1)
+						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 0;
+				}
+
+				if (*((u16 *)&gpSysData[DCVOLTAGE]) < goutPutOwrV) // 输出欠压
+				{
+					if (gpAlarmbit->bit_OWR_V2 == 0)
+						addAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 1;
+					AlarmVolitage = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_V2 == 1)
+						minusAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 0;
+				}
+
+				if (((pgACmointor->st_Ua < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // A相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x01) == 0x01)))
+				{
+					if (gpAlarmbit->bit_OWR_PHA == 0)
+						addAlarm(OWR_PHA, 0, NO);
+					gpAlarmbit->bit_OWR_PHA = 1;
+					acAlarmV[0] = 3;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_PHA == 1)
+						minusAlarm(OWR_PHA, 0, NO);
+					gpAlarmbit->bit_OWR_PHA = 0;
+				}
+
+				if ((pgACmointor->st_Ua < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHA == 0)) // A相欠压//在对应相位不缺相时，才能产生欠压告警
+				{
+					if (gpAlarmbit->bit_IN_OWR_VA == 0)
+						addAlarm(IN_VA, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VA = 1;
+					acAlarmV[0] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_IN_OWR_VA == 1)
+						minusAlarm(IN_VA, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VA = 0;
+				}
+
+				if (((pgACmointor->st_Ub < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // B相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x02) == 0x02)))
+				{
+					if (gpAlarmbit->bit_OWR_PHB == 0)
+						addAlarm(OWR_PHB, 0, NO);
+					gpAlarmbit->bit_OWR_PHB = 1;
+					acAlarmV[1] = 3;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_PHB == 1)
+						minusAlarm(OWR_PHB, 0, NO);
+					gpAlarmbit->bit_OWR_PHB = 0;
+				}
+
+				if ((pgACmointor->st_Ub < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHB == 0)) // B相欠压，在对应相位不缺相时，才能产生欠压告警
+				{
+					if (gpAlarmbit->bit_IN_OWR_VB == 0)
+						addAlarm(IN_VB, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VB = 1;
+					acAlarmV[1] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_IN_OWR_VB == 1)
+						minusAlarm(IN_VB, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VB = 0;
+				}
+
+				if (((pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // C相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x04) == 0x04)))
+				{
+
+					if (gpAlarmbit->bit_OWR_PHC == 0)
+						addAlarm(OWR_PHC, 0, NO);
+					gpAlarmbit->bit_OWR_PHC = 1;
+					acAlarmV[2] = 3;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_PHC == 1)
+						minusAlarm(OWR_PHC, 0, NO);
+					gpAlarmbit->bit_OWR_PHC = 0;
+				}
+
+				if ((pgACmointor->st_Uc < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHC == 0)) // C相欠压，在对应相位不缺相时，才能产生欠压告警
+				{
+					if (gpAlarmbit->bit_IN_OWR_VC == 0)
+						addAlarm(IN_VC, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VC = 1;
+					acAlarmV[2] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_IN_OWR_VC == 1)
+						minusAlarm(IN_VC, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VC = 0;
+				}
+
+				if (pgACmointor->st_Frq < gOwrFLimit / 10) // 频率过低
+				{
+					if (gpAlarmbit->bit_OWR_FRQ == 0)
+
+						addAlarm(FRQ, 0, LOW_);
+					gpAlarmbit->bit_OWR_FRQ = 1;
+					acAlarmV[3] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_FRQ == 1)
+
+						minusAlarm(FRQ, 0, LOW_);
+					gpAlarmbit->bit_OWR_FRQ = 0;
+					// acAlarmV[3]=0;
+				}
+			}
+		}
+		else
+		{
+
+			// if(pgACmointor->st_Ua<5000)//A相缺相
+			if ((gAcFlag == 0) || (gmoduleInputLowV == 1)) //(gmoduleInputLowV==1)
+			{
+				// 单相停电状态
+				if (gpAlarmbit->bit_OWR_PHA == 0)
+				{
+					gpAlarmbit->bit_OWR_PHA = 1;
+					acAlarmV[7] = 0xE0; // 交流停电
+					mod = 2;			// 电池供电
+					addAlarm(ACINPUT, 0, STOP_SUPPLY);
+				}
+
+				if (*((u16 *)&gpSysData[DCVOLTAGE]) < gOutOwrVLimit) /// 电池低压
+				{
+					if (gpAlarmbit->bit_OWR_V == 0)
+						addAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 1;
+					AlarmVolitage = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_V == 1)
+						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 0;
+				}
+
+				// if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
+				{
+					if (gpAlarmbit->bit_OWR_V2 == 1)
+						minusAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 0;
+				}
+			}
+			else
+			{
+				// 单相非停电状态
+				//  if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
+				{
+					if (gpAlarmbit->bit_OWR_V == 1)
+						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V = 0;
+				}
+
+				if (*((u16 *)&gpSysData[DCVOLTAGE]) < goutPutOwrV) // 输出欠压
+				{
+					if (gpAlarmbit->bit_OWR_V2 == 0)
+						addAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 1;
+					AlarmVolitage = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_V2 == 1)
+						minusAlarm(OUT_V, 0, LOW_VOLT);
+					gpAlarmbit->bit_OWR_V2 = 0;
+				}
+
+				if (pgACmointor->st_Ua < gInOwrVLimit) // A相欠压
+				{
+					if (gpAlarmbit->bit_IN_OWR_VA == 0)
+						addAlarm(IN_VA, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VA = 1;
+					acAlarmV[0] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_IN_OWR_VA == 1)
+						minusAlarm(IN_VA, 0, LOW_);
+					gpAlarmbit->bit_IN_OWR_VA = 0;
+				}
+
+				if (gpAlarmbit->bit_OWR_PHA == 1)
+				{
+					gpAlarmbit->bit_OWR_PHA = 0;
+					minusAlarm(ACINPUT, 0, STOP_SUPPLY);
+					acAlarmV[7] = 0;
+					mod = 0;
+				}
+
+				if (pgACmointor->st_Frq < gOwrFLimit / 10) // 频率过低
+				{
+					if (gpAlarmbit->bit_OWR_FRQ == 0)
+						addAlarm(FRQ, 0, LOW_);
+					gpAlarmbit->bit_OWR_FRQ = 1;
+					acAlarmV[3] = 1;
+				}
+				else
+				{
+					if (gpAlarmbit->bit_OWR_FRQ == 1)
+						minusAlarm(FRQ, 0, LOW_);
+					gpAlarmbit->bit_OWR_FRQ = 0;
+					// acAlarmV[3]=0;
+				}
+			}
+		}
+	}
+	//
+
+	if (ExistModuleType == 1)
+	{ // 模块告警
+		u8 *moduleAlarm = (u8 *)pModuledata->GetDataAddr(WRANNING);
+		u8 *moduleph = (u8 *)pModuledata->GetDataAddr(PHASEPOSITION);
+		u8 *moduleType = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+		u8 *moduleUnderVol = (u8 *)pModuledata->GetDataAddr(OUTPUTUNDERVOLTAGE);
+		u8 *moduleOverVol = (u8 *)pModuledata->GetDataAddr(OUTPUTOVERVOLTAGE);
+		u32 tmp = 1; // tmp的每一位用来对应同一告警下的不同模块 标志哪一个模块的告警
+
+		if (ACstopflag == 0)
+		{ // 只有不停电时、选择系统有模块模式才产生模块告警
+			for (u8 i = 0; i < ModuleOnlineMessage[2]; i++)
+			{
+
+				if ((moduleph[i] % 3 == 0x01) && ((gmoduleInputLowV & 0x01) == 0x01))
+				{
+					tmp <<= 1;
+					continue; // 跳过相应相位缺相的模块产生告警
+				}
+
+				if ((moduleph[i] % 3 == 0x02) && ((gmoduleInputLowV & 0x02) == 0x02))
+				{
+					tmp <<= 1;
+					continue; // 跳过相应相位缺相的模块产生告警
+				}
+
+				if ((moduleph[i] % 3 == 0) && (moduleph[i] != 0) && ((gmoduleInputLowV & 0x04) == 0x04))
+				{
+					tmp <<= 1;
+					continue; // 跳过相应相位缺相的模块产生告警
+				}
+
+				if (moduleAlarm[i] == 1) // 模块故障
+				{
+					if (moduleType[i] == ACDC)
+					{
+						if ((moduleBreakFlag & tmp) == 0)
+							addAlarm(MODULE, i + 1, BROKEN);
+						moduleBreakFlag |= tmp;
+					}
+				}
+				else
+				{
+					if ((moduleBreakFlag & tmp) != 0)
+						minusAlarm(MODULE, i + 1, BROKEN); // 模块故障恢复
+					moduleBreakFlag &= ~tmp;
+				}
+
+				if ((pModule->m_ModuleCommStatus & tmp) == 0) // 通信断开
+				{
+					if ((moduleCommBreakFlag & tmp) == 0)
+						addAlarm(MODULE, i + 1, COMM_BROKEN);
+					moduleCommBreakFlag |= tmp;
+				}
+				else // 通信连接上
+				{
+					if ((moduleCommBreakFlag & tmp) != 0)
+						minusAlarm(MODULE, i + 1, COMM_BROKEN); // 通信故障恢复
+					moduleCommBreakFlag &= ~tmp;
+				}
+
+				//									//模块输出电压低告警
+				//									if(moduleUnderVol[i] ==1)
+				//									{
+				//										if((moduleOutputVolUnderFlag&tmp) == 0)
+				//										{
+				//											addAlarm(MODULE,i+1,LOW_VOLT);
+				//										}
+				//										moduleOutputVolUnderFlag|=tmp;
+				//									}
+				//									else
+				//									{
+				//										if((moduleOutputVolUnderFlag&tmp) != 0)
+				//										{
+				//											minusAlarm(MODULE,i+1,LOW_VOLT);
+				//										}
+				//										moduleOutputVolUnderFlag&=~tmp;
+				//									}
+				//
+				//									//模块输出电压高告警
+				//									if(moduleOverVol[i] ==1)
+				//									{
+				//										if((moduleOutputVolOverFlag&tmp) == 0)
+				//										{
+				//											addAlarm(MODULE,i+1,HIGH_VOLT);
+				//										}
+				//										moduleOutputVolOverFlag|=tmp;
+				//									}
+				//									else
+				//									{
+				//										if((moduleOutputVolOverFlag&tmp) != 0)
+				//										{
+				//											minusAlarm(MODULE,i+1,HIGH_VOLT);
+				//										}
+				//										moduleOutputVolOverFlag&=~tmp;
+				//									}
+
+				tmp <<= 1;
+			}
+		}
+	}
+	//
+
+	{ // 电池温度告警
+
+		if (*((s16 *)(&gpSysData[ENV_TEMP])) > ghtemp)
+		{
+			if (gpAlarmbit->bit_BATT_HTEMP == 0)
+			{
+				addAlarm(BATT_TEMP, 0, HIGH_);
+				galram = 2; // 过高
+			}
+			gpAlarmbit->bit_BATT_HTEMP = 1;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_BATT_HTEMP == 1)
+			{
+				minusAlarm(BATT_TEMP, 0, HIGH_);
+				galram = 0; // 正常
+			}
+
+			gpAlarmbit->bit_BATT_HTEMP = 0;
+		}
+
+		if (*((s16 *)(&gpSysData[ENV_TEMP])) < ((s16)gltemp) && (*((s16 *)(&gpSysData[ENV_TEMP])) > -2900))
+		{
+			if (gpAlarmbit->bit_BATT_LTEMP == 0)
+			{
+				addAlarm(BATT_TEMP, 0, LOW_);
+				galram = 1; // 过低
+			}
+			gpAlarmbit->bit_BATT_LTEMP = 1;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_BATT_LTEMP == 1)
+			{
+				minusAlarm(BATT_TEMP, 0, LOW_);
+				galram = 0; // 正常
+			}
+			gpAlarmbit->bit_BATT_LTEMP = 0;
+		}
+	}
+	//
+
+	{ // 电池电流告警
+
+		if ((*((s16 *)(&gpSysData[TOTAL_BATTI])) < -15) && OnlineLiBatt == 0) // 备电电流
+		{
+			if (gpAlarmbit->bit_BATTSUPPLY_ALARM == 0)
+
+				addAlarm(BATTSUPPLY_ALARM, 0, NO);
+			gpAlarmbit->bit_BATTSUPPLY_ALARM = 1;
+		}
+		else
+		{
+			if (gpAlarmbit->bit_BATTSUPPLY_ALARM == 1)
+				minusAlarm(BATTSUPPLY_ALARM, 0, NO);
+
+			gpAlarmbit->bit_BATTSUPPLY_ALARM = 0;
+		}
+	}
+	//
+
+	{ // 电池下电及告警
+
+		if (gbattDownMod == 1)
+		{
+			if (*((u16 *)&gpSysData[DCVOLTAGE]) < gdownV)
+			{
+
+				downflag = 0x80;
+				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
+				{
+					addAlarm(BATTDOWN_ALARM, 0, NO);
+					gpAlarmbit->bit_BATTDOWN_ALARM = 1;
+					// gsecondtimer2=0;
+				}
+				if (gbattDownDelay == 0)
+					pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应OC11 电池下电
+			}
+			else
+			{
+				if (*((u16 *)&gpSysData[DCVOLTAGE]) > (recoverbat))
+				{
+					pgh52c0->m_do._doBit.output2 = 0; // DO对于应DO11
+					downflag = 0;
+
+					if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+					{
+						minusAlarm(BATTDOWN_ALARM, 0, NO);
+						gbattDownDelay = 30;
+					}
+					gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+				}
+			}
+		}
+		else if (gbattDownMod == 2)
+		{
+			if (gbattDownCount == 0)
+			{
+				pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应DO11 电池下电
+				downflag = 0x80;
+				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
+					addAlarm(BATTDOWN_ALARM, 0, NO);
+				gpAlarmbit->bit_BATTDOWN_ALARM = 1;
+			}
+			else
+			{
+				pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO11
+				downflag = 0;
+				if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+					minusAlarm(BATTDOWN_ALARM, 0, NO);
+				gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+			}
+		}
+		else
+		{
+			pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO10
+			downflag = 0;
+
+			if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+				minusAlarm(BATTDOWN_ALARM, 0, NO);
+			gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+		}
+
+		// 电池供电故障
+		if (ghadbattflag == 0)
+		{
+			if (battbreak == 0)
+			{
+				addAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
+				battbreak = 1;
+			}
+		}
+		else
+		{
+			if (battbreak == 1)
+			{
+				minusAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
+				battbreak = 0;
+			}
+		}
+	}
+
+	{ // 锂电告警 qpz
+		Process_BMS_AlarmAndProtection();
+	}
+
+	if ((gWarnbit & 0x007fffE0) != 0) // 检查输入告警
+		outAlarm[0] = 1;
+	else
+		outAlarm[0] = 0;
+
+	if ((gWarnbit & 0x00000017) != 0) // 检查输出告警
+		outAlarm[1] = 1;
+	else
+		outAlarm[1] = 0;
+
+	if (((moduleBreakFlag & romveModuleMasklist) | (moduleCommBreakFlag & romveModuleMasklist)) != 0) // 模块告警
+	{
+		outAlarm[2] = 1;
+	}
+	else
+	{
+		outAlarm[2] = 0;
+	}
+
+	if ((gWarnbit & 0xE0000000) != 0) // 熔丝告警
+		outAlarm[3] = 1;
+	else
+		outAlarm[3] = 0;
+
+	if ((gWarnbit & 0x0f800000) != 0) // 环境
+		outAlarm[4] = 1;
+	else
+		outAlarm[4] = 0;
+
+	if ((outAlarm[0] + outAlarm[1] + outAlarm[2] + outAlarm[3] + outAlarm[4]) > 0) // 共公告警
+	{
+		outAlarm[5] = 1;
+	}
+	else
+	{
+		outAlarm[5] = 0;
+	}
+	if (locdDownFlag != 0) // 负载下电
+	{
+		outAlarm[10] = 1;
+	}
+	else
+	{
+		outAlarm[10] = 0;
+	}
+	if ((gWarnbit & 0x00000008) != 0) // 电池下电
+	{
+		outAlarm[11] = 1;
+	}
+	else
+	{
+		outAlarm[11] = 0;
+	}
+
+	for (u8 i = 0; i < 9; i++)
+	{
+		if (gInPutAlarm[i].st_behavior > 0)
+		{
+			if (outAlarm[gInPutAlarm[i].st_behavior - 1] != 0)
+			{
+				// 动作继电器
+				pgh52c0->setdo(13 - i); // output13对应于实际硬件的 端口1     output8 对应于实际硬件的 端口5
+			}
+			else
+			{
+				// 关闭继电器
+				pgh52c0->clrdo(13 - i);
+			}
+		}
+		else
+		{
+			// 关闭继电器
+			pgh52c0->clrdo(13 - i);
+		}
+	}
 }
 
 void BeeAndLed(void)
-{  
-	u8 BmsWarnFlag = 0,OtherWarnFlag = 0;
-	
-					//原有实时告警
-						if((gWarnbit!=*((u32 *)&pwarnRecored[0]))||((moduleBreakFlag&romveModuleMasklist)!=*((u32 *)&pwarnRecored[4]))||
-							        ((moduleCommBreakFlag&romveModuleMasklist)!=*((u32 *)&pwarnRecored[8]))||
-						                                       (gDiInPutFlag!=*((u16 *)&pwarnRecored[12]))||
-						                                        (ACstopflag!=pwarnRecored[14])||
-						                                        (locdDownFlag!=pwarnRecored[15])||
-						                                        (battbreak!=pwarnRecored[16]))		 
-							  {
+{
+	u8 BmsWarnFlag = 0, OtherWarnFlag = 0;
 
-									     
-										
-									
-									//LiBWarnFlag锂电实时告警新添
-									 if((gWarnbit!=0)||(LiBWarnFlag!=0)||(LiBatcomm!=0)||((moduleBreakFlag&romveModuleMasklist)!=0)||
-							        ((moduleCommBreakFlag&romveModuleMasklist)!=0)||
-						                                       (gDiInPutFlag!=0)||
-						                                        (ACstopflag!=0)||
-						                                        (locdDownFlag!=0)||
-						                                        (battbreak!=0))		 
-									
-									 {
-											OtherWarnFlag = 1;
-										  
-									 }
-									 else
-							     {
-											OtherWarnFlag = 0;
-									    
-								   }		
+	// 原有实时告警
+	if ((gWarnbit != *((u32 *)&pwarnRecored[0])) || ((moduleBreakFlag & romveModuleMasklist) != *((u32 *)&pwarnRecored[4])) ||
+		((moduleCommBreakFlag & romveModuleMasklist) != *((u32 *)&pwarnRecored[8])) ||
+		(gDiInPutFlag != *((u16 *)&pwarnRecored[12])) ||
+		(ACstopflag != pwarnRecored[14]) ||
+		(locdDownFlag != pwarnRecored[15]) ||
+		(battbreak != pwarnRecored[16]))
+	{
+
+		// LiBWarnFlag锂电实时告警新添
+		if ((gWarnbit != 0) || (LiBWarnFlag != 0) || (LiBatcomm != 0) || ((moduleBreakFlag & romveModuleMasklist) != 0) ||
+			((moduleCommBreakFlag & romveModuleMasklist) != 0) ||
+			(gDiInPutFlag != 0) ||
+			(ACstopflag != 0) ||
+			(locdDownFlag != 0) ||
+			(battbreak != 0))
+
+		{
+			OtherWarnFlag = 1;
+		}
+		else
+		{
+			OtherWarnFlag = 0;
+		}
+
+		*((u32 *)&pwarnRecored[0]) = gWarnbit;
+		*((u32 *)&pwarnRecored[4]) = (moduleBreakFlag & romveModuleMasklist);
+		*((u32 *)&pwarnRecored[8]) = (moduleCommBreakFlag & romveModuleMasklist);
+		*((u16 *)&pwarnRecored[12]) = gDiInPutFlag;
+
+		pwarnRecored[14] = ACstopflag;
+		pwarnRecored[15] = locdDownFlag;
+		pwarnRecored[16] = battbreak;
+	}
+	/*
+	 AlarmAndProtectionFlag[i].bms_warnType1.warn1.NTC_Break!=0
+			||AlarmAndProtectionFlag[i].bms_warnType1.warn1.ADC_Break!=0
+		  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.BatterReserveConnect!=0
+		  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.MonoLowVolFault!=0
+			||AlarmAndProtectionFlag[i].bms_warnType1.warn1.VolSamplingBreak!=0
+		  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.VolSamplingEleBreak!=0
 
 
+		||AlarmAndProtectionFlag[i].bms_warnType2.warn2_value!=0
+			||AlarmAndProtectionFlag[i].bms_warnType3.warn3_value!=0
+		  ||AlarmAndProtectionFlag[i].bms_warnType4.warn4_value!=0
+			||AlarmAndProtectionFlag[i].bms_warnType5.warn5_value!=0
+	*/
 
-                    *((u32 *)&pwarnRecored[0])=gWarnbit;
-										*((u32 *)&pwarnRecored[4])=(moduleBreakFlag&romveModuleMasklist);
-										*((u32 *)&pwarnRecored[8])=(moduleCommBreakFlag&romveModuleMasklist);
-										*((u16 *)&pwarnRecored[12])=gDiInPutFlag;
-									
-                    pwarnRecored[14]=ACstopflag;
-									  pwarnRecored[15]=locdDownFlag;
-									  pwarnRecored[16]=battbreak;
+	// 锂电BMS告警
+	if (LiBMSWarnNums > 0)
+	{
+		BmsWarnFlag = 1; // 当出现有告警时就亮
+	}
+	else
+	{
+		BmsWarnFlag = 0;
+	}
 
+	// 控制告警红灯
+	if (BmsWarnFlag == 1 || OtherWarnFlag == 1)
+	{
+		ctrl_bee = 3; // 鸣叫
+	}
+	else
+	{
+		ctrl_bee = 0;
+	}
 
-									 
-									
-								}
-								/*
-								 AlarmAndProtectionFlag[i].bms_warnType1.warn1.NTC_Break!=0
-										||AlarmAndProtectionFlag[i].bms_warnType1.warn1.ADC_Break!=0
-									  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.BatterReserveConnect!=0
-									  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.MonoLowVolFault!=0
-										||AlarmAndProtectionFlag[i].bms_warnType1.warn1.VolSamplingBreak!=0
-									  ||AlarmAndProtectionFlag[i].bms_warnType1.warn1.VolSamplingEleBreak!=0
-
-									
-									||AlarmAndProtectionFlag[i].bms_warnType2.warn2_value!=0
-										||AlarmAndProtectionFlag[i].bms_warnType3.warn3_value!=0
-									  ||AlarmAndProtectionFlag[i].bms_warnType4.warn4_value!=0
-										||AlarmAndProtectionFlag[i].bms_warnType5.warn5_value!=0
-								*/
-								
-								
-					//锂电BMS告警			
-					if(LiBMSWarnNums>0)
-					{
-						BmsWarnFlag = 1;//当出现有告警时就亮			
-					}
-					else 
-					{
-						BmsWarnFlag = 0;	
-					}
-								
-					
-					//控制告警红灯
-					if(BmsWarnFlag == 1 || OtherWarnFlag == 1)
-					{
-						ctrl_bee=3;			//鸣叫
-					}
-					else
-					{
-						ctrl_bee=0;
-					}
-					
-						 ledFlash(ctrl_bee);		
+	ledFlash(ctrl_bee);
 }
-
-
-
-
-
-
-

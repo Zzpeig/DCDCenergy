@@ -2,122 +2,88 @@
 #include "FreeRTOS.h"
 #include "task.h"
 
+void Net_Task(void *pvParameters);
+void AD_Task(void *pvParameters);
+void Uart_Task(void *pvParameters);
+void AC_PEAK_Task(void *pvParameters);
 
+// static TimerHandle_t Swtmr1_Handle=NULL;
 
+// static TimerHandle_t Swtmr2_Handle=NULL;
 
-void Net_Task(void * pvParameters);
-void AD_Task(void * pvParameters);
-void Uart_Task(void * pvParameters);
-void AC_PEAK_Task(void * pvParameters);
+// u8 *strDatatype=NULL;
+// u8 *strVer=NULL;
+// u8 *strCmd=NULL;
 
-//static TimerHandle_t Swtmr1_Handle=NULL;
-
-//static TimerHandle_t Swtmr2_Handle=NULL;
-
-
-//u8 *strDatatype=NULL;
-//u8 *strVer=NULL;
-//u8 *strCmd=NULL;
-
-
-//const u8 Ver[] __attribute__((at(0x08002000))) = {"h52c0_v01"};
+// const u8 Ver[] __attribute__((at(0x08002000))) = {"h52c0_v01"};
 
 #define configUSE_STATS_FORMATTING_FUNCTIONS 1
 
 #ifdef __cplusplus
- extern "C"{
+extern "C"
+{
 #endif
 
-void HardFault_Handler(void)
-{
-	   __set_FAULTMASK(1);
-	   NVIC_SystemReset();
-	
-}	
-	 
+	void HardFault_Handler(void)
+	{
+		__set_FAULTMASK(1);
+		NVIC_SystemReset();
+	}
 
 #ifdef __cplusplus
- }
+}
 #endif
 
+u16 a, b, c = 2000;
 
-
-u16 a,b,c=2000;
- 
-//void track_os(void * pvParameters)
+// void track_os(void * pvParameters)
 //{
-//        u8 *pbuf;
+//         u8 *pbuf;
 
 //          while(1)
-//         { 
+//         {
 //                   pbuf=(u8 *)pvPortMalloc (sizeof(u8)*512);
 //                   memset(pbuf, 0, 512);
 //                 sprintf((char *)pbuf,"--------------------------Last Memory:%d---------------------------\r\n",xPortGetMinimumEverFreeHeapSize());
 //                 strcat((char *)pbuf+strlen((const char *)pbuf),"Name          \tRun\tPrio\tLastStack\tNo.\r\n");
 //                  vTaskList((char *)pbuf+strlen((const char *)pbuf));
-//                 
-//#ifdef USE_RUN_TIME_STATS 
+//
+// #ifdef USE_RUN_TIME_STATS
 //                 strcat((char *)pbuf+strlen((const char *)pbuf),"Name          \tRunCount      \tUseRate\r\n");
 //                  vTaskGetRunTimeStats((char *)(pbuf + strlen((const char *)pbuf)));
-//#endif
+// #endif
 //                  strcat((char *)pbuf,"------------------------------------------------------------------------\r\n");
 //                  pusart4->SendDataEx(pbuf,strlen((const char *)pbuf));
-//                   
-//                
+//
+//
 //                 vPortFree(pbuf);
-//                 
+//
 //                 vTaskDelay(3000 / portTICK_RATE_MS);
-//                 
-//                
+//
+//
 //         }
 //}
- 
+
 int main(void)
-{ 
- 
+{
 
-	
-	 nvic_priority_group_set(NVIC_PRIGROUP_PRE2_SUB2);//抢占优先级4个，响应优先级4个
-	 Rtc_configuration();
-	 dbg_periph_enable(DBG_FWDGT_HOLD);
-   fwdgt_config(0xfff, FWDGT_PSC_DIV64);
-   fwdgt_enable();
-	
-   InitData();
+	nvic_priority_group_set(NVIC_PRIGROUP_PRE2_SUB2); // 抢占优先级4个，响应优先级4个
+	Rtc_configuration();
+	dbg_periph_enable(DBG_FWDGT_HOLD);
+	fwdgt_config(0xfff, FWDGT_PSC_DIV64);
+	fwdgt_enable();
 
-							
-	   	
-	       xTaskCreate(SCREEN_Task, (const char *)"OLED", 130, NULL, tskIDLE_PRIORITY + 6, NULL);
-         xTaskCreate(CAN_Task, (const char *)"CAN", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY +5, NULL);
-	       xTaskCreate(Uart_Task, (const char *)"Uart", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 4, NULL);
-	       //xTaskCreate(Net_Task, (const char *)"Net", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 3, NULL);
-   		   xTaskCreate(Monitor_Task, (const char *)"MONITOR", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 2, NULL);
-		     xTaskCreate(PORT_Task, (const char *)"PORT", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
-		     //xTaskCreate(track_os, (const char *)"checkos", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
-			   
-         
-		    vTaskStartScheduler();
-	
-     return 0;
+	InitData();
+
+	xTaskCreate(SCREEN_Task, (const char *)"OLED", 130, NULL, tskIDLE_PRIORITY + 6, NULL);
+	xTaskCreate(CAN_Task, (const char *)"CAN", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 5, NULL);
+	xTaskCreate(Uart_Task, (const char *)"Uart", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 4, NULL);
+	// xTaskCreate(Net_Task, (const char *)"Net", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 3, NULL);
+	xTaskCreate(Monitor_Task, (const char *)"MONITOR", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 2, NULL);
+	xTaskCreate(PORT_Task, (const char *)"PORT", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
+	// xTaskCreate(track_os, (const char *)"checkos", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
+
+	vTaskStartScheduler();
+
+	return 0;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

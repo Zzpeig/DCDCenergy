@@ -3,21 +3,21 @@
 
 #include "valtype.h"
 
-#define BatteryPack_Max     32
+#define BatteryPack_Max 32
 #define FloatCharge_Voltage 5400
 
-#define t_SET   1
+#define t_SET 1
 #define t_RESET 0
-#define Set_Ibat     1    //设置电池电流		0001
-#define Set_CMos     2		//设置MOS  		0010
-#define ShutDown     4		//              0100
-#define Set_Domancy  8		//   			1000
-#define Led_Flash    16		//				0001 0000
-#define Set_Time     32		//			0010 0000
-#define Get_PCBSN    64    //PCB		0100 0000
+#define Set_Ibat 1	  // 设置电池电流		0001
+#define Set_CMos 2	  // 设置MOS  		0010
+#define ShutDown 4	  //              0100
+#define Set_Domancy 8 //   			1000
+#define Led_Flash 16  //				0001 0000
+#define Set_Time 32	  //			0010 0000
+#define Get_PCBSN 64  // PCB		0100 0000
 
 #define NORMAL_MODEL 0
-//以下三种状态均为充电
+// 以下三种状态均为充电
 #define INCREASE_CHARGE_CUR 1
 #define RETURN_BACK 2
 #define KEEP_NOW_CUR 3
@@ -27,64 +27,62 @@
 #define Dischar_MOS_On 0x03
 #define Dischar_MOS_Off 0x04
 
-#define Get_AD_Para       2    //获取电池模拟量
-#define Get_Twoway_DC     1    //获取双向DCDC
-#define Set_Vbus          3		 //设置电池电压
-#define Get_Other_Mes			4		 //获取一些其他信息
+#define Get_AD_Para 2	// 获取电池模拟量
+#define Get_Twoway_DC 1 // 获取双向DCDC
+#define Set_Vbus 3		// 设置电池电压
+#define Get_Other_Mes 4 // 获取一些其他信息
 
-#define AHUse_FLAG 				0			//用于时段电量告警
-#define AHSafe_FLAG				1			//用于安全电量告警
-#define BATTOffline_FLAG  2			//用于锂电掉线告警
+#define AHUse_FLAG 0	   // 用于时段电量告警
+#define AHSafe_FLAG 1	   // 用于安全电量告警
+#define BATTOffline_FLAG 2 // 用于锂电掉线告警
 
-#define Get_First_mes     1    //获取Vbus vbat Tmax Tmin
-#define Get_Second_mes    2    //获取16个单体温度、单体电压(一次最多获取32个寄存器)
-#define Get_Third_mes    	3		 //获取vbus_set ibat_set 放电深度等信息
-#define Get_Fourth_mes    4		 //ibus ibat 循环次数 soc soh 告警状态 保护状态
-#define Get_Fifth_mes     5    //充放回路控制
-#define Get_Sixth_mes     6    //设置电压
+#define Get_First_mes 1	 // 获取Vbus vbat Tmax Tmin
+#define Get_Second_mes 2 // 获取16个单体温度、单体电压(一次最多获取32个寄存器)
+#define Get_Third_mes 3	 // 获取vbus_set ibat_set 放电深度等信息
+#define Get_Fourth_mes 4 // ibus ibat 循环次数 soc soh 告警状态 保护状态
+#define Get_Fifth_mes 5	 // 充放回路控制
+#define Get_Sixth_mes 6	 // 设置电压
 
 ////////////////////////////// 模拟量化数据  //////////////////////////////////////////
 
-#define CELL_VOL 													 1			//单体电压
-#define CELL_TMP													 2			//单体温度
-#define BMS_WARN_STATE										 3			//BMS的告警状态
-#define BMS_RunAndProtect_STATE			  		 4			//BMS的运行和保护状态
-#define CAP_SOC_SOH_CIRNUM  							 5			//容量、SOC、SOH、循环次数
-#define TOT_ChargeOrDischarge_CAP_TIME_WH  6			//总充放容量、时长、WH
-#define CELL_MaxAndMin_TMP  							 7			//单体最大和最小温度
+#define CELL_VOL 1							// 单体电压
+#define CELL_TMP 2							// 单体温度
+#define BMS_WARN_STATE 3					// BMS的告警状态
+#define BMS_RunAndProtect_STATE 4			// BMS的运行和保护状态
+#define CAP_SOC_SOH_CIRNUM 5				// 容量、SOC、SOH、循环次数
+#define TOT_ChargeOrDischarge_CAP_TIME_WH 6 // 总充放容量、时长、WH
+#define CELL_MaxAndMin_TMP 7				// 单体最大和最小温度
 
 //////////////////////////////     DCDC    //////////////////////////////////////////
 
-#define Vbus_Vbat 												1			//Vbus Vbat
-#define Ibus_Ibat													2			//Ibus Ibat
-#define SetAndQuery												3			//读取Vbus_set Ibus_set Pbus_set Ibat_set Vbus_set_dod 放电深度DOD 模式控制 RS485modbus地址偏移 电芯温度探头数 电芯数量设置 
-#define Batt_Online_Num			  						4			//在线并机数
-#define ChargeAndDischarge_circuit  			5			//充放回路控制
-#define MOS_TMP  													6			//MOS温度
-#define Residual_Discharge_Time  					7			//剩余放电时间
+#define Vbus_Vbat 1					 // Vbus Vbat
+#define Ibus_Ibat 2					 // Ibus Ibat
+#define SetAndQuery 3				 // 读取Vbus_set Ibus_set Pbus_set Ibat_set Vbus_set_dod 放电深度DOD 模式控制 RS485modbus地址偏移 电芯温度探头数 电芯数量设置
+#define Batt_Online_Num 4			 // 在线并机数
+#define ChargeAndDischarge_circuit 5 // 充放回路控制
+#define MOS_TMP 6					 // MOS温度
+#define Residual_Discharge_Time 7	 // 剩余放电时间
 
 //////////////////////////////     其他信息    //////////////////////////////////////////
 
-#define TMP_PROBE 												1			//温度探头个数
-#define BMS_RUN_TIME											2			//BMS运行时间
-#define BMS_VerAndCell_Num								3			//BMS版本信息与电芯数
-#define BMS_HMS			  										4			//BMS的时分秒信息
-#define BMS_PCB_BarCode  									5			//BMS的PCB条码
-#define BMS_SYS_BarCode  									6			//BMS的系统条码
-#define PMaxVbus_Sn_Ibus  								7			//自管理Vbus最大值、sn出厂时间、并机BUS总电流
+#define TMP_PROBE 1			 // 温度探头个数
+#define BMS_RUN_TIME 2		 // BMS运行时间
+#define BMS_VerAndCell_Num 3 // BMS版本信息与电芯数
+#define BMS_HMS 4			 // BMS的时分秒信息
+#define BMS_PCB_BarCode 5	 // BMS的PCB条码
+#define BMS_SYS_BarCode 6	 // BMS的系统条码
+#define PMaxVbus_Sn_Ibus 7	 // 自管理Vbus最大值、sn出厂时间、并机BUS总电流
 
-#define EX_U16 1		//转换成u16数据格式
-#define EX_U32 2		//转换成u32数据格式
-
-
+#define EX_U16 1 // 转换成u16数据格式
+#define EX_U32 2 // 转换成u32数据格式
 
 ////////////////////////////	1363版本电池数据		//////////////////////////////////////////////
 typedef struct // 获取双向DCDC数据 92H
 {
-	s16 Vbus; //[7][8]  母线电压
-	s16 Ibus; // BUS电流
-	s16 Vbat; // 电池电压
-	s16 Ibat; // 电池电流
+	s16 Vbus;	  //[7][8]  母线电压
+	s16 Ibus;	  // BUS电流
+	s16 Vbat;	  // 电池电压
+	s16 Ibat;	  // 电池电流
 	u16 Vbus_set; // 放电BUS电压设置值
 	u16 Ibus_set; // 放电BUS电流设置值
 	u16 Pbus_set;
@@ -93,198 +91,192 @@ typedef struct // 获取双向DCDC数据 92H
 	u16 Pbat_set;
 
 	u16 D_Vbus_set;
-///  qpz新增    /////
-	u16 Battery_DOD;				//qpz新增：电池放电深度
-	u16 BattOnlineNum;		//qpz新增：电池在线数目
-	u16 Charge_circuit;			//充电回路控制
-	u16 Discharge_circuit;	//放电回路控制
-	u16 MOS_temp;						//mos温度
-	u16 RemDischargeTime;		//剩余放电时长
-	
-	
-} Power_Monitoring_Para_Type;
+	///  qpz新增    /////
+	u16 Battery_DOD;	   // qpz新增：电池放电深度
+	u16 BattOnlineNum;	   // qpz新增：电池在线数目
+	u16 Charge_circuit;	   // 充电回路控制
+	u16 Discharge_circuit; // 放电回路控制
+	u16 MOS_temp;		   // mos温度
+	u16 RemDischargeTime;  // 剩余放电时长
 
+} Power_Monitoring_Para_Type;
 
 ///////////////   告警与保护    //////////////
 typedef struct
 {
-// 1
-	u16 NTC_Break:1;								//NTC损坏    低
-	u16 ADC_Break:1;								//ADC损坏
-	u16 BatterReserveConnect:1;			//电池反接
-	u16 FanON_Fault:1;							//风扇开启故障
-	u16 BatteryLock:1;							//电池锁定
-	u16 Reserve_28:1;							
-	u16 Reserve_29:1;
-	u16 EquilibriumState:1;					//均衡状态
-	
-	
-	u16 Reserve_0:1;
-	u16 Reserve_1:1;
-	u16 Reserve_2:1;
-	
-	u16 MonoLowVolFault:1;					//单体过压故障
-	u16 VolSamplingBreak:1;					//电压采样断线
-	u16 ChargeMOSBreak:1;						//充电MOS损坏
-	u16 DischargeMOSBreak:1;				//放电MOS损坏
-	u16 VolSamplingEleBreak:1;			//电压采样元件损坏   高
-	
-	
-}BMS_warn1_t;
+	// 1
+	u16 NTC_Break : 1;			  // NTC损坏    低
+	u16 ADC_Break : 1;			  // ADC损坏
+	u16 BatterReserveConnect : 1; // 电池反接
+	u16 FanON_Fault : 1;		  // 风扇开启故障
+	u16 BatteryLock : 1;		  // 电池锁定
+	u16 Reserve_28 : 1;
+	u16 Reserve_29 : 1;
+	u16 EquilibriumState : 1; // 均衡状态
 
-typedef struct{
-// 2
-	u16 ChargeState:1;										//充电转态
-	u16 DisChargeState:1;									//放电状态
-	u16 ShortCirProtect:1;								//短路保护
-	u16 Reserve_5:1;											
-	u16 OverVolProtect:1;									//过压保护
-	u16 UderVolProtect:1;									//欠压保护
-	u16 ChargeOverTempProtect:1;					//充电过温保护
-	u16 DisChargeUnderTempProtect:1;				//放电欠温保护
-	
-	
-	u16 DischargeOverTempProtect:1;				//放电过温保护
-	u16 DischargeUnderTempProtect:1;			//放电欠温保护
-	u16 GlobalOverVolProtect:1;						//总体过压保护
-	u16 StartFailure:1;										//启动失败
-	u16 ChargeMOS_ON:1;										//电压采样断线
-	u16 DisChargeMOS_ON:1;								//放电MOS损坏
-	
-	u16 Reserve_3:1;											//保留
-	u16 Reserve_4:1;											//保留
-	
-	
-}BMS_warn2_t;
+	u16 Reserve_0 : 1;
+	u16 Reserve_1 : 1;
+	u16 Reserve_2 : 1;
 
-typedef struct{
-// 3
-	u16 ForceChargeMOS_ON:1;							//强制充电MOS开启
-	u16 ForceChargeMOS_OFF:1;							//强制充电MOS关闭
-	u16 ForceDisChargeMOS_ON:1;						//强制放电MOS开启
-	u16 ForceDisChargeMOS_OFF:1;					//强制放电MOS关闭
-	u16 HeatingPad_ON:1;									//加热垫开启
-	
-	u16 MOSFET_OverTempProtect:1;					//MOSFET过温保护
-	u16 MOSFET_UnderTempProtect:1;				//MOSFET欠温保护
-	u16 ChargeON_LowTemp:1;								//充电开启温度过低
-	
-	u16 EnvHighTempProtect:1;							//环境高温保护
-	u16 EnvLowTempProtect:1;							//环境低温保护
-	u16 Reserve_6:1;
-	u16 Reserve_7:1;
-	u16 Reserve_8:1;
-	u16 Reserve_9:1;
-	u16 Reserve_10:1;
-	u16 FanON:1;													//风扇开启
-	
-	
-}BMS_warn3_t;
+	u16 MonoLowVolFault : 1;	 // 单体过压故障
+	u16 VolSamplingBreak : 1;	 // 电压采样断线
+	u16 ChargeMOSBreak : 1;		 // 充电MOS损坏
+	u16 DischargeMOSBreak : 1;	 // 放电MOS损坏
+	u16 VolSamplingEleBreak : 1; // 电压采样元件损坏   高
 
-typedef struct{
-// 4
-	u16 Reserve_19:1;								
-	u16 VibrationAlarm:1;										//震动告警
-	u16 DryContact1:1;											//干接点1
-	u16 DryContact2:1;											//干接点2
-	u16 Reserve_20:1;												//熔丝告警											
-	u16 Reserve_21:1;							
-	u16 Reserve_22:1;
-	u16 BMS_SNRepeat:1;											//BMS的SN重复
-	
-	
-	u16 Reserve_11:1;
-	u16 Reserve_12:1;
-	u16 Reserve_13:1;
-	u16 Reserve_14:1;
-	u16 Reserve_15:1;
-	u16 Reserve_16:1;
-	u16 Reserve_17:1;
-	u16 Reserve_18:1;
-
-	
-}BMS_warn4_t;
-
-typedef struct{
-//  5
-	u16 MonoOverVolAlarm:1;									//单体过压告警   
-	u16 MonoUnderVolAlarm:1;								//单体欠压告警
-	u16 GlobalOverVolAlarm:1;								//总体过压告警
-	u16 GlobalUnderVolAlarm:1;							//总体欠压告警
-	u16 ChargeOverCurrent:1;								//充过流告警
-	u16 DisChargeOverCurrent:1;							//放过流告警
-	u16 BattChargeOverTempAlarm:1;					//电池充电过温告警
-	u16 BattChargeUnderTempAlarm:1;					//电池充电欠温告警
-	
-	u16 EnvOverTempAlarm:1;									//环境过温告警
-	u16 EnvUnderTempAlarm:1;								//环境欠温告警
-	u16 MOSOverTempAlarm:1;									//MOS过温告警
-	u16 SOCLowerAlarm:1;										//SOC过低告警
-	u16 DiffPressureHigher:1;								//压差过大告警
-	u16 BattDisOverTempAlarm:1;							//电池放过温告警
-	u16 BattDisUnderTempAlarm:1;						//电池放欠温告警
-	u16 Reserve_23:1;												//电压采样元件损坏
-	
-	
-}BMS_warn5_t;
+} BMS_warn1_t;
 
 typedef struct
 {
-	u16 MonoOverVolProtect:1;												//单体过压保护
-	u16 GlobalOverVolProtect:1;											//总体过压保护
-	u16 MonoUnderVolProtect:1;											//单体欠压保护
-	u16 GlobalUnderVolProtect:1;										//总体欠压保护
-	u16 ChargeOverCurrentProtect1:1;								//充过流1保护
-	u16 ChargeOverCurrentProtect2:1;								//充过流1保护
-	u16 DisChargeOverCurrentProtect1:1;							//放过流1保护
-	u16 DisChargeOverCurrentProtect2:1;							//放过流2保护
-	
-	u16 Reserve_0:1;
-	u16 Reserve_1:1;
-	u16 Reserve_2:1;
-	u16 Reserve_3:1;
-	u16 Reserve_4:1;
-	u16 FullChargeProtect:1;								//满充保护
-	u16 Reserve_6:1;
-	u16 Reserve_7:1;
-	
-}BMS_Protection_t;
+	// 2
+	u16 ChargeState : 1;	 // 充电转态
+	u16 DisChargeState : 1;	 // 放电状态
+	u16 ShortCirProtect : 1; // 短路保护
+	u16 Reserve_5 : 1;
+	u16 OverVolProtect : 1;			   // 过压保护
+	u16 UderVolProtect : 1;			   // 欠压保护
+	u16 ChargeOverTempProtect : 1;	   // 充电过温保护
+	u16 DisChargeUnderTempProtect : 1; // 放电欠温保护
 
-		union warn1_un
-		{
-			BMS_warn1_t warn1;
-			u16 warn1_value;
-		};
-		
-		union warn2_un
-		{
-			BMS_warn2_t warn2;
-			u16 warn2_value;
-		};
-		
-		union warn3_un
-		{
-			BMS_warn3_t warn3;
-			u16 warn3_value;
-		};
-		
-		union warn4_un
-		{
-			BMS_warn4_t warn4;
-			u16 warn4_value;
-		};
-		
-		union warn5_un
-		{
-			BMS_warn5_t warn5;
-			u16 warn5_value;
-		};
-		
-		union protection_un
-		{
-			BMS_Protection_t protection;
-			u16 protection_value;
-		};
+	u16 DischargeOverTempProtect : 1;  // 放电过温保护
+	u16 DischargeUnderTempProtect : 1; // 放电欠温保护
+	u16 GlobalOverVolProtect : 1;	   // 总体过压保护
+	u16 StartFailure : 1;			   // 启动失败
+	u16 ChargeMOS_ON : 1;			   // 电压采样断线
+	u16 DisChargeMOS_ON : 1;		   // 放电MOS损坏
+
+	u16 Reserve_3 : 1; // 保留
+	u16 Reserve_4 : 1; // 保留
+
+} BMS_warn2_t;
+
+typedef struct
+{
+	// 3
+	u16 ForceChargeMOS_ON : 1;	   // 强制充电MOS开启
+	u16 ForceChargeMOS_OFF : 1;	   // 强制充电MOS关闭
+	u16 ForceDisChargeMOS_ON : 1;  // 强制放电MOS开启
+	u16 ForceDisChargeMOS_OFF : 1; // 强制放电MOS关闭
+	u16 HeatingPad_ON : 1;		   // 加热垫开启
+
+	u16 MOSFET_OverTempProtect : 1;	 // MOSFET过温保护
+	u16 MOSFET_UnderTempProtect : 1; // MOSFET欠温保护
+	u16 ChargeON_LowTemp : 1;		 // 充电开启温度过低
+
+	u16 EnvHighTempProtect : 1; // 环境高温保护
+	u16 EnvLowTempProtect : 1;	// 环境低温保护
+	u16 Reserve_6 : 1;
+	u16 Reserve_7 : 1;
+	u16 Reserve_8 : 1;
+	u16 Reserve_9 : 1;
+	u16 Reserve_10 : 1;
+	u16 FanON : 1; // 风扇开启
+
+} BMS_warn3_t;
+
+typedef struct
+{
+	// 4
+	u16 Reserve_19 : 1;
+	u16 VibrationAlarm : 1; // 震动告警
+	u16 DryContact1 : 1;	// 干接点1
+	u16 DryContact2 : 1;	// 干接点2
+	u16 Reserve_20 : 1;		// 熔丝告警
+	u16 Reserve_21 : 1;
+	u16 Reserve_22 : 1;
+	u16 BMS_SNRepeat : 1; // BMS的SN重复
+
+	u16 Reserve_11 : 1;
+	u16 Reserve_12 : 1;
+	u16 Reserve_13 : 1;
+	u16 Reserve_14 : 1;
+	u16 Reserve_15 : 1;
+	u16 Reserve_16 : 1;
+	u16 Reserve_17 : 1;
+	u16 Reserve_18 : 1;
+
+} BMS_warn4_t;
+
+typedef struct
+{
+	//  5
+	u16 MonoOverVolAlarm : 1;		  // 单体过压告警
+	u16 MonoUnderVolAlarm : 1;		  // 单体欠压告警
+	u16 GlobalOverVolAlarm : 1;		  // 总体过压告警
+	u16 GlobalUnderVolAlarm : 1;	  // 总体欠压告警
+	u16 ChargeOverCurrent : 1;		  // 充过流告警
+	u16 DisChargeOverCurrent : 1;	  // 放过流告警
+	u16 BattChargeOverTempAlarm : 1;  // 电池充电过温告警
+	u16 BattChargeUnderTempAlarm : 1; // 电池充电欠温告警
+
+	u16 EnvOverTempAlarm : 1;	   // 环境过温告警
+	u16 EnvUnderTempAlarm : 1;	   // 环境欠温告警
+	u16 MOSOverTempAlarm : 1;	   // MOS过温告警
+	u16 SOCLowerAlarm : 1;		   // SOC过低告警
+	u16 DiffPressureHigher : 1;	   // 压差过大告警
+	u16 BattDisOverTempAlarm : 1;  // 电池放过温告警
+	u16 BattDisUnderTempAlarm : 1; // 电池放欠温告警
+	u16 Reserve_23 : 1;			   // 电压采样元件损坏
+
+} BMS_warn5_t;
+
+typedef struct
+{
+	u16 MonoOverVolProtect : 1;			  // 单体过压保护
+	u16 GlobalOverVolProtect : 1;		  // 总体过压保护
+	u16 MonoUnderVolProtect : 1;		  // 单体欠压保护
+	u16 GlobalUnderVolProtect : 1;		  // 总体欠压保护
+	u16 ChargeOverCurrentProtect1 : 1;	  // 充过流1保护
+	u16 ChargeOverCurrentProtect2 : 1;	  // 充过流1保护
+	u16 DisChargeOverCurrentProtect1 : 1; // 放过流1保护
+	u16 DisChargeOverCurrentProtect2 : 1; // 放过流2保护
+
+	u16 Reserve_0 : 1;
+	u16 Reserve_1 : 1;
+	u16 Reserve_2 : 1;
+	u16 Reserve_3 : 1;
+	u16 Reserve_4 : 1;
+	u16 FullChargeProtect : 1; // 满充保护
+	u16 Reserve_6 : 1;
+	u16 Reserve_7 : 1;
+
+} BMS_Protection_t;
+
+union warn1_un
+{
+	BMS_warn1_t warn1;
+	u16 warn1_value;
+};
+
+union warn2_un
+{
+	BMS_warn2_t warn2;
+	u16 warn2_value;
+};
+
+union warn3_un
+{
+	BMS_warn3_t warn3;
+	u16 warn3_value;
+};
+
+union warn4_un
+{
+	BMS_warn4_t warn4;
+	u16 warn4_value;
+};
+
+union warn5_un
+{
+	BMS_warn5_t warn5;
+	u16 warn5_value;
+};
+
+union protection_un
+{
+	BMS_Protection_t protection;
+	u16 protection_value;
+};
 
 typedef struct
 {
@@ -295,35 +287,32 @@ typedef struct
 	warn5_un bms_warnType5;
 	protection_un bms_protType;
 
-}BMS_WARNandPROTECTION_t;
-
-
+} BMS_WARNandPROTECTION_t;
 
 //////////////////////////////////////////////////////////////////////////////
 
 typedef struct // 获取模拟量化数据  01H
 {
-	u16 Monomer_Voltage[16];		// 01H		qpz：u32 Monomer_Voltage[32]
-	//u16 Total_I;				// 02H
+	u16 Monomer_Voltage[16]; // 01H		qpz：u32 Monomer_Voltage[32]
+	// u16 Total_I;				// 02H
 	u16 SOC;					// 03H
 	u16 Total_Battery_Capacity; // 04H
 	s16 TemP[16];				// 05H						qpz修改：原来是u8 TemP[24]
 	u16 State_BMS[5];			// 06H					qpz修改: 原来是u8 State_BMS[10];
 	u16 Cycles;					// 07H
-	//s16 Total_V;				// 08H
+	// s16 Total_V;				// 08H
 	u16 SOH;					// 09H
-	u16 BMS_Running_state;		//qpz新增： BMS运行状态
-	u16 BMS_Protect_state;		//qpz新增： BMS保护状态
+	u16 BMS_Running_state;		// qpz新增： BMS运行状态
+	u16 BMS_Protect_state;		// qpz新增： BMS保护状态
 	u32 Total_Charge_Capacity;	// 0BH    总充容量
 	u32 Total_Dischar_Capacity; // 0CH    总放容量
 	u32 Total_Charge_Time;		// 0DH		总充时间
 	u32 Total_Dischar_Time;		// 0EH		总放时间
 	u32 Total_Charge_Wh;		// 0FH		总充Wh
 	u32 Total_Dischar_Wh;		// 10H 		总放Wh
-	
-	u16 Mono_Tempt_Max;					// 09H  单体最大温度
-	u16 Mono_Tempt_Min;					// 09H  单体最低温度
 
+	u16 Mono_Tempt_Max; // 09H  单体最大温度
+	u16 Mono_Tempt_Min; // 09H  单体最低温度
 
 } Get_AD_Quantitative_Data_Type;
 
@@ -443,16 +432,16 @@ typedef struct // BMS告警
 typedef struct // BMS告警数量
 {
 	u8 Alarm_count;
-	u8 BMS_Alarm_Numb[51]; //由50改为51
+	u8 BMS_Alarm_Numb[51]; // 由50改为51
 
 } BMS_Alarm_Numb_Count_Type;
 
 typedef struct // 电池状态
-{ 
+{
 	u8 online_time;
 	u8 tmpt_fault_time;
 	u8 check_time;
-	///状态////
+	/// 状态////
 	u8 online : 1;
 	u8 shut_down : 1;
 	u8 tmpt_fault : 1;
@@ -467,8 +456,7 @@ typedef struct
 
 } Bat_Online_Mess_Type;
 
-
-void *DuleWithData1363(u8 *pdat,u16 *plen);
+void *DuleWithData1363(u8 *pdat, u16 *plen);
 u8 BMSData_01H(u8 *bms_buf);
 u8 BMSData_92H(u8 *bms_buf);
 void BMSData_Deal(u8 *pbuf);
@@ -485,7 +473,7 @@ void Get_AD_Para_01H(u8 bat_addr);
 void Usart0_SendString(u8 *pbuf, u8 len);
 void Set_BMS_Time(u8 year1, u8 month1, u8 day1, u8 hour1, u8 min1, u8 sec1);
 void South_Comct_Task(void);
-void South_Comct_TaskF();		
+void South_Comct_TaskF();
 void Fun_Clear_Pho_ChargeCur();
 void BMS_Task_manual();
 void AHUsedJudge();
@@ -493,11 +481,11 @@ void Bubble_sort(u16 arr[], u8 size);
 void LiBattOnlineJudge(void);
 s8 Fun_Get_AbleCharge_BatteryAdd();
 u16 Fun_Set_CLR_Now(void);
-void *DuleWithDataBattery(u8 *pdat,u16 *plen);
-void *DuleWithDataBatteryF(u8 *pdat,u16 *plen);
+void *DuleWithDataBattery(u8 *pdat, u16 *plen);
+void *DuleWithDataBatteryF(u8 *pdat, u16 *plen);
 void Process_BMS_AlarmAndProtection();
 void calc_TOT_SOC();
-void Set_Data_06H(u8 bat_addr, u16 reg_addr,u16 set_data);
+void Set_Data_06H(u8 bat_addr, u16 reg_addr, u16 set_data);
 void updateLoadCur();
 void powerFailureCalDisAH(u8 tick);
 extern u8 AHUsedOutFlag;
@@ -510,13 +498,13 @@ extern u8 Emerg_Flag;
 extern u8 cur_b;
 extern u8 cur_s;
 extern u16 batt_cap;
-//extern u16 NonstaggeredClr;
+// extern u16 NonstaggeredClr;
 extern u16 RechargePower;
 extern u16 SafeDischargePower;
 extern u16 BattMaxDV;
 extern u16 BattMinDV;
 extern u16 PHO_EXCESS_CHARGE_VOL;
-extern Power_Monitoring_Para_Type    Power_Monitoring_Para_Bat[BatteryPack_Max]; 
+extern Power_Monitoring_Para_Type Power_Monitoring_Para_Bat[BatteryPack_Max];
 extern Get_AD_Quantitative_Data_Type AD_Quan_Data[BatteryPack_Max];
 extern BMS_WARNandPROTECTION_t AlarmAndProtectionFlag[BatteryPack_Max];
 extern u8 battID[2];
@@ -524,9 +512,6 @@ extern u16 TOT_SOC;
 extern s16 disCap;
 extern s32 RealTimeBatcur;
 extern u16 LiBMSWarnNums;
-extern u16 Load_Current;	
-
-
+extern u16 Load_Current;
 
 #endif
-
