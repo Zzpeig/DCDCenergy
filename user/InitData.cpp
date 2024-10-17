@@ -153,6 +153,8 @@ u8 gcheckBatt = 0;	  // 电池在线检测位
 u8 gbootBattCap = 30; // 85%
 u8 branch[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 u8 range[4] = {2, 0, 0, 0};
+u8 genableTP=0xFF;//模块防盗使能
+u8 gbattType=0;
 // 在此处以上增加单字节参数
 u8 Saved_days = 0;
 u8 Saved_mons = 0;
@@ -255,8 +257,8 @@ u8 send1363buf[2048];
 void InitData()
 {
 
-	pdisPlayItem = (Item *)pvPortMalloc(sizeof(Item) * (32));
-	pdisDisPlayData = (u8 *)pvPortMalloc(sizeof(u8) * (32));
+	pdisPlayItem = (Item *)pvPortMalloc(sizeof(Item) * (40));
+	pdisDisPlayData = (u8 *)pvPortMalloc(sizeof(u8) * (40));
 	gpSysData = (u8 *)pvPortMalloc(sizeof(u8) * (48));
 	pgACmointor = (ACdistribution *)pvPortMalloc(sizeof(ACdistribution));
 

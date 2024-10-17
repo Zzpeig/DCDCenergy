@@ -13,6 +13,8 @@ u16 showbattCurrent;
 s16 ZoreIV = 0;
 u8 ZoreIfalg = 0;
 
+u8 gchargeStatus=0;
+
 Monitor gMonitor;
 Monitor *pMonitor = &gMonitor;
 

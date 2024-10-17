@@ -4,7 +4,10 @@ u8 ModuleOnlineMessage[6] = {1, 0, 0, 0, 1, 0};
 ; // 0: 1：模志实际在线数 2：已发现模块数 3：开关机状态 4：遍历模块序号 5：整流或光伏数目
 u16 tatalRateI = 0;
 u8 ModuleCap;
+s8 gmoduleTPdeay2 = -1;
+u8 TPaddr = 0;
 
+extern u8 gmoduleSN[17];
 Module gModule(ModuleOnlineMessage);
 
 Module *pModule = &gModule;
@@ -32,7 +35,9 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 	u16 addr = 0;
 	m_scrCount = 0;
 	m_smrCount = 0;
+	m_batdcCount = 0;
 	tatalRateI = 0;
+	u8 gid = 0;
 
 	if (m_pmoduleaddr[4] > m_pmoduleaddr[2])
 		m_pmoduleaddr[4] = 1;	 // 当查找模块大于最大存在数时，变为第一个模块
@@ -88,7 +93,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 					*m_pworkstatus = 1;
 				}
 			}
+			if (typedata[i] == BATTDCDC) // 双向DCDC数
+			{
 
+				m_batdcCount++;
+			}
 			tatalRateI += prateI[i];
 		}
 	}
@@ -113,6 +122,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		{
 			type = 3; // 光伏模块
 			m_pmoduleaddr[5] = m_scrCount;
+		}
+		else if ((*m_psetflag & 0x40) == 0x40) // if(&pSCRMenu==m_messageItem)
+		{
+			type = BATTDCDC;
+			m_pmoduleaddr[5] = m_batdcCount;
 		}
 
 		// 显示界面查询数大于最大模块数
@@ -239,17 +253,32 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 								 }
 		*/
 		*m_psetflag = 0;
-
+		if (typedata[addr] == BATTDCDC)
+		{
+			gid = gbattco.Deal_OnlineFun(counter - 1); // 当前在线是在双向DCDC类型中的第gid个
+			addr = Online_addr[counter - 1];
+			// E2Pstatus=1;
+		}
 		// 模块限流与故障
 		u8 *pv8 = (u8 *)pdata->GetDataAddr(WRANNING);
 
 		if (pv8[addr] == 0) // 无告警时显示限流状态，是否正常
 		{
 			m_prfreshdata[0] = plimitdat[addr];
+			if (typedata[addr] == BATTDCDC && Alarm_Flag[gid] == 1) // 如果告警恢复 则充放电优先级从1开始检测
+			{
+				DisChargePri_Now = 1;
+				ChargePri_Now = 1;
+				Alarm_Flag[gid] = 0;
+			}
 		}
 		else
 		{
 			m_prfreshdata[0] = 2; // 有告警时显示故障
+			if (typedata[addr] == BATTDCDC)
+			{
+				Alarm_Flag[gid] = 1;
+			}
 		}
 
 		// 输出电压
@@ -272,13 +301,28 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		}
 
 		// 输入电流
-		(*(u16 *)(&m_prfreshdata[8])) = vAccpdata[addr] / 10;
+		if (typedata[addr] == BATTDCDC)
+		{
+			(*(u16 *)(&m_prfreshdata[8])) = (s16)vAccpdata[addr];
+		}
+		else
+		{
+			(*(u16 *)(&m_prfreshdata[8])) = vAccpdata[addr] / 10;
+		}
 
 		// 温度
 		v16pdata = (u16 *)pdata->GetDataAddr(TEMP); // 温度
 		if (v16pdata != NULL)
 			(*(u16 *)(&m_prfreshdata[10])) = (v16pdata[addr]);
+		if (typedata[addr] == BATTDCDC)
+		{
+			(*(u16 *)(&m_prfreshdata[32])) = gCoBattPara.gCoBattId[gid].Batt_SOC;
+			(*(u16 *)(&m_prfreshdata[34])) = gCoBattPara.gCoBattId[gid].Batt_SOH;
+			(*(u16 *)(&m_prfreshdata[36])) = gCoBattPara.gCoBattId[gid].BattEle;
 
+			(*(u32 *)&m_prfreshdata[22]) = gCoBattPara.gCoBattId[gid].DCDC_ChargeCAP / 36;	  // 累积充电电量
+			(*(u32 *)&m_prfreshdata[26]) = gCoBattPara.gCoBattId[gid].DCDC_DisChargeCAP / 36; // 累积放电电量
+		}
 		// 温度
 		u8 *vonoff = (u8 *)pdata->GetDataAddr(ONOFF);
 		if (vonoff != NULL)
@@ -286,13 +330,21 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 
 			if (vonoff[addr] == 0) // 开关
 			{
-				m_prfreshdata[1] = 1;  // 关机状态 开机 0：休眠 1：开机 2：关机
-				m_prfreshdata[12] = 1; // 关机 动作显示  0：开机 1：关机
-
-				if (pdisDisPlayData[13] == 1) // 检测是否有关机动作
+				if (typedata[addr] == BATTDCDC)
 				{
-					pdisDisPlayData[13] = 0;
-					pruleCtrl->SetModuleOnOff(addr + 1, 1);
+					m_prfreshdata[1] = 1;
+				}
+				else
+				{
+
+					m_prfreshdata[1] = 1;  // 关机状态 开机 0：休眠 1：开机 2：关机
+					m_prfreshdata[12] = 1; // 关机 动作显示  0：开机 1：关机
+
+					if (pdisDisPlayData[13] == 1) // 检测是否有关机动作
+					{
+						pdisDisPlayData[13] = 0;
+						pruleCtrl->SetModuleOnOff(addr + 1, 1);
+					}
 				}
 			}
 			else
@@ -307,21 +359,45 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 					{
 						m_prfreshdata[1] = 2; // 关机状态 关机
 					}
+					m_prfreshdata[12] = 0;		  // 开机 动作显示
+					if (pdisDisPlayData[13] == 1) // 检测是否有开机动作
+					{
+						pdisDisPlayData[13] = 0;
+						pruleCtrl->SetModuleOnOff(addr + 1, 0);
+					}
 				}
-				else // 光伏
+				else if (typedata[addr] == DCDC) // 光伏
 				{
-					m_prfreshdata[1] = 2; // 关机状态 关机
+					m_prfreshdata[1] = 2;		  // 关机状态 关机
+					m_prfreshdata[12] = 0;		  // 开机 动作显示
+					if (pdisDisPlayData[13] == 1) // 检测是否有开机动作
+					{
+						pdisDisPlayData[13] = 0;
+						pruleCtrl->SetModuleOnOff(addr + 1, 0);
+					}
 				}
+				else if (typedata[addr] == BATTDCDC)
+				{
+					if ((pv8[addr] & 0x01) == 0) // 无告警
+					{
 
-				m_prfreshdata[12] = 0;		  // 开机 动作显示
-				if (pdisDisPlayData[13] == 1) // 检测是否有开机动作
-				{
-					pdisDisPlayData[13] = 0;
-					pruleCtrl->SetModuleOnOff(addr + 1, 0);
+						m_prfreshdata[1] = 2; // 关机
+						m_prfreshdata[0] = 3; // 待机
+					}
+					else
+					{
+						m_prfreshdata[1] = 2; // 关机
+						m_prfreshdata[0] = 2; // 故障
+					}
 				}
 			}
 		}
+		// 防盗锁定状态
+		if (genableTP == 1)
+		{
 
+			pdisDisPlayData[31] = (pv8[addr] & 0xf0) >> 4;
+		}
 		// 闪灯
 
 		if (lastlight != addr) // 当前的位置不等于上一个位置
@@ -353,7 +429,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		if (lightstatus == 2) // 退出模块界面时，使闪灯常亮
 		{
 			lightstatus = 1;
-			((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
+			((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
 			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
 			((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
 			((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
@@ -364,4 +440,5 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 	// m_pmoduleaddr[4]=addr+1;//当前模块
 	m_pmoduleaddr[1] = ((CanRuleLn *)pruleCtrl)->m_MoudleCount;	   // 更新模块实时数量
 	m_pmoduleaddr[2] = ((CanRuleLn *)pruleCtrl)->m_MoudleAccCount; // 已获取模块数量
+	TPaddr = addr + 1;											   // 当前模块号，防盗用
 }

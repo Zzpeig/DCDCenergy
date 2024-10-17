@@ -674,6 +674,69 @@ void h52c0::InitPara(void)
 			gdisBattRecordMax = gbattTestCount;
 	}
 
+	readI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
+	if (_flag == 0xA5B9)
+	{
+		readI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
+
+		for (u8 i = 0; i < DCDC_NUM; i++)
+		{
+			gDCDC_para[i].BusMax_V = 52500;
+			gDCDC_para[i].BusMin_V = 51500;
+			gDCDC_para[i].BatMax_V = 56400;
+			gDCDC_para[i].BatMin_V = 45000;
+		}
+	}
+	else
+	{
+		for (u8 i = 0; i < DCDC_NUM; i++)
+		{
+			gCoBattPara.gCoBattId[i].Batt_Mode = 0;
+			gCoBattPara.gCoBattId[i].Batt_CAP = 1000;
+			gCoBattPara.gCoBattId[i].Charge_Count = 1;
+			gCoBattPara.gCoBattId[i].Charge_priority = 1;
+			gCoBattPara.gCoBattId[i].DisCAP_Count = 10;			// 放电容量系数
+			gCoBattPara.gCoBattId[i].DisCharge_cutoffV = 43200; // 截止电压
+			gCoBattPara.gCoBattId[i].DisCharge_Count = 10;
+			gCoBattPara.gCoBattId[i].NuDisCharge_Count = 10;
+			gCoBattPara.gCoBattId[i].DisCharge_priority = 1;
+			gCoBattPara.gCoBattId[i].Batt_EquChargeV = 56400;
+			gDCDC_para[i].BusMax_V = 52500;
+			gDCDC_para[i].BusMin_V = 51500;
+			gDCDC_para[i].BatMax_V = 56400;
+			gDCDC_para[i].BatMin_V = 45000;
+
+			gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
+			gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
+			gCoBattPara.gCoBattId[i].Nu_Year = 0;
+			gCoBattPara.gCoBattId[i].Nu_Mon = 0;
+			gCoBattPara.gCoBattId[i].Nu_Day = 0;
+			gCoBattPara.gCoBattId[i].Nu_Hour = 0;
+			gCoBattPara.gCoBattId[i].Nu_Min = 0;
+			gCoBattPara.gCoBattId[i].Nu_Sec = 0;
+
+			gCoBattPara.gCoBattId[i].Lim_Status = 0;
+			gCoBattPara.gCoBattId[i].DisLim_Status = 0;
+			gCoBattPara.gCoBattId[i].Batt_LowDiffer = 2000; // 2V  原200=2V，但为了兼容母排下限值倍数时1000  这里多乘了10
+		}
+		gCoBattPara.Charge_Mode = 0;
+		gCoBattPara.DisCharge_Mode = 0;
+		gCoBattPara.Import_CapCount = 20;
+		gCoBattPara.Import_V = 44000;
+		gCoBattPara.Normal_V = 55000;
+		gCoBattPara.Nuclear_onff = 0;
+		gCoBattPara.Nuclear_T = 90 * 24;
+		gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
+		gCoBattPara.TurnDCharge_BusV = 51500;
+		gCoBattPara.TurnCharge_BusV = 52500;
+		gCoBattPara.Nu_BusV = 54000;
+		gCoBattPara.gs16_FailI = -500;
+		_flag = 0xA5B9;
+		writeI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
+
+		writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
+	}
+
 	// 光伏和整流用电量  qpz：现在将输入电量写入flash当中，在前面获取双字节数据的时候已经读取
 	//					 u16 *ptmp= (u16*)(&gpEnergy_100Wh[0]);
 	//					u16 *ptmp= (u16*)(&TOT_PhoPower);

@@ -30,6 +30,8 @@ CanPort gCan1(CAN_ID_1, 125, &gCan1RecvBuf, &gCan1SendBuf), gCan2(CAN_ID_2, 250,
 CanPort *pcan1 = &gCan1;
 CanPort *pcan2 = &gCan2;
 
+Queue<CanBuf> gCandcdcBuf(40);
+
 #ifdef __cplusplus
 extern "C"
 {
@@ -392,6 +394,36 @@ void CanPort::WriteToRecvBuf(can_receive_message_struct *RxMessage, u8 fifo)
 	_precvdat->push(rbuf);
 }
 
+void CanPort::DCDCWriteToSendBuf(CanBuf rbuf)
+{
+
+	Queue<CanBuf> *_prevdat = NULL;
+
+	_prevdat = &gCandcdcBuf; // 指向dcdc队列
+
+	_prevdat->push(rbuf); // 存到dcdc队列
+}
+
+bool CanPort::DCDCSend()
+{
+	Queue<CanBuf> *_psenddat = NULL;
+	PCanBuf DCDCcanBuf;
+
+	_psenddat = &gCandcdcBuf; // 指向dcdc队列
+	if (_psenddat->IsEmpty()) // 为空
+	{
+		return false;
+	}
+	else
+	{
+		DCDCcanBuf = &(_psenddat->top()); // DCDC队列数据
+
+		pcan1->SendData(DCDCcanBuf); // 写入CAN队列
+
+		_psenddat->pop(); // 弹出
+	}
+	return true;
+}
 void CanPort::rIRQpfn(CanPort &s, u8 fifo)
 {
 	can_receive_message_struct RxMessage;

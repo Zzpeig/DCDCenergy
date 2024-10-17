@@ -75,6 +75,8 @@ private:
 	void WriteToRecvBuf(can_receive_message_struct *RxMessage, u8 fifo);
 
 public:
+	void DCDCWriteToSendBuf(CanBuf rbuf);
+	bool DCDCSend();
 	void SetCanFilterAndFIFO1buf(Queue<CanBuf> *_precvdat1);
 	CanPort(u8 canId, u16 bouad, Queue<CanBuf> *rdatbuf, Queue<CanBuf> *sdatbuf);
 	u8 SendData(PCanBuf);

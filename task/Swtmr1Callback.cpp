@@ -21,6 +21,8 @@ extern u32 OnlineLiBatt;
 extern u8 OnlineLiBattCounter[BatteryPack_Max];
 extern u8 offsetChangeFlag;
 extern u8 char_error_flag;
+extern s8 gmoduleTPdeay;
+extern s8 gmoduleTPdeay2;
 // u8 aa[]={1,2,3,4,5,6};
 // u32 gtest1=0;
 u16 Times_1s = 0;
@@ -140,8 +142,17 @@ void Swtmr1_Callback(void *parameter)
 			vol_setCount = 0;
 	}
 
+	if (gmoduleTPdeay > 0)
+	{
+		gmoduleTPdeay--;
+	}
+
+	if (gmoduleTPdeay2 > 0)
+	{
+		gmoduleTPdeay2--;
+	}
 	// 锂电池在线电池检测
-	LiBattOnlineJudge();
+	// LiBattOnlineJudge();
 
 	// 强制执行错峰逻辑
 	if (force_bms % 5 == 0) // 30S强制进入一次BMS_TASK

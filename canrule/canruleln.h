@@ -12,6 +12,7 @@
 //------DuleWithObject-------
 #define _NONE_ 0
 #define SET_ADDR 1
+#define SET_MODULE_TP 2
 #define MENERROR 0x0F
 #define RULEERROR 0x0E
 #define ONLINE_TIME 500
@@ -34,6 +35,7 @@
 #define ACDC 2
 #define DCDC 3
 #define OVER_DET 4
+#define BATTDCDC 5
 
 //---------MessageType-------
 #define SET_DATA 0
@@ -63,19 +65,57 @@
 #define CMD_GET_INFO 99			// 读取模块特征值
 #define CMD_GET_INPUT_KWH 96	// 读取输入电量 传过来 = 实际值*1000
 
+#define CMD_GET_POWER 97 // 读取功率
+
+#define CMD_GET_DC_C 3			 // 读电池电流
+#define CMD_SET_CHARGE_LIMIT 21	 // 设置充电电流（限流）
+#define CMD_SET_Charge 69		 // 充电
+#define CMD_SET_DisCharge 70	 // 放电
+#define CMD_GET_ChargeCap 72	 // 累计充电电量
+#define CMD_GET_DisChargeCap 73	 // 累计放电电量
+#define CMD_SET_BATTMAX_V 22	 // 电池侧上限电压
+#define CMD_SET_BATTMIN_V 23	 // 电池侧下限电压
+#define CMD_SET_MAX_VOLTAGE 26	 // 母排侧上限电压
+#define CMD_SET_MIN_VOLTAGE 25	 // 母排侧下限电压
+#define CMD_GET_DCMODE 18		 // 查询充/放电模式
+#define CMD_ACT_BATT 34			 // 查询/设置激活电池功能
+#define CMD_SET_SHAREI 74		 // 设置均流值
+#define CMD_SET_BATTLOWDIFFER 78 // 电池下限压差
 //----------USER_CMD--------------
 
 #define GET_OUT_V 0
 #define GET_OUT_I 1
-#define GET_STATUS 2
+#define GET_BATT_I 2
 #define GET_AC_V 3
 #define GET_AC_I 4
 #define GET_AC_F 5
 #define SET_OUT_VOLTAGE 6
 #define SET_CURRENT_LIMIT 7
-#define CMD_END 14
-#define SET_ONOFF 14
-#define SET__LED_FLASH 15
+#define GET_PS 8
+#define GET_TMP 9
+#define GET_SN 10
+#define GET_INFO 11
+#define GET_POWER 12
+#define GET_ENERGY 13
+#define GET_STATUS 14
+
+#define GET_CHARGE_CAP 15
+#define GET_DISCHARGE_CAP 16
+#define SET_MAX_V 17
+#define SET_MIN_V 18
+#define SET_BATT_MAXV 19
+#define SET_BATT_MINV 20
+#define SET_SHAREI 21
+#define GET_DCMODE 22
+#define SET_LIM_I 23
+#define CMD_END 24
+
+#define SET__LED_FLASH 24
+#define SET_CHARGE 25
+#define SET_DISCHARGE 26
+#define SET_ONOFF 27
+#define SET_ACT_BATT 28
+#define SET_BATTLOWDIFFER 29
 //----------ErroType----------
 #define NO_ERROR 0
 #define OTHER_ERROR 1
@@ -140,7 +180,7 @@ public:
 	u8 m_MoudleAccCount;
 	u8 m_WaitResponse;
 
-	u8 m_cmdlist[16]; // qpz:添加读取光伏输入电量指令 原15改16
+	u8 m_cmdlist[30]; // qpz:添加读取光伏输入电量指令 原15改16
 	s8 m_isCmd;
 
 	MonitorStatus m_floatorequal;
@@ -162,9 +202,14 @@ public:
 	void ModuleOnLineDetect(DATABASE *pdatabase);
 	bool PollingModuleCmd(PCanBuf pCanbuf);
 	bool SendCmd(PCanBuf pCanbuf, DATABASE *pdatabase);
+	void GetDCDC_Para(u8 sn, u8 dcdc_type);			 // 获取
+	void SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type); // 设置
 	void reInit(void);
 	void OnTick(PCanBuf pCanbuf, DATABASE *pdatabase);
 	void SetModuleOnOff(u8 sn, u8 act);
+	u8 ModudleTP(PCanBuf pCanbuf, u8 n);  // 激活
+	u8 ModudleTP2(PCanBuf pCanbuf, u8 n); // 解绑
+	u8 ModudleTP3(PCanBuf pCanbuf, u8 n); // 查询模块序列号
 };
 
 #endif

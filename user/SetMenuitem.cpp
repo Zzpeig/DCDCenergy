@@ -150,6 +150,25 @@ void overHaulFlag()
 	*(u32 *)&pdisDisPlayData[18] = TOT_RecPower; // 整流的输入电能
 }
 
+u8 setTP = 0;
+void SetModuleTP(Screen *pCurrentScreen) // 设置模块防盗解绑
+{
+	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[14]) && (genterflag == 1))
+	{
+		genterflag = 0;
+		setTP = 1;
+		Fun_UbindModule(&pdisDisPlayData[14], gsSN);
+	}
+
+	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[30]) && (genterflag == 1))
+	{
+		genterflag = 0;
+		setTP = 2;
+		if ((pdisDisPlayData[30] > 0) && (pdisDisPlayData[30] < 25))
+			glockDelayTime = pdisDisPlayData[30];
+	}
+}
+
 void setSMRONOFF(Screen *pCurrentScreen) // 设置模块开关机
 {
 	// 消除由于第一行产生意外产生的确认标志
@@ -1628,13 +1647,22 @@ void SetOter(Screen *pCurrentScreen) // 工厂设置
 		genterflag = 0;
 	}
 
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) && (genterflag == 1))
+	// else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) && (genterflag == 1))
+	// {
+
+	// 	pgh52c0->writeI2C(SYS_INFO_START + 48, gMask, 4);
+	// 	gnetwork.OsRest();
+
+	// 	genterflag = 0;
+	// }
+	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[17]) && (genterflag == 1))
 	{
-
-		pgh52c0->writeI2C(SYS_INFO_START + 48, gMask, 4);
-		gnetwork.OsRest();
-
-		genterflag = 0;
+		if (genableTP == 0)
+		{
+			genableTP = pdisDisPlayData[17];
+			pgh52c0->savePara(&genableTP);
+		}
+		genterflag = 0; //
 	}
 	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[18]) && (genterflag == 1))
 	{
@@ -2563,6 +2591,519 @@ void SetStaggerPeak(Screen *pCurrentScreen) // 错峰设置
 	//								}
 }
 
+void SetBADCDC(Screen *pCurrentScreen)
+{
+
+	u16 I_tmp = 0;
+	u16 Avr_tmp = 0; // 均流值
+
+	// 消除由于第一行产生意外产生的确认标志
+	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &DCDC_List) && (genterflag == 1))
+	{
+		genterflag = 0;
+	}
+
+	//		if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==&pdisDisPlayData[19])
+	//		{
+	//
+	//			DCDC_List[0]=pdisDisPlayData[19];
+	//		}
+
+	if (DCDC_List[0] <= 0)
+	{
+		DCDC_List[0] = 1;
+	}
+	else if (DCDC_List[0] > DCDC_NUM)
+	{
+		DCDC_List[0] = 1;
+	}
+	u8 Addr_tmp = DCDC_List[0] - 1; // 选择即对应物理地址
+
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 电池类型 Li
+	{
+		Save_Flag = 1;
+		gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode = pdisDisPlayData[0];
+
+		genterflag = 0;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[1]) // 电池额定容量
+	{
+
+		CheckParaBoundary((u16 *)&pdisDisPlayData[1], 0, 10000);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];
+
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].BattEle = 0;
+			NuFinshFlag[Addr_tmp] = 0; // 若修改额定容量则认为没核容过
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Year = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Mon = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Day = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Hour = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Min = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Nu_Sec = 0;
+
+			genterflag = 0;
+
+			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
+			Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流
+
+			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
+			if (Avr_tmp > 10900)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT); // 设置放电限流值
+			}
+			else
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
+			}
+
+			I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10; // 只能保留一位小数
+			if (I_tmp * 10 > 10000)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I); // 设置充电限流值
+			}
+			else
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[3]) // 充电优先级
+	{
+		// CheckParaBoundary(pdisDisPlayData[3],1,DCDC_NUM);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Charge_priority = pdisDisPlayData[3];
+			if (gCoBattPara.gCoBattId[Addr_tmp].Charge_priority > CPrior_Num) // 大于优先级
+			{
+				gCoBattPara.gCoBattId[Addr_tmp].Charge_priority = CPrior_Num;
+			}
+
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[5]) // 充电系数
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[5], 1, 10);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Charge_Count = *(u16 *)&pdisDisPlayData[5];
+			genterflag = 0;
+
+			if (NuFinshFlag[Addr_tmp] == 1) // 有核容完成 则用实际容量
+			{
+				I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10; // 避免超过u16
+				if (I_tmp * 10 > 10000)
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I);
+				}
+				else
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+				}
+			}
+			else // 没核容过用额定容量
+			{
+				I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10; // 避免超过u16
+				if (I_tmp * 10 > 10000)
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I);
+				}
+				else
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+				}
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[4]) // 放电优先级
+	{
+		// CheckParaBoundary(pdisDisPlayData[6],1,DCDC_NUM);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority = pdisDisPlayData[4];
+
+			if (gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority > DisCPrior_Num) // 大于优先级
+			{
+				gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority = DisCPrior_Num;
+			}
+
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[7]) // 放电限流系数
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[7], 1, 10);
+		//		u16 Tmp_Data=0;
+		//		u16 Count_tmp=0;
+		//		Count_tmp=*(u16*)&pdisDisPlayData[7];
+		//		Tmp_Data=gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*Count_tmp;
+		//		for(u8 itmp=0;itmp<DCDC_NUM;itmp++)
+		//		{
+		//			//大容量的电池放电限流值要大于小容量的电池放电限流值
+		//			if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP<gCoBattPara.gCoBattId[itmp].Batt_CAP && Tmp_Data>gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//			else if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP>gCoBattPara.gCoBattId[itmp].Batt_CAP&& Tmp_Data<gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//		}
+
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count = *(u16 *)&pdisDisPlayData[7];
+			genterflag = 0;
+
+			// 用额定容量
+
+			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
+
+			if (Avr_tmp > 10900)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT);
+			}
+			else
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[9]) // 核容放电限流系数
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[9], 1, 10);
+		//		u16 Tmp_Data=0;
+		//		u16 Count_tmp=0;
+		//		Count_tmp=*(u16*)&pdisDisPlayData[9];
+		//		Tmp_Data=gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*Count_tmp;		//放电限流值
+		//
+		//		for(u8 itmp=0;itmp<DCDC_NUM;itmp++)
+		//		{
+		//			//大容量的电池放电限流值要大于小容量的电池放电限流值
+		//			if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP<gCoBattPara.gCoBattId[itmp].Batt_CAP && Tmp_Data>gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//			else if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP>gCoBattPara.gCoBattId[itmp].Batt_CAP && Tmp_Data<gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//		}
+
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].NuDisCharge_Count = *(u16 *)&pdisDisPlayData[9];
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电容量系数
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 10);
+
+		//		u16 Tmp_Data=0;
+		//		u16 Count_tmp=0;
+		//		Count_tmp=*(u16*)&pdisDisPlayData[11];
+		//		Tmp_Data=gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count*gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*Count_tmp/10;
+		//		for(u8 itmp=0;itmp<DCDC_NUM;itmp++)
+		//		{
+		//			//大容量的电池放电限流值要大于小容量的电池放电限流值
+		//			if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count<gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCAP_Count  && Tmp_Data>gCoBattPara.gCoBattId[itmp].DisCAP_Count*gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count/10)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//			else if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count>gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCAP_Count&& Tmp_Data<gCoBattPara.gCoBattId[itmp].DisCAP_Count*gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count/10)
+		//			{
+		//				genterflag=0;
+		//				break;
+		//			}
+		//		}
+
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count = *(u16 *)&pdisDisPlayData[11];
+			genterflag = 0;
+
+			if (gCoBattPara.DisCharge_Mode == 0 || gCoBattPara.DisCharge_Mode == 2) // 自动共放，自动优先放
+			{
+				if (NuFinshFlag[Addr_tmp] == 1) // 有核容完成 则用实际容量
+				{
+					Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10;
+					Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流值
+				}
+				else // 没核容过用额定容量
+				{
+					Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
+					Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI);
+				}
+			}
+			else if (gCoBattPara.DisCharge_Mode == 1 || gCoBattPara.DisCharge_Mode == 3) // 手动共放，手动优先放
+			{
+				Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
+				Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI);
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13]) // 放电截止电压(电池测下限电压)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[13], 400, 480);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV = *(u16 *)&pdisDisPlayData[13] * 100;
+
+			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[15]) // 均充电压（电池测上限电压）
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[15], 540, 576);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV = *(u16 *)&pdisDisPlayData[15] * 100;
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) // 电池侧压差
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[17], 0, 100);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer = *(u16 *)&pdisDisPlayData[17] * 100; //*100目的时兼母排侧下限值1000倍
+			// pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp]+1,gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer,SET_BATTLOWDIFFER);
+			genterflag = 0;
+		}
+	}
+
+	if (pCurrentScreen->m_EnterStatus != 3)
+	{
+		pdisDisPlayData[0] = gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode;							// 电池类型
+		*(u16 *)&pdisDisPlayData[1] = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP;					// 电池额定容量
+		pdisDisPlayData[3] = gCoBattPara.gCoBattId[Addr_tmp].Charge_priority;					// 充电优先级
+		*(u16 *)&pdisDisPlayData[5] = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count;				// 充电限流系数
+		pdisDisPlayData[4] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority;				// 放电优先级
+		*(u16 *)&pdisDisPlayData[7] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count;			// 放电限流系数
+		*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count;			// 放电容量系数
+		*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV / 100; // 放电截止电压
+		*(u16 *)&pdisDisPlayData[15] = gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV / 100;	// 均充电压（电池测上限电压）
+
+		*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[Addr_tmp].NuDisCharge_Count; // 核容放电限流系数
+
+		*(u16 *)&pdisDisPlayData[17] = gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer / 100; // 电池侧压差
+	}
+}
+
+// 共管设置
+void SetBattCoMenu(Screen *pCurrentScreen)
+{
+
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 充电模式： 共充 优先充
+	{
+		Save_Flag = 1;
+		gCoBattPara.Charge_Mode = pdisDisPlayData[0];
+		genterflag = 0;
+		memset(gu8_SetChargeNum, 0, sizeof(gu8_SetChargeNum));
+		ChargePri_Now = 1;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1) // 放电模式：自动共放，手动共放，自动优先放，手动优先放
+	{
+		Save_Flag = 1;
+		gCoBattPara.DisCharge_Mode = pdisDisPlayData[1];
+		DisChargePri_Now = 1; // 避免对共放有影响
+		genterflag = 0;
+		// memset(gu8_SetDischargeNum,0,sizeof(gu8_SetDischargeNum));
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[2] && genterflag == 1) // 核容使能
+	{
+		Save_Flag = 1;
+		gCoBattPara.Nuclear_onff = pdisDisPlayData[2];
+		genterflag = 0;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[3]) // 重要负载预留容量
+	{
+
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.Import_CapCount = pdisDisPlayData[3];
+			if (gCoBattPara.Import_CapCount > 100)
+			{
+				gCoBattPara.Import_CapCount = 100;
+			}
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[4]) // 普通负载输出电压
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[4], 480, 576); //
+		if (genterflag == 1)
+		{
+			/*
+			版本升级
+			if(*(u16*)&pdisDisPlayData[4]*100< gCoBattPara.TurnDCharge_BusV)  //小于母排下限值则不可设置
+			{
+				genterflag=0;
+			}
+			*/
+			if (*(u16 *)&pdisDisPlayData[4] * 100 < gDCDC_para[0].BusMin_V + 1000) // 小于母排下限值+1V则不可设置
+			{
+				genterflag = 0;
+			}
+			else
+			{
+				Save_Flag = 1;
+				gCoBattPara.Normal_V = *(u16 *)&pdisDisPlayData[4] * 100;
+
+				genterflag = 0;
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[6]) // 重要负载输出电压
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[6], 432, 480); //
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.Import_V = *(u16 *)&pdisDisPlayData[6] * 100;
+
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[8] && genterflag == 1) // 核容周期
+	{
+		Save_Flag = 1;
+		gCoBattPara.Nuclear_T = *(u32 *)&pdisDisPlayData[8];
+		gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600; // 重新计时
+		genterflag = 0;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[22] && genterflag == 1) // 是否有铅酸电池
+	{
+		Save_Flag = 1;
+		gCoBattPara.pb_onff = pdisDisPlayData[22]; // 0 否   1 有
+
+		genterflag = 0;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[23]) // 转放电电压
+	{
+
+		// CheckParaBoundary((u16*)&pdisDisPlayData[23],0,530);
+
+		if (genterflag == 1)
+		{
+			// 要小于等于核容电压
+			if (*(u16 *)&pdisDisPlayData[23] * 100 > gCoBattPara.Nu_BusV || *(u16 *)&pdisDisPlayData[23] * 100 > gCoBattPara.Normal_V) // 下限值要小于核容电压 、普通负载输出电压
+			{
+				genterflag = 0;
+			}
+			else
+			{
+
+				Save_Flag = 1;
+
+				gCoBattPara.TurnDCharge_BusV = *(u16 *)&pdisDisPlayData[23] * 100;
+				genterflag = 0;
+			}
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[29]) // 转充电电压
+	{
+
+		if (*(u16 *)&pdisDisPlayData[29] * 100 < gCoBattPara.TurnDCharge_BusV + 1000) // 转充电要大于转放电电压+1V以上
+		{
+			gCoBattPara.TurnCharge_BusV = gCoBattPara.TurnDCharge_BusV + 1000;
+			*(u16 *)&pdisDisPlayData[29] = gCoBattPara.TurnCharge_BusV / 100;
+		}
+
+		if (genterflag == 1)
+		{
+
+			Save_Flag = 1;
+
+			gCoBattPara.TurnCharge_BusV = *(u16 *)&pdisDisPlayData[29] * 100;
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[25]) // 核容失败电流
+	{
+
+		CheckParaBoundary((u16 *)&pdisDisPlayData[25], -10000, 0); //
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gs16_FailI = *(u16 *)&pdisDisPlayData[25];
+
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[27]) // 核容电压
+	{
+
+		CheckParaBoundary((u16 *)&pdisDisPlayData[27], 5000, 6000); //
+
+		if (genterflag == 1)
+		{
+			if (*(u16 *)&pdisDisPlayData[27] * 10 < gCoBattPara.TurnDCharge_BusV)
+			{
+				genterflag = 0;
+			}
+			else
+			{
+				Save_Flag = 1;
+				gCoBattPara.Nu_BusV = *(u16 *)&pdisDisPlayData[27] * 10;
+
+				genterflag = 0;
+			}
+		}
+	}
+	//	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==&pdisDisPlayData[16]&&genterflag==1)//防盗
+	//	{
+	//			Save_Flag=1;
+	//			gCoBattPara.battgenableTP=pdisDisPlayData[16];	//0 否   1 是
+
+	//
+	//			genterflag=0;
+	//
+	//	}
+	if (pCurrentScreen->m_EnterStatus != 3)
+	{
+		pdisDisPlayData[0] = gCoBattPara.Charge_Mode;			  // 充电模式： 共充 优先充
+		pdisDisPlayData[1] = gCoBattPara.DisCharge_Mode;		  // 放电模式：自动共放，手动共放，优先放
+		pdisDisPlayData[2] = gCoBattPara.Nuclear_onff;			  // 核容使能
+		pdisDisPlayData[3] = gCoBattPara.Import_CapCount;		  // 重要负载预留容量
+		*(u16 *)&pdisDisPlayData[4] = gCoBattPara.Normal_V / 100; // 普通负载输出电压
+		*(u16 *)&pdisDisPlayData[6] = gCoBattPara.Import_V / 100; // 重要负载输出电压
+		*(u32 *)&pdisDisPlayData[8] = gCoBattPara.Nuclear_T;	  // 核容周期
+		*(u32 *)&pdisDisPlayData[12] = gCoBattPara.Nu_Time;
+
+		pdisDisPlayData[22] = gCoBattPara.pb_onff;
+		*(u16 *)&pdisDisPlayData[23] = gCoBattPara.TurnDCharge_BusV / 100;
+		*(u16 *)&pdisDisPlayData[25] = gCoBattPara.gs16_FailI;
+		*(u16 *)&pdisDisPlayData[27] = gCoBattPara.Nu_BusV / 10;
+		*(u16 *)&pdisDisPlayData[29] = gCoBattPara.TurnCharge_BusV / 100;
+	}
+}
 /*
 void SaveE2D3(void)
 {

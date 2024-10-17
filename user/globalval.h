@@ -29,6 +29,7 @@
 #include "canruleln.h"
 #include "module.h"
 #include "monitor.h"
+#include "BattCoManage.h"
 
 #define AD_PARA0 0x80
 #define AD_PARA 0x0100
@@ -55,6 +56,10 @@
 #define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)
 #define SYS_EarningsAndPower_MON SYS_EarningsAndPower_DAYSTAR + 36 * 31 + 2 // 一个日记录占用36个字节 一个月31天
 #define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_MON + 2			// 月记录数据开始（已保存月份数用两个字节保存)
+
+// 电池共管21K
+#define COMGPARA_FLAG 21504				 // 电池共管标志位位置
+#define COMGPARA_START COMGPARA_FLAG + 2 // 电池共管参数起始位置
 
 #define SYS_INFO_FLAG 63 * 1024 // 监控序列号，系统序列号，MAC,
 #define SYS_INFO_START SYS_INFO_FLAG + 2
@@ -638,6 +643,7 @@ void ADMonlineDetect(void);
 u8 *UpDateFlash(u8 *pdat, u16 *_plen, u8 ch);
 void BeeAndLed(void);
 u8 *ModbusDulewithData(u8 *pdat, u16 *plen);
+uint8_t *Fun_UbindModule(uint8_t *UnbindPasswd, uint8_t *SerialCode);
 
 void TIM1_Init(void);
 // void TIM0_Init(void);
@@ -650,6 +656,7 @@ void Swtmr1_Callback(void *parameter);
 void Swtmr2_Callback(void *parameter);
 void Monitor_Task(void *pvParameters);
 void Net_Task(void *pvParameters);
+void BATTCO_Task(void *pvParameters);
 
 // 数据对象
 extern const u8 Ver[];
@@ -715,6 +722,7 @@ extern u16 EnergyDataWriteConunt;
 extern u16 gbattTestCount;
 extern uTIME gtestStarTimer, gtestStopTimer; // 保存测试起止时间 结束时间
 extern u8 monitor_addr;
+extern u8 gchargeStatus;
 
 // 设置参数
 
@@ -787,6 +795,8 @@ extern ChEnable chenble;
 extern u8 gbootBattCap;
 extern u8 branch[8];
 extern u8 ExistModuleType; // 系统是否存在模块 1 有 0 没有
+extern u8 genableTP;
+extern u8 gbattType;
 
 extern u8 EndParaData; //   标记参数结束位置，本位置不使用
 
@@ -815,6 +825,9 @@ extern u32 gx4l;
 
 extern u8 password[4];
 extern u8 passwordshow[4];
+
+extern u8 gmoduleInputLowV;
+extern u8 glockDelayTime;
 
 extern u8 range[4];
 extern u16 gk[4];
@@ -881,5 +894,6 @@ extern float PhModule_Total_OutELectricity;
 // 操作
 
 extern UBaseType_t uxHighWaterMark;
+extern SysCurState SysCurState_para;
 
 #endif

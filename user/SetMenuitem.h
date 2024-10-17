@@ -6,6 +6,7 @@
 
 void setOnRemoteCtrl(Screen *pCurrentScreen);
 void SetDCDMenu(Screen *pCurrentScreen);
+void SetModuleTP(Screen * pCurrentScreen);
 void setSMRONOFF(Screen *pCurrentScreen);
 void SetBootMenu(Screen *pCurrentScreen);
 void SetBattTestMenu(Screen *pCurrentScreen);
@@ -38,6 +39,8 @@ void Update_BattData(void);
 void SetStaggerPeak(Screen *pCurrentScreen);
 void SetBrainBatt(Screen *pCurrentScreen);
 void Libatt_TotalElectricity_CharOrDis(void);
+void SetBADCDC(Screen *pCurrentScreen);
+void SetBattCoMenu(Screen *pCurrentScreen);
 extern u8 setPeakKey0;
 extern u8 setPeakKey1;
 

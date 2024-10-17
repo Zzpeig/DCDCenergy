@@ -75,12 +75,13 @@ int main(void)
 
 	InitData();
 
-	xTaskCreate(SCREEN_Task, (const char *)"OLED", 130, NULL, tskIDLE_PRIORITY + 6, NULL);
-	xTaskCreate(CAN_Task, (const char *)"CAN", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 5, NULL);
+	xTaskCreate(SCREEN_Task, (const char *)"OLED", 130, NULL, tskIDLE_PRIORITY + 7, NULL);
+	xTaskCreate(CAN_Task, (const char *)"CAN", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 6, NULL);
 	xTaskCreate(Uart_Task, (const char *)"Uart", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 4, NULL);
 	// xTaskCreate(Net_Task, (const char *)"Net", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 3, NULL);
 	xTaskCreate(Monitor_Task, (const char *)"MONITOR", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 2, NULL);
 	xTaskCreate(PORT_Task, (const char *)"PORT", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
+	xTaskCreate(BATTCO_Task, (const char *)"BACO", 256, NULL, tskIDLE_PRIORITY + 5, NULL); // 建议优先级比SCREEN_Task任务低，因为在SCR任务中获取模块在线数，而电池共管任务检测在线数>0才执行
 	// xTaskCreate(track_os, (const char *)"checkos", configMINIMAL_STACK_SIZE, NULL, tskIDLE_PRIORITY + 1, NULL);
 
 	vTaskStartScheduler();

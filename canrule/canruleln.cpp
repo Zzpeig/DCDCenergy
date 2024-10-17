@@ -11,6 +11,13 @@ u32 TOT_ModulePower = 0; // 光伏与整流的电能累计值
 u16 gVac[7] = {0, 0, 0, 0, 0, 0, 0};
 extern u16 gsafedisV;
 extern u8 gmoduleInputLowV;
+extern u8 genableTP;
+extern u8 gmoduleSN[17];
+
+s8 gmoduleTPdeay=-1;//启动防盗延时，每发现一个新模块，延时值复位
+s8 gdcdcmoduleTPdeay=-1;//启动防盗延时，每发现一个新模块，延时值复位
+u8 glockDelayTime=0;
+
 CanRuleLn gCanRuleLn;
 CanRuleLn *pcanruleln = &gCanRuleLn;
 
@@ -30,23 +37,38 @@ CanRuleLn::CanRuleLn()
 	m_setAddr = 0;
 	m_setCmd = -1;
 	m_WaitResponse = 0;
-	//	m_setPowerLimitFlag=0;
-	m_cmdlist[0] = CMD_GET_OUT_V;
-	m_cmdlist[1] = CMD_GET_OUT_I;
-	m_cmdlist[2] = CMD_GET_MODULE_STATUS;
-	m_cmdlist[3] = CMD_GET_AC_V;
-	m_cmdlist[4] = CMD_GET_AC_C;
-	m_cmdlist[5] = CMD_GET_AC_F;
-	m_cmdlist[6] = CMD_SET_OUT_VOLTAGE;
-	m_cmdlist[7] = CMD_SET_CURRENT_LIMIT;
-	m_cmdlist[8] = CMD_GET_PS;
-	m_cmdlist[9] = CMD_GET_AC_F;
-	m_cmdlist[10] = CMD_GET_TMP;
-	m_cmdlist[11] = CMD_GET_SN;
-	m_cmdlist[12] = CMD_GET_INFO;
-	m_cmdlist[13] = CMD_GET_INPUT_KWH; // qpz 新增获取输入电量指令
-	m_cmdlist[14] = CMD_SET_ONOFF;
-	m_cmdlist[15] = CMD_SET_LED_FLASH;
+
+	m_cmdlist[GET_OUT_V] = CMD_GET_OUT_V;
+	m_cmdlist[GET_OUT_I] = CMD_GET_OUT_I;
+	m_cmdlist[GET_BATT_I] = CMD_GET_DC_C;
+	m_cmdlist[GET_AC_V] = CMD_GET_AC_V;
+	m_cmdlist[GET_AC_I] = CMD_GET_AC_C;
+	m_cmdlist[GET_AC_F] = CMD_GET_AC_F;
+	m_cmdlist[SET_OUT_VOLTAGE] = CMD_SET_OUT_VOLTAGE;
+	m_cmdlist[SET_CURRENT_LIMIT] = CMD_SET_CURRENT_LIMIT;
+	m_cmdlist[GET_PS] = CMD_GET_PS;
+	m_cmdlist[GET_TMP] = CMD_GET_TMP;
+	m_cmdlist[GET_SN] = CMD_GET_SN;
+	m_cmdlist[GET_INFO] = CMD_GET_INFO;
+	m_cmdlist[GET_POWER] = CMD_GET_POWER;
+	m_cmdlist[GET_ENERGY] = CMD_GET_INPUT_KWH;
+	m_cmdlist[GET_STATUS] = CMD_GET_MODULE_STATUS;
+	m_cmdlist[GET_CHARGE_CAP] = CMD_GET_ChargeCap;
+	m_cmdlist[GET_DISCHARGE_CAP] = CMD_GET_DisChargeCap;
+	m_cmdlist[SET_MAX_V] = CMD_SET_MAX_VOLTAGE;
+	m_cmdlist[SET_MIN_V] = CMD_SET_MIN_VOLTAGE;
+	m_cmdlist[SET_BATT_MAXV] = CMD_SET_BATTMAX_V;
+	m_cmdlist[SET_BATT_MINV] = CMD_SET_BATTMIN_V;
+	m_cmdlist[SET_SHAREI] = CMD_SET_SHAREI;
+	m_cmdlist[GET_DCMODE] = CMD_GET_DCMODE;
+	m_cmdlist[SET_LIM_I] = CMD_SET_CHARGE_LIMIT;
+	// 突发
+	m_cmdlist[SET__LED_FLASH] = CMD_SET_LED_FLASH;
+	m_cmdlist[SET_CHARGE] = CMD_SET_Charge;
+	m_cmdlist[SET_DISCHARGE] = CMD_SET_DisCharge;
+	m_cmdlist[SET_ONOFF] = CMD_SET_ONOFF;
+	m_cmdlist[SET_ACT_BATT] = CMD_ACT_BATT;
+	m_cmdlist[SET_BATTLOWDIFFER] = CMD_SET_BATTLOWDIFFER;
 
 	m_setData = 0;
 	m_floatorequal = FLOAT_MOD;
@@ -162,11 +184,11 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 	Lndata *plndat = (Lndata *)pCanbuf->data;
 
 	if ((((pid->st_protocol) == NORMAL) && ((pid->st_systemType) == ACDC)) ||
-		(((pid->st_protocol) == NORMAL) && ((pid->st_systemType) == DCDC)))
+		(((pid->st_protocol) == NORMAL) && ((pid->st_systemType) == DCDC)) ||
+		(((pid->st_protocol)==NORMAL) && ((pid->st_systemType) == BATTDCDC)))
 	{
 		if (plndat->st_mType == READ_SERIAL_RESPONSE) // 读模块序列号响应
 		{
-
 			if ((plndat->st_cmdType == 0) && (plndat->st_cmdData == 0))
 			{
 				counterSn++;
@@ -304,7 +326,6 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 			}
 			return SET_ADDR;
 		}
-
 		else if (plndat->st_mType == SET_DATA_RESPONSE) // 设置模块数据据响应
 		{
 			if (bswap_16(plndat->st_cmdType) == CMD_SET_ADDR)
@@ -393,8 +414,8 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 				{
 
 					u16 *pvdat = ((u16 *)pdatabase->GetDataAddr(CURRENT));
-					u32 tmpdat = bswap_32(plndat->st_cmdData);
-					pvdat[testaddr] = (u16)(tmpdat / 10);
+					int tmpdat = bswap_32(plndat->st_cmdData);
+					pvdat[testaddr] = (s16)(tmpdat / 10);
 				}
 
 				while (pSn != NULL) // 模块在线定时器复位
@@ -477,53 +498,6 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					pSn = pSn->st_pNext;
 				}
 			}
-			/*
-			//							else if(bswap_16(plndat->st_cmdType)==CMD_GET_INPUT_KWH)//获得输入电量
-			//							{//testpoint=23;
-			//                        testaddr=pid->st_sAddr-1;
-			//								       if(testaddr>30) return RULEERROR;
-			//
-			//								        if(pdatabase!=NULL)
-			//												{
-			//													u8 *v8dat=((u8 *)pdatabase->GetDataAddr(MODULETYPE));//读取模块类型
-			//
-			//													u32 tmpdat=bswap_32(plndat->st_cmdData);
-			//													u16 *pvdat=((u16 *)pdatabase->GetDataAddr(INPUT_KWH));
-			//
-			//													if(*v8dat == ACDC)
-			//													{
-			//														if( tmpdat>pre_EleVal && pre_EleVal != 0)
-			//														{
-			//															u8 dev = tmpdat - pre_EleVal;	//产生的电能
-			//															TOT_RecPower+=(dev/1000);			//获得实际值并累加电能
-			//														}
-			//														pre_EleVal = tmpdat;					//赋值旧电能
-			//													}
-			//													else if(*v8dat == DCDC)
-			//													{
-			//														if( tmpdat>pre_EleVal && pre_EleVal != 0)
-			//														{
-			//															u8 dev = tmpdat - pre_EleVal;	//产生的电能
-			//															TOT_PhoPower+=(dev/1000);			//获得实际值并累加电能
-			//														}
-			//														pre_EleVal = tmpdat;					//赋值旧电能
-			//													}
-			//
-			//
-			//												}
-			//
-			//
-			//								        while(pSn!=NULL)//模块在线定时器复位
-			//											 {
-			//												 if(pid->st_sAddr==pSn->st_addr)
-			//												 {
-			//													 pSn->st_onlinetimer=ONLINE_TIME;
-			//													 break;
-			//												 }
-			//												  pSn=pSn->st_pNext;
-			//											 }
-			//							}
-			*/
 			else if (bswap_16(plndat->st_cmdType) == CMD_GET_INPUT_KWH) // 获取模块电能  qpz
 			{
 				testaddr = pid->st_sAddr - 1;
@@ -589,24 +563,26 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 				}
 			}
 			else if (bswap_16(plndat->st_cmdType) == CMD_GET_MODULE_STATUS) // 获得模块状态
-			{																// testpoint=24;
+			{// testpoint=24;
 
 				testaddr = pid->st_sAddr - 1;
 				if (testaddr > 30)
 					return RULEERROR;
 				if (pdatabase != NULL)
 				{
-
 					u32 tmpdat = bswap_32(plndat->st_cmdData);
-
+					for(u8 i=0;i<DCDC_NUM;i++)
+					{
+						if(DCbuf[i]==testaddr )
+						{
+							gu32_DCDCstatu[i]=tmpdat;
+							gu8_StatuFlag[i]=1;
+						}
+					}
 					u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(WRANNING));
 					if ((tmpdat & 0xF4F9FFFE) != 0) // 有告警
 					{
-						pv8dat[testaddr] = 1; // 告警
-						//																if((((tmpdat>>17)&0x03)!=0)||(((tmpdat>>27)&0x01)!=0))//由限流引起的故障告警要取消掉
-						//																{
-						//																	pv8dat[testaddr]=0;//
-						//																}
+						pv8dat[testaddr] = 1; // 告警												}
 					}
 					else
 						pv8dat[testaddr] = 0; // 告警
@@ -678,6 +654,29 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 						else
 						{
 							pv8dat[testaddr] = 0;
+						}
+					}
+					else if(pid->st_systemType == BATTDCDC)
+					{
+						if((((u8)(tmpdat>>4))&0x01)!=0)//模块低压
+						{
+							for(u8 i=0;i<DCDC_NUM;i++)
+							{
+								if(DCbuf[i]==testaddr )
+								{
+									BattLowVFlag[i]=1;
+								}
+							}
+						}
+						else
+						{
+							for(u8 i=0;i<DCDC_NUM;i++)
+							{
+								if(DCbuf[i]==testaddr )
+								{
+									BattLowVFlag[i]=0;
+								}
+							}
 						}
 					}
 
@@ -798,7 +797,6 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 				// 	testpoint=30;
 			}
-
 			else if (bswap_16(plndat->st_cmdType) == CMD_GET_INFO)
 			{
 				testaddr = pid->st_sAddr - 1;
@@ -816,7 +814,438 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					pvdat[testaddr] = (u8)tmpdat;
 				}
 			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_GET_DC_C) // 获得电池电流
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
 
+				if (pdatabase != NULL)
+				{
+
+					u16 *pvdat = ((u16 *)pdatabase->GetDataAddr(CURRENT_AC));
+					int tmpdat = bswap_32(plndat->st_cmdData);
+					pvdat[testaddr] = (s16)(tmpdat / 10);
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_MAX_VOLTAGE) // 获得母排侧上限电压
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gDCDC_para[i].BusMax_V = bswap_32(plndat->st_cmdData);
+							if (gDCDC_para[i].BusMax_V > 60000) // 大于60V超范围异常
+							{
+
+								gDCDC_para[i].BusMax_V = 0;
+							}
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_MIN_VOLTAGE) // 获得母排侧下限电压
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gDCDC_para[i].BusMin_V = bswap_32(plndat->st_cmdData);
+							if (gDCDC_para[i].BusMin_V < 40000) // 小于40V超范围异常
+							{
+
+								gDCDC_para[i].BusMin_V = 0;
+							}
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_BATTMAX_V) // 获得电池侧上限电压
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gDCDC_para[i].BatMax_V = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_BATTMIN_V) // 获得电池侧下限电压
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gDCDC_para[i].BatMin_V = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_BATTLOWDIFFER) // 设置电池侧下限电压恢复压差
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							BattLowDiffer[i] = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_GET_ChargeCap) // 获得累积充电电量
+			{
+
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gCoBattPara.gCoBattId[i].DCDC_ChargeCAP = bswap_32(plndat->st_cmdData);
+							if (CAPinit_flag[i] == 0)
+							{
+								ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36; // 第一次插入监控初始化
+								CAPinit_flag[i] = 1;
+							}
+
+							break;
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_GET_DisChargeCap) // 获得累积放电电量
+			{
+
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP = bswap_32(plndat->st_cmdData);
+							if (DisCAPinit_flag[i] == 0)
+							{
+								DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP / 36; // 第一次插入监控初始化
+								DisCAPinit_flag[i] = 1;
+							}
+
+							break;
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_SHAREI) // 获得均流值
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gCoBattPara.gCoBattId[i].DisEquI = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_CURRENT_LIMIT) // 获得放电限流值
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gCoBattPara.gCoBattId[i].Dis_LimitI = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_SET_CHARGE_LIMIT) // 获得充电限流值
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							gCoBattPara.gCoBattId[i].Charge_LimitI = bswap_32(plndat->st_cmdData);
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == CMD_GET_DCMODE) // 获得充放电模式
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+					for (u8 i = 0; i < DCDC_NUM; i++)
+					{
+						if (DCbuf[i] == testaddr)
+						{
+							u32 tmpdat = bswap_32(plndat->st_cmdData);
+
+							gCoBattPara.gCoBattId[i].DCMode = (tmpdat & 0xf0000000) >> 28;
+						}
+					}
+				}
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == 100) // 获得绑定状态
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+					u32 tmpdat = bswap_32(plndat->st_cmdData);
+					u8 *pModuleWRANNING = ((u8 *)pdatabase->GetDataAddr(WRANNING));
+
+					pModuleWRANNING[testaddr] &= 0x0F;
+					pModuleWRANNING[testaddr] |= (tmpdat << 4); // 保存绑定状态
+				}
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == 101) // 获得绑定信息
+			{
+
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				if (pdatabase != NULL)
+				{
+					if (plndat->st_mAddrandFrame <= 3) // 电源模块流水号
+					{
+						memcpy(&gmoduleSN[plndat->st_mAddrandFrame * 4], &plndat->st_cmdData, 4);
+					}
+					else if ((plndat->st_mAddrandFrame > 3) && (plndat->st_mAddrandFrame <= 7)) // 客户标识
+					{
+						memcpy(&gmoduleSN[(plndat->st_mAddrandFrame - 4) * 4], &plndat->st_cmdData, 4);
+					}
+					else if (plndat->st_mAddrandFrame > 7) // 位监控模块流水号
+					{
+						memcpy(&gmoduleSN[(plndat->st_mAddrandFrame - 8) * 4], &plndat->st_cmdData, 4);
+					}
+				}
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
+			else if (bswap_16(plndat->st_cmdType) == 105) // 取得模块锁定延时
+			{
+				testaddr = pid->st_sAddr - 1;
+				if (testaddr > 30)
+					return RULEERROR;
+
+				glockDelayTime = *((u8 *)&plndat->st_cmdData + 3);
+
+				while (pSn != NULL) // 模块在线定时器复位
+				{
+					if (pid->st_sAddr == pSn->st_addr)
+					{
+						pSn->st_onlinetimer = ONLINE_TIME;
+						break;
+					}
+					pSn = pSn->st_pNext;
+				}
+			}
 			while (pSn != NULL) // 模块在线定时器复位
 			{
 				if (pid->st_sAddr == pSn->st_addr)
@@ -889,7 +1318,7 @@ void CanRuleLn::ModuleOnLineDetect(DATABASE *pdatabase)
 }
 
 u8 prol = ACDC;
-
+u8 prol_times=0;
 bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 {
 	// static	LeiNengSN *psn=m_psn;
@@ -916,16 +1345,35 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 		// #endif
 
 		// qpz 指令轮询，先对所有整流模块发送指令结束后再发光伏模块
-		m_cmd++;
-		if (m_cmd == CMD_END)
+		// m_cmd++;
+		// if (m_cmd == CMD_END)
+		// {
+		// 	prol++;
+		// 	if (prol == 4)
+		// 	{
+		// 		prol = ACDC;
+		// 	}
+		// 	m_cmd = 0;
+		// }
+		if(prol_times==3)
 		{
-			prol++;
-			if (prol == 4)
-			{
-				prol = ACDC;
-			}
-			m_cmd = 0;
+			prol_times=0;
+			m_cmd++;
+			if(m_cmd==CMD_END)m_cmd=0;
 		}
+		if(prol_times==0)
+		{
+			prol=ACDC;
+		}
+		else if(prol_times==1)
+		{
+			prol=DCDC;
+		}
+		else if(prol_times==2)
+		{
+			prol=BATTDCDC;
+		}
+		prol_times++;
 
 		m_WaitTimer = WAIT_REC_TIME; // 所有指令轮询一轮后，等待一段时间，让出总线
 		{							 // 设置打包
@@ -954,9 +1402,13 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 					{
 						plndat->st_cmdData = bswap_32(m_vfloat + 1000); // 浮充模式，光伏电压为浮充电压+1V qpz
 					}
-					else
+					else if(prol==ACDC)
 					{
 						plndat->st_cmdData = bswap_32(m_vfloat); // 浮充电压  53.5V
+					}
+					else if(prol==BATTDCDC)
+					{
+						return false; 
 					}
 				}
 				else if (m_floatorequal == (u8)EQUAL_MOD)
@@ -965,9 +1417,13 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 					{
 						plndat->st_cmdData = bswap_32(m_vequal + 500); // 均充模式，光伏电压为均充电压+0.5V	qpz
 					}
-					else
+					else if(prol==ACDC)
 					{
 						plndat->st_cmdData = bswap_32(m_vequal); // 均充电压
+					}
+					else if(prol==BATTDCDC)
+					{
+						return false; 
 					}
 				}
 				/*
@@ -979,7 +1435,10 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 				*/
 				else if (m_floatorequal == (u8)TEST_MOD2)
 				{
-
+					if(prol==BATTDCDC)
+					{
+						return false; 
+					}
 					plndat->st_cmdData = bswap_32(48000); // 休眠时，调低电压，检测电池
 				}
 				// qpz:当前错峰充放电与错峰模式不相关
@@ -1009,7 +1468,29 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 					plndat->st_cmdData = bswap_32(m_Ilimit);
 				}
 				else if (prol == DCDC)
+				{
 					plndat->st_cmdData = bswap_32(m_OCIlimit);
+				}
+				else if(prol==BATTDCDC)
+				{
+					plndat->st_mType=READ_DATA;
+				}
+			}
+			else if(m_cmd==GET_AC_I ||m_cmd==GET_POWER||m_cmd==GET_ENERGY||m_cmd==GET_INFO||m_cmd==GET_AC_F)
+			{
+				if(prol==BATTDCDC)
+				{
+					m_WaitTimer=0;
+					return false; 
+				}
+			}
+			else if(m_cmd==SET_MAX_V ||m_cmd==SET_MIN_V||m_cmd==SET_BATT_MAXV||m_cmd==SET_BATT_MINV||m_cmd==SET_SHAREI||m_cmd==GET_DCMODE||m_cmd==GET_CHARGE_CAP||m_cmd==GET_DISCHARGE_CAP)
+			{
+				if(prol!=BATTDCDC)
+				{
+					m_WaitTimer=0;
+					return false; 
+				}
 			}
 		}
 
@@ -1077,4 +1558,290 @@ void CanRuleLn::SetModuleOnOff(u8 sn, u8 act)
 	m_setCmd = SET_ONOFF;
 	m_isCmd = 1;
 	m_setData = act; // 开机
+}
+
+void CanRuleLn::SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type)
+{
+
+	CanBuf pCanBuf;
+	Lnid *pid = (Lnid *)&pCanBuf.id;
+	Lndata *plndat = (Lndata *)pCanBuf.data;
+
+	// 设置打包
+	pCanBuf.ide = 1;
+	pCanBuf.dlc = 8;
+	pCanBuf.rtr = 0;
+
+	pid->st_protocol = NORMAL;
+	pid->st_systemType = BATTDCDC; // 双向DCDC;
+
+	pid->st_dAddr = sn;
+
+	pid->st_sAddr = MONITOR_S;
+	pid->st_Snl = 0;
+	pid->st_rev = 0;
+
+	plndat->st_eType = NO_ERROR;
+	plndat->st_mType = SET_DATA;
+	plndat->st_mAddrandFrame = 0;
+	plndat->st_cmdType = bswap_16((u16)m_cmdlist[dcdc_type]); // 数据储存以小端模式，需转为大端模式发送
+	plndat->st_cmdData = bswap_32(act);
+
+	//		m_setAddr=0;
+	//		m_setCmd=-1;
+	//		m_isCmd=0;
+	//		m_setData=0;
+
+	pcan1->DCDCWriteToSendBuf(pCanBuf);
+
+	//	  pcan1->SendData(&pCanBuf);
+}
+
+void CanRuleLn::GetDCDC_Para(u8 sn, u8 dcdc_type)
+{
+
+	CanBuf pCanBuf;
+	Lnid *pid = (Lnid *)&pCanBuf.id;
+	Lndata *plndat = (Lndata *)pCanBuf.data;
+
+	// 设置打包
+	pCanBuf.ide = 1;
+	pCanBuf.dlc = 8;
+	pCanBuf.rtr = 0;
+
+	pid->st_protocol = NORMAL;
+	pid->st_systemType = BATTDCDC; // 双向DCDC;
+
+	pid->st_dAddr = sn;
+
+	pid->st_sAddr = MONITOR_S;
+	pid->st_Snl = 0;
+	pid->st_rev = 0;
+
+	plndat->st_eType = NO_ERROR;
+	plndat->st_mType = READ_DATA;
+	plndat->st_mAddrandFrame = 0;
+	plndat->st_cmdType = bswap_16((u16)m_cmdlist[dcdc_type]); // 数据储存以小端模式，需转为大端模式发送
+	plndat->st_cmdData = 0;
+
+	pcan1->DCDCWriteToSendBuf(pCanBuf);
+}
+
+extern u8 gCustom[17];
+extern u8 gsSN[17];
+u8 CanRuleLn::ModudleTP(PCanBuf pCanbuf, u8 n) // 激活
+{
+	Lnid *pid = (Lnid *)&pCanbuf->id;
+	Lndata *plndat = (Lndata *)pCanbuf->data;
+
+	pid->st_protocol = NORMAL;
+	pid->st_systemType = m_prol; // ACDC;
+
+	// pid->st_dAddr=pid->st_sAddr;
+	pid->st_dAddr = 0;
+
+	pid->st_sAddr = MONITOR_S;
+	pid->st_Snl = 0;
+	pid->st_rev = 0;
+
+	plndat->st_eType = NO_ERROR;
+	plndat->st_mType = SET_DATA;
+	if (n == 0) // 同步帧1
+	{
+
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)104); // 数据储存以小端模式，需转为大端模式发送
+
+		u8 *tmp = (u8 *)&plndat->st_cmdData;
+		tmp[0] = 0;
+		tmp[1] = gTimer.sec;
+		tmp[2] = gTimer.min;
+		tmp[3] = gTimer.hour;
+	}
+	else if (n == 1) // 同步帧2
+	{
+		plndat->st_mAddrandFrame = 1;
+		plndat->st_cmdType = bswap_16((u16)104); // 数据储存以小端模式，需转为大端模式发送
+		u8 *tmp = (u8 *)&plndat->st_cmdData;
+		tmp[0] = gTimer.day;
+		tmp[1] = gTimer.mon;
+		*(u16 *)&tmp[2] = bswap_16(gTimer.year);
+	}
+	else if (n == 2) // 激活帧1
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[0];
+	}
+	else if (n == 3) // 激活帧2
+	{
+		plndat->st_mAddrandFrame = 1;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[4];
+		;
+	}
+	else if (n == 4) // 激活帧3
+	{
+		plndat->st_mAddrandFrame = 2;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[8];
+		;
+	}
+	else if (n == 5) // 激活帧4
+	{
+		plndat->st_mAddrandFrame = 3;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[12];
+		;
+	}
+	else if (n == 6) // 激活帧5
+	{
+		plndat->st_mAddrandFrame = 4;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gsSN[0];
+	}
+	else if (n == 7) // 激活帧6
+	{
+		plndat->st_mAddrandFrame = 5;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gsSN[4];
+	}
+	else if (n == 8) // 激活帧7
+	{
+		plndat->st_mAddrandFrame = 6;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gsSN[8];
+	}
+	else if (n == 9) // 激活帧8
+	{
+		plndat->st_mAddrandFrame = 7;
+		plndat->st_cmdType = bswap_16((u16)102); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gsSN[12];
+	}
+	else if (n == 10) // 查询帧
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)100); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_mType = READ_DATA;
+		plndat->st_cmdData = 0;
+	}
+
+	return 0;
+}
+
+extern u8 *pdisDisPlayData;
+extern u8 TPaddr;
+u8 CanRuleLn::ModudleTP2(PCanBuf pCanbuf, u8 n) // 解绑
+{
+
+	Lnid *pid = (Lnid *)&pCanbuf->id;
+	Lndata *plndat = (Lndata *)pCanbuf->data;
+
+	pid->st_protocol = NORMAL;
+	pid->st_systemType = m_prol; // ACDC;
+
+	pid->st_dAddr = TPaddr; // pdisDisPlayData[30];
+
+	pid->st_sAddr = MONITOR_S;
+	pid->st_Snl = 0;
+	pid->st_rev = 0;
+
+	plndat->st_eType = NO_ERROR;
+	plndat->st_mType = SET_DATA;
+
+	if (n == 0)
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[0];
+	}
+	else if (n == 1)
+	{
+		plndat->st_mAddrandFrame = 1;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[4];
+	}
+	else if (n == 2)
+	{
+		plndat->st_mAddrandFrame = 2;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[8];
+	}
+	else if (n == 3)
+	{
+		plndat->st_mAddrandFrame = 3;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&gCustom[12];
+	}
+	else if (n == 4) // 解绑口令1
+	{
+		plndat->st_mAddrandFrame = 4;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&pdisDisPlayData[22];
+	}
+	else if (n == 5) // 解绑口令1
+	{
+		plndat->st_mAddrandFrame = 5;
+		plndat->st_cmdType = bswap_16((u16)103); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = *(u32 *)&pdisDisPlayData[26];
+	}
+}
+
+u8 CanRuleLn::ModudleTP3(PCanBuf pCanbuf, u8 n) // 查询模块信息
+{
+	Lnid *pid = (Lnid *)&pCanbuf->id;
+	Lndata *plndat = (Lndata *)pCanbuf->data;
+
+	pid->st_protocol = NORMAL;
+	pid->st_systemType = m_prol; // ACDC;
+
+	pid->st_dAddr = TPaddr; // pdisDisPlayData[30];
+
+	pid->st_sAddr = MONITOR_S;
+	pid->st_Snl = 0;
+	pid->st_rev = 0;
+
+	plndat->st_eType = NO_ERROR;
+	plndat->st_mType = READ_DATA;
+
+	if (n == 0) // 查询模块流水号
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)101); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = 0;
+	}
+	else if (n == 1) // 查询客户标识
+	{
+		plndat->st_mAddrandFrame = 4;
+		plndat->st_cmdType = bswap_16((u16)101); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = 0;
+	}
+	else if (n == 2) // 查询监控流水号
+	{
+		plndat->st_mAddrandFrame = 8;
+		plndat->st_cmdType = bswap_16((u16)101); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = 0;
+	}
+	else if (n == 3) // 查询模块延时
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)105); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_cmdData = 0;
+	}
+	else if (n == 4) // 查询模块绑定状态
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)100); // 数据储存以小端模式，需转为大端模式发送
+		// plndat->st_mType=READ_DATA;
+		plndat->st_cmdData = 0;
+	}
+	else if (n == 5) // 询置模块锁定延时
+	{
+		plndat->st_mAddrandFrame = 0;
+		plndat->st_cmdType = bswap_16((u16)105); // 数据储存以小端模式，需转为大端模式发送
+		plndat->st_mType = SET_DATA;
+		m_setData = glockDelayTime;
+		plndat->st_cmdData = bswap_32(m_setData);
+		pid->st_dAddr = 0; // 以广播型式设置所有模块
+	}
 }

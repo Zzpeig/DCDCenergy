@@ -16,9 +16,9 @@ typedef enum
 {
    FLOAT_MOD = 0, // ∏°≥‰
    EQUAL_MOD,     // æ˘≥‰
-   //   TEST_MOD,   //≤‚ ‘
-   MOD_NONE,  // Œﬁ
-   TEST_MOD2, // µÁ≥ÿº‡≤‚
+   TEST_MOD,      // ≤‚ ‘
+   MOD_NONE,      // Œﬁ
+   TEST_MOD2,     // µÁ≥ÿº‡≤‚
    PEAK_MOD,
    // MOD_NONE  //Œﬁ
 } MonitorStatus;

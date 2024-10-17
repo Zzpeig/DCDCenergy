@@ -7,6 +7,8 @@
 #define CHECK_TIME 2
 #define CHECK_TYPE 3
 
+extern SysCurState SysCurState_para;
+
 s8 SetSPeakData(u8 n, u8 mon, u8 day);
 s8 SetIimeInteval(u8 n, u8 m, u8 hour, u8 min);
 s8 SetIimeIntevalEx(u8 n, u8 m, u8 hour, u8 min);

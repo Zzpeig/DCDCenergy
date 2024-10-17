@@ -21,7 +21,8 @@ public:
 
     u8 m_smrCount;
     u8 m_scrCount;
-
+    u8  m_batdcCount;
+    
     Module(u8 *paddr);
 
     void SetPara(u16 *_pcurr, u8 *_pworkstatus, u8 *_psetflag, u8 *_prfreshdata);
