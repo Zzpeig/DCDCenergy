@@ -1709,13 +1709,13 @@ void SetOter(Screen *pCurrentScreen) // π§≥ß…Ë÷√
 		(*(u16 *)&pdisDisPlayData[25]) = ipPort;
 		pdisDisPlayData[30] = 1 - ExistModuleType;
 
-		for (u8 i = 0; i < 4; i++)
-		{
-			pdisDisPlayData[9 + i] = gIP[i];
-			pdisDisPlayData[13 + i] = gGW[i];
-			pdisDisPlayData[17 + i] = gMask[i];
-			pdisDisPlayData[21 + i] = gDNS[i];
-		}
+		// for (u8 i = 0; i < 4; i++)
+		// {
+		// 	pdisDisPlayData[9 + i] = gIP[i];
+		// 	pdisDisPlayData[13 + i] = gGW[i];
+		// 	pdisDisPlayData[17 + i] = gMask[i];
+		// 	pdisDisPlayData[21 + i] = gDNS[i];
+		// }
 	}
 }
 
