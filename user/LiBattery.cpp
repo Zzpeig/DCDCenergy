@@ -2111,16 +2111,6 @@ void Set_Vbus_BMS(void) // 设置放电电压
 		return;
 	}
 
-	// if ( char_error_flag == 4 && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set != BattMaxDV )	//停电	需要拉高电压至54V（光电储）
-	// {
-	// 	Set_TwoWay_DC_Data_93H(BatHostAddrIndex+1,7,BattMaxDV);
-	// 	return ;
-	// }
-	// else if ( char_error_flag == 4 && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set == BattMaxDV ) //停电
-	// {
-	// 	return ;
-	// }
-
 	// if ((BatRunFlag != 0) || (tyclr.st_type != 0))
 	if ((SysCurState_para.cur_typeAndclr.st_type != 0))
 	{
@@ -2258,21 +2248,6 @@ void Set_Vbus_BMS(void) // 设置放电电压
 				check_model_flag2 = 1;
 				return;
 			}
-
-			//			v_dischar = BattMaxDV; // 设置最大放电电压
-			//			if (v_dischar > V_target3 + 200)
-			//				v_dischar = BattMaxDV;
-			//			// v_dischar=V_target3+200;
-			//			if (v_dischar < BattMinDV + 200)//防止MINDV和MAXDV设反
-			//				v_dischar = BattMinDV + 200;
-			//
-			//			if (v_dischar > BattMaxDV) // 限定边界值
-			//				v_dischar = BattMaxDV;
-			//			if (v_dischar < BattMinDV)
-			//				v_dischar = BattMinDV;
-
-			//			if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set < V_target3 && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set != 0 && (*(pMonitor -> m_pbattI)) > -10) //total_current
-			//				v_dischar = V_target3;
 
 			// 设置电压 = 母排电压 + OFFSET(V)
 
@@ -3075,53 +3050,7 @@ void BMS_Task_manual()
 
 	if (pass == 1) //	错峰检查标志位
 	{
-
 		calc_InDischarAH_manual();
-
-		/*
-		//			if( gAcFlag==0 && TOT_SOC<=Safe_Dischar_Power)
-		//			{
-		//					SysCurState_para.cur_typeAndclr.st_type=0;     //认为市电停电，将系统调为可充状态  停电后保证充电MOS管打开
-		//					recharge_flag = 1;														//回充标志位置1
-		//			}else
-		//			{
-		//					if(recharge_flag ==1 && TOT_SOC>=Safe_Backchar_Power)
-		//					{
-		//						//防止锂电大电流给铅酸充电（假设平时停电，锂电电压降到51V，铅酸由54V放到51V，锂电才会放电，
-		//						//此时铅酸电压降为51V左右来电，并且锂电的电量大于回充电量恰逢高峰锂电升压54V给铅酸充电）
-		//						if(PowerIN_Timer == 0)	//回充延时10分钟
-		//							{
-		//								PowerIN_Timer = 1;
-		//							}
-		//							else if( PowerIN_Timer / 60 >= 10 )	//清除char_error_flag 10分钟
-		//							{
-		//								PowerIN_Timer = 0;
-		//								recharge_flag = 0;				//回充延时结束，清除回充标志位
-		//							}
-		//					}
-		//					else		//清除回充计时
-		//					{
-		//								 PowerIN_Timer = 0;
-		//					}
-		//			}
-		*/
-
-		/*
-		//			if((TOT_SOC<=(Safe_Dischar_Power-300))&&(SysCurState_para.cur_typeAndclr.st_type==2 ||SysCurState_para.cur_typeAndclr.st_type==3)&&TOT_SOC!=0)   //放电/不充不放 && SOC < 安全电量-3 => char_error_flag=2
-		//			{
-		//					char_error_flag=2;		//空出一定时间让系统置不充不放标志位
-		//			}
-		//			else
-		//			{
-		//					if(char_error_flag==2&&TOT_SOC>=Safe_Backchar_Power)	// char_error_flag==2 && SOC > 停电回充电量(70%)  => 清除char_error_flag
-		//					{
-		//						char_error_flag=0;
-		//						SafePowerFlag=0;
-		//						AHUsedOutFlag = 0;
-
-		//					}
-		//			}
-		*/
 		// 市电停电处理
 		if (((RealTimeBatcur / 100) < -5) && (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 3)) // 充电/不充不放 && 放电电流大于 5A
 		{
