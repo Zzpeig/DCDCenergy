@@ -88,9 +88,8 @@ u8 CheckParaBoundary8(u8 *para, u8 l, u8 h)
 
 extern u8 char_error_flag;
 extern u16 Load_Current;
-void SetDCDMenu(Screen *pCurrentScreen) // 直流屏更瓣
+void SetDCDMenu(Screen *pCurrentScreen) // 首页
 {
-	u16 test1 = 0, test2 = 0;
 	pdisDisPlayData[0] = gcourrentWorkStatus;
 	if (gWorkShiftMode == 1)
 		pdisDisPlayData[1] = ACRunMode;
@@ -100,35 +99,28 @@ void SetDCDMenu(Screen *pCurrentScreen) // 直流屏更瓣
 	pdisDisPlayData[3] = glimitflag;
 	pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 
-	// 只有在市电存在，放电模式和时段电量用完后的不充不放模式时才显示放电电量
-	if (((SysCurState_para.cur_typeAndclr.st_type == 2 && AHUsedOutFlag == 0) || (AHUsedOutFlag == 1 && SysCurState_para.cur_typeAndclr.st_type == 3)) && char_error_flag == 0)
+	u16 totalBatCur = 0; 
+	u16 busV = 0;
+	u32 Remain_Cap = 0;
+	u32 total_soc = 0;
+	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
+
+	for(u8 i = 0; i < pModule->m_batdcCount; i++)
 	{
-		test1 = disCap * 10;
-		test2 = UsedPowerAH * 10;
-		*(u16 *)&pdisDisPlayData[26] = test1; // 为了显示小数点才*10
-		*(u16 *)&pdisDisPlayData[28] = test2; // 为了显示小数点才*10
+		u8 i_num = gbattco.Deal_OnlineFun(i);
+		Remain_Cap += gCoBattPara.gCoBattId[i_num].Batt_SOC*gCoBattPara.gCoBattId[i_num].Batt_CAP;
+		totalBatCur += vAccpdata[Online_addr[i]];
 	}
-	else
-	{
-		*(u16 *)&pdisDisPlayData[26] = 0;
-		*(u16 *)&pdisDisPlayData[28] = 0;
-	}
-
-	// 锂电池BUS电流累加
-	(*(u32 *)&pdisDisPlayData[20]) = RealTimeBatcur;
-
-	// 负载电流 = 模块电流（光伏＋整流） - 锂电BUS电流 - 铅酸电流
-	//*(u16*)&pdisDisPlayData[24] = (*(u16*)&gpSysData[LOADCURR])-((u16)(RealTimeBatcur/10))-(*(u16*)&gpSysData[TOTAL_BATTI]);//RealTimeBatcur/100.0为实际锂电的BUS电流 但是这里为了显示均放大10倍
-	*(u16 *)&pdisDisPlayData[24] = Load_Current;
-
-	float *paraf = (float *)&pdisDisPlayData[5];
-	paraf[1] = (float)(*(u16 *)&gpSysData[USER_CURR]) / 10;
-	paraf[2] = 60 * (float)(*(u16 *)&gpSysData[BATT_SOC]) / 10000 * gSetBattC / paraf[1];
-	u16 *buckt = (u16 *)(&pdisDisPlayData[13]);
-	if (paraf[2] < 1440)
-		buckt[0] = paraf[2] * 10;
-	else
-		buckt[0] = 14400;
+	
+	//母线电压
+	// *(u16 *)&pdisDisPlayData[18] = busV;
+	//电池电流
+	*(u16 *)&pdisDisPlayData[5] = totalBatCur;
+	//SOC
+	total_soc = Remain_Cap/gCoBattPara.Total_Bat_Cap;
+	*(u32 *)&pdisDisPlayData[9] = total_soc;
+	//已放电量
+	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.Total_Bat_Cap - Remain_Cap/1000;
 }
 
 extern u8 ChargeCoe;
@@ -288,377 +280,6 @@ void SetBootMenu(Screen *pCurrentScreen) // 均充设置
 	}
 }
 
-void SetBattTestMenu(Screen *pCurrentScreen) // 电池测试设置
-{
-
-	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0]) && (genterflag == 1))
-	{
-
-		gtestPeriodEnable = pdisDisPlayData[0];
-
-		pgh52c0->savePara(&gtestPeriodEnable);
-		genterflag = 0;
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[1])
-	{
-		CheckParaBoundary8(&pdisDisPlayData[1], 1, 185);
-		if (genterflag == 1)
-		{
-			gtestPeriod = pdisDisPlayData[1];
-			pMonitor->m_testPeriodCount = gtestPeriod * 86400;
-			pgh52c0->savePara(&gtestPeriod);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[2])
-	{
-		CheckParaBoundary8(&pdisDisPlayData[2], 1, 18);
-		if (genterflag == 1)
-		{
-			gtestTimeout = pdisDisPlayData[2];
-			pgh52c0->savePara(&gtestTimeout);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[3])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[3], 4800, 5000);
-		if (genterflag == 1)
-		{
-			pgh52c0->savePara(&gtestV);
-			genterflag = 0;
-		}
-	}
-
-	if (pCurrentScreen->m_EnterStatus != 3)
-	{
-		pdisDisPlayData[0] = gtestPeriodEnable;
-		pdisDisPlayData[1] = gtestPeriod;
-		pdisDisPlayData[2] = gtestTimeout;
-		(*(u16 *)(&pdisDisPlayData[3])) = gtestV;
-	}
-}
-
-void SetBattDownPara(Screen *pCurrentScreen) // 电池下电参数设置
-{
-
-	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0]) && (genterflag == 1))
-	{
-
-		gbattDownMod = pdisDisPlayData[0];
-		pgh52c0->savePara(&gbattDownMod);
-		genterflag = 0;
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gdownV)
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[1], 3800, recoverbat - 50);
-		if (genterflag == 1)
-		{
-			pgh52c0->savePara(&gdownV);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&recoverbat)
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[5], gdownV + 50, 5400);
-		if (genterflag == 1)
-		{
-			pgh52c0->savePara(&recoverbat);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gbattDownTime)
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[3], 1, 1440);
-		if (genterflag == 1)
-		{
-			pgh52c0->savePara(&gbattDownTime);
-			genterflag = 0;
-		}
-	}
-
-	if (pCurrentScreen->m_EnterStatus != 3)
-	{
-		pdisDisPlayData[0] = gbattDownMod;
-		*((u16 *)(&pdisDisPlayData[1])) = gdownV;
-		*((u16 *)(&pdisDisPlayData[3])) = gbattDownTime;
-		*((u16 *)(&pdisDisPlayData[5])) = recoverbat;
-	}
-}
-
-void SetUserDownPara(Screen *pCurrentScreen) // 设置用户下电
-{
-	u16 *precoverV = &recoverV1;
-	u16 *precoverSOC = &RecoverySOC;
-
-	//	      if(pCurrentScreen->m_EnterStatus==3)
-	//				{
-	//					if(pdisDisPlayData[0]>1) pdisDisPlayData[0]=1;
-	//					if(pdisDisPlayData[0]==0) pdisDisPlayData[0]=0;
-	//				}
-
-	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1]) && (genterflag == 1))
-	{
-
-		gDcParam0[pdisDisPlayData[0]].st_downModle = pdisDisPlayData[1];
-
-		pgh52c0->savePara((u16 *)&gDcParam0[pdisDisPlayData[0]] + 0); // 指向st_downModle位置
-		genterflag = 0;
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[2])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[2], 4000, precoverV[pdisDisPlayData[0]] - 50); // 下电电压在 40V — 恢复电压-0.5V
-		if (genterflag == 1)
-		{
-			gDcParam0[pdisDisPlayData[0]].st_LDVoltage = (*(u16 *)(&pdisDisPlayData[2]));
-			pgh52c0->savePara((u16 *)&gDcParam0[pdisDisPlayData[0]] + 2);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[4])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[4], 10, 14400);
-
-		if (genterflag == 1)
-		{
-			gDcParam1[pdisDisPlayData[0]].st_LDDelay = (*(u16 *)(&pdisDisPlayData[4]));
-			pgh52c0->savePara((u16 *)&gDcParam1[pdisDisPlayData[0]] + 2);
-
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[24])
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[24], 1, 32000); // 放电容量10-3000
-		if (genterflag == 1)
-		{
-			gDcParam0[pdisDisPlayData[0]].st_LDAh = (*(u16 *)(&pdisDisPlayData[24]));
-			pgh52c0->savePara((u16 *)&gDcParam0[pdisDisPlayData[0]] + 3);
-			genterflag = 0;
-		}
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[6]) && (genterflag == 1))
-	{
-
-		gDcParam1[pdisDisPlayData[0]].st_LDEnergy = (*(u16 *)(&pdisDisPlayData[6]));
-		pgh52c0->savePara((u16 *)&gDcParam1[pdisDisPlayData[0]] + 3); // 指st_LDEnergy位置
-
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[8]) && (genterflag == 1))
-	{
-
-		gDcParam2[pdisDisPlayData[0]].st_TimingDownElecEnable = pdisDisPlayData[8];
-		pgh52c0->savePara(&gDcParam2[pdisDisPlayData[0]].st_TimingDownElecEnable);
-		genterflag = 0;
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[9])
-	{
-		if ((pdisDisPlayData[9] > 23) && (pdisDisPlayData[9] < 128))
-			pdisDisPlayData[9] = 23;
-		if (pdisDisPlayData[10] > 59 && (pdisDisPlayData[10] < 128))
-			pdisDisPlayData[10] = 59;
-		if (pdisDisPlayData[9] > 128)
-			pdisDisPlayData[9] = 0;
-		if (pdisDisPlayData[10] > 128)
-			pdisDisPlayData[10] = 0;
-
-		if (genterflag == 1)
-		{
-			gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStarHour = pdisDisPlayData[9];
-			gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStarMin = pdisDisPlayData[10];
-			pgh52c0->savePara(&gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStarHour);
-			pgh52c0->savePara(&gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStarMin);
-
-			genterflag = 0;
-		}
-	}
-
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11])
-	{
-
-		if ((pdisDisPlayData[11] > 23) && (pdisDisPlayData[11] < 128))
-			pdisDisPlayData[11] = 23;
-		if (pdisDisPlayData[12] > 59 && (pdisDisPlayData[12] < 128))
-			pdisDisPlayData[12] = 59;
-		if (pdisDisPlayData[11] > 128)
-			pdisDisPlayData[11] = 0;
-		if (pdisDisPlayData[12] > 128)
-			pdisDisPlayData[12] = 0;
-
-		if (genterflag == 1)
-		{
-			gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStopHour = pdisDisPlayData[11];
-			gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStopMin = pdisDisPlayData[12];
-			pgh52c0->savePara(&gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStopHour);
-			pgh52c0->savePara(&gDcParam2[pdisDisPlayData[0]].st_TimingDownElecStopMin);
-
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[13], gDcParam0[pdisDisPlayData[0]].st_LDVoltage + 50, 5400); // 恢复电压范围 下电电压+0.5v 到54V
-
-		if (genterflag == 1)
-		{
-			precoverV[pdisDisPlayData[0]] = (*(u16 *)(&pdisDisPlayData[13]));
-			pgh52c0->savePara(&precoverV[pdisDisPlayData[0]]);
-
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[20])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[20], 0, precoverSOC[pdisDisPlayData[0]] - 1000); // 下电SOC在 0% — 恢复SOC-10%
-		if (genterflag == 1)
-		{
-			gDcParam0[pdisDisPlayData[0]].st_LDSoc = (*(u16 *)(&pdisDisPlayData[20]));
-			pgh52c0->savePara((u16 *)&gDcParam0[pdisDisPlayData[0]] + 1); //
-			genterflag = 0;
-		}
-	}
-
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[22])
-	{
-
-		CheckParaBoundary((u16 *)&pdisDisPlayData[22], gDcParam0[pdisDisPlayData[0]].st_LDSoc + 1000, 10000); // 恢复SOC范围  下电soc+10% - 100%
-
-		if (genterflag == 1)
-		{
-			precoverSOC[pdisDisPlayData[0]] = (*(u16 *)(&pdisDisPlayData[22]));
-			pgh52c0->savePara(&precoverSOC[pdisDisPlayData[0]]);
-			genterflag = 0;
-		}
-	}
-
-	if ((pCurrentScreen->m_EnterStatus != 3) ||																															 // 在非设置参数时可赋值
-		(((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0]) && (pCurrentScreen->m_EnterStatus == 3))) // 在设置参数,且参数为模块号时可赋值
-	{
-		if (pdisDisPlayData[0] > 1)
-			pdisDisPlayData[0] = 1;
-		if (pdisDisPlayData[0] == 0)
-			pdisDisPlayData[0] = 0;
-
-		pdisDisPlayData[1] = gDcParam0[pdisDisPlayData[0]].st_downModle;
-		(*(u16 *)(&pdisDisPlayData[2])) = gDcParam0[pdisDisPlayData[0]].st_LDVoltage;
-		(*(u16 *)(&pdisDisPlayData[4])) = gDcParam1[pdisDisPlayData[0]].st_LDDelay;
-		(*(u16 *)(&pdisDisPlayData[6])) = gDcParam1[pdisDisPlayData[0]].st_LDEnergy;
-		(*(u16 *)(&pdisDisPlayData[13])) = precoverV[pdisDisPlayData[0]];
-		(*(u16 *)(&pdisDisPlayData[20])) = gDcParam0[pdisDisPlayData[0]].st_LDSoc;
-		(*(u16 *)(&pdisDisPlayData[24])) = gDcParam0[pdisDisPlayData[0]].st_LDAh;
-		(*(u16 *)(&pdisDisPlayData[22])) = precoverSOC[pdisDisPlayData[0]];
-		pdisDisPlayData[8] = gDcParam2[pdisDisPlayData[0] - 1].st_TimingDownElecEnable;
-		pdisDisPlayData[9] = gDcParam2[pdisDisPlayData[0] - 1].st_TimingDownElecStarHour;
-		pdisDisPlayData[10] = gDcParam2[pdisDisPlayData[0] - 1].st_TimingDownElecStarMin;
-
-		pdisDisPlayData[11] = gDcParam2[pdisDisPlayData[0] - 1].st_TimingDownElecStopHour;
-		pdisDisPlayData[12] = gDcParam2[pdisDisPlayData[0] - 1].st_TimingDownElecStopMin;
-
-		genterflag = 0;
-	}
-}
-
-void SetSleepPara(Screen *pCurrentScreen) // 休眠参数
-{
-
-	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0]) && (genterflag == 1))
-	{
-		genterflag = 0;
-		gSleepOnoff = pdisDisPlayData[0];
-		pgh52c0->savePara(&gSleepOnoff);
-	}
-
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1]) && (genterflag == 1))
-	{
-		genterflag = 0;
-		sleepWait = pdisDisPlayData[1];
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gsleepMinCount)
-	{
-
-		CheckParaBoundary8(&pdisDisPlayData[2], 1, 30);
-
-		if (genterflag == 1)
-		{
-			genterflag = 0;
-			pgh52c0->savePara(&gsleepMinCount);
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gsleepLoadRate)
-	{
-		CheckParaBoundary8(&pdisDisPlayData[3], 10, 70);
-
-		if (genterflag == 1)
-		{
-			genterflag = 0;
-			pgh52c0->savePara(&gsleepLoadRate);
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gsleepWakeupLoadRate)
-	{
-		CheckParaBoundary8(&pdisDisPlayData[4], 15, 90);
-
-		if (genterflag == 1)
-		{
-			genterflag = 0;
-			pgh52c0->savePara(&gsleepWakeupLoadRate);
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gsleepTurnPeriod)
-	{
-
-		CheckParaBoundary8(&pdisDisPlayData[5], 1, 72);
-
-		if (genterflag == 1)
-		{
-			genterflag = 0;
-
-			pMonitor->m_sleepTurnPeriodCount = gsleepTurnPeriod * TURN_TIME;
-
-			pgh52c0->savePara(&gsleepTurnPeriod);
-		}
-	}
-	//							 else  if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==(u8*)&gsleepBattTestTime)
-	//							 {
-	//								         CheckParaBoundary8(&pdisDisPlayData[6],1,180);
-	//
-	//												 if(genterflag==1)
-	//											  {
-	//							                genterflag=0;
-	//								               pgh52c0->savePara(&gsleepBattTestTime);
-	//												}
-	//
-	//							 }
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&gsleepBattTestPeriod)
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[7], 60, 3000);
-
-		if (genterflag == 1)
-		{
-			genterflag = 0;
-			pgh52c0->savePara(&gsleepBattTestPeriod);
-		}
-	}
-
-	if (pCurrentScreen->m_EnterStatus != 3)
-	{
-		pdisDisPlayData[0] = gSleepOnoff;
-		pdisDisPlayData[1] = sleepWait;
-		pdisDisPlayData[2] = gsleepMinCount;
-		pdisDisPlayData[3] = gsleepLoadRate;
-		pdisDisPlayData[4] = gsleepWakeupLoadRate;
-		pdisDisPlayData[5] = gsleepTurnPeriod;
-		// pdisDisPlayData[6]=gsleepBattTestTime;
-		*((u16 *)(&pdisDisPlayData[7])) = gsleepBattTestPeriod;
-	}
-}
-
 void SetPeakShiftPara(Screen *pCurrentScreen) // 错峰设置
 {
 	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0]) && (genterflag == 1))
@@ -738,155 +359,6 @@ void SetPeakShiftPara(Screen *pCurrentScreen) // 错峰设置
 		*((u16 *)(&pdisDisPlayData[11])) = gSetBattLimitPerCNormal;
 	}
 }
-/*
-void SetPeakPara(Screen *pCurrentScreen)//错峰时段设置
-{
-
-
-								 if(pdisDisPlayData[0]>5)   pdisDisPlayData[0]=1;//取1~5
-									 if(pdisDisPlayData[1]>12)  pdisDisPlayData[1]=1;//取1~12
-									 if(pdisDisPlayData[0]==0)  pdisDisPlayData[0]=5;//取1~5
-									 if(pdisDisPlayData[1]==0)  pdisDisPlayData[1]=12;//取1~12
-
-
-
-
-
-
-					 setPeakKey0=pdisDisPlayData[0];
-				   setPeakKey1=pdisDisPlayData[1];
-								//日期  月 日
-								 if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_plink==(u8*)&pdisDisPlayData[2])
-								{
-
-														  if (pdisDisPlayData[2]>12) pdisDisPlayData[2]=12;
-																				if (pdisDisPlayData[2]==0) pdisDisPlayData[2]=1;
-
-																				if (pdisDisPlayData[3]>31) pdisDisPlayData[3]=31;
-																				if (pdisDisPlayData[3]==0) pdisDisPlayData[3]=1;
-//									                       SetSPeakData(pdisDisPlayData[0]-1,pdisDisPlayData[2],pdisDisPlayData[3]);
-//									                        u16 tmp16=gsPeakTimeInteval[pdisDisPlayData[0]-1].st_yday;
-//							                             YeardayToDate(tmp16,&pdisDisPlayData[2],0);
-
-														   if(genterflag==1)
-																				 {
-
-																					 genterflag=0;
-																					 SetSPeakData(pdisDisPlayData[0]-1,pdisDisPlayData[2],pdisDisPlayData[3]);
-																					 pgh52c0->savePara(&gsPeakTimeInteval[pdisDisPlayData[0]-1].st_yday);
-																				 }
-								}
-								//时间  时 分
-								 if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_plink==(u8*)&pdisDisPlayData[6])
-								{
-
-														 if ((pdisDisPlayData[6]>24)&&(pdisDisPlayData[6]<128)) pdisDisPlayData[6]=23;
-																			 if (pdisDisPlayData[6]>128) pdisDisPlayData[6]=0;
-
-																			 if ((pdisDisPlayData[7]>59)&&(pdisDisPlayData[6]<128)) pdisDisPlayData[7]=59;
-																			 if (pdisDisPlayData[7]>128) pdisDisPlayData[7]=0;
-
-														 SetIimeInteval(pdisDisPlayData[0]-1,pdisDisPlayData[1]-1,pdisDisPlayData[6],pdisDisPlayData[7]);
-
-														  if(genterflag==1)
-																				 {
-																					 genterflag=0;
-
-																				   pgh52c0->savePara(&gsPeakTimeInteval[pdisDisPlayData[0]-1].st_time[pdisDisPlayData[1]-1]);
-																				 }
-
-								}
-									//错峰模式
-								 if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==(u8*)&pdisDisPlayData[10])
-								{
-
-									CheckParaBoundary((u16 *)&pdisDisPlayData[10],1,4);
-									if(genterflag==1)
-									{
-											 genterflag=0;
-										 SetSpeakFlag(pdisDisPlayData[0]-1,pdisDisPlayData[1]-1,(SpeakFlag)pdisDisPlayData[10]);
-										 pgh52c0->savePara(&gSpeakFlag[(pdisDisPlayData[0]-1)*6+(pdisDisPlayData[1]-1)/2]);
-									}
-
-
-								}
-								//充放模式
-								else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==(u8*)&pdisDisPlayData[18])
-								{
-												u8 tmp1_b,tmp1_s;
-												tmp1_b =pdisDisPlayData[0]-1;
-												tmp1_s=pdisDisPlayData[1]-1;
-
-
-												CheckParaBoundary((u16 *)&pdisDisPlayData[18],1,3);//1：充电 2：放电 3：不充不放
-												if(genterflag==1)
-												{
-													genterflag=0;
-													gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type = pdisDisPlayData[18];
-													pgh52c0->savePara(&gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type);
-												}
-
-
-								}
-								//充放系数
-								else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_plink==(u8*)&pdisDisPlayData[14])
-								{
-												u8 tmp2_b=pdisDisPlayData[0]-1;
-												u8 tmp2_s=pdisDisPlayData[1]-1;
-
-												CheckParaBoundary((u16 *)&pdisDisPlayData[14],0,100); //范围 0-1C
-
-												if(genterflag==1)
-												{
-													genterflag=0;
-													gsPeakTimeInteval[tmp2_b].st_tyclr[tmp2_s].st_clr = pdisDisPlayData[14];
-													pgh52c0->savePara(&gsPeakTimeInteval[tmp2_b].st_tyclr[tmp2_s].st_clr);
-												}
-
-
-
-
-
-								}
-
-								 else if((pCurrentScreen->m_EnterStatus!=3)||((pCurrentScreen->m_EnterStatus==3)&&(pCurrentScreen->m_coursItem==0)))
-						   {
-
-											 u8 tmp8=pdisDisPlayData[0];
-
-											 u16 tmp16=gsPeakTimeInteval[tmp8-1].st_yday;
-												 YeardayToDate(tmp16,&pdisDisPlayData[2],0);
-
-													if(tmp8==5)tmp8=0;
-													tmp16=gsPeakTimeInteval[tmp8].st_yday;//取下一个日期
-													 tmp16--;//取前一天
-												 if( YeardayToDate(tmp16,&pdisDisPlayData[4],0)!=1)//处理日期为0的问题（若日期为0，则认为是前一年的最后一天）
-												 {
-													 pdisDisPlayData[4]=12;
-													 pdisDisPlayData[5]=31;
-												 }
-
-													 tmp8=pdisDisPlayData[1];
-												 tmp16=gsPeakTimeInteval[pdisDisPlayData[0]-1].st_time[tmp8-1];
-													GetTimeInMin(tmp16, &pdisDisPlayData[6],0);
-														 if(tmp8==12)tmp8=0;
-													tmp16=gsPeakTimeInteval[pdisDisPlayData[0]-1].st_time[tmp8];//取下一个时间点
-															tmp16--;//取前一分钟
-												 if( GetTimeInMin(tmp16, &pdisDisPlayData[8],0)!=1) //处理分钟数为0时减1的问题
-												 {
-													 pdisDisPlayData[8]=23;
-													 pdisDisPlayData[9]=59;
-												 }
-
-													 *(u16*)&pdisDisPlayData[10]=GetSpeakFlag(pdisDisPlayData[0]-1,pdisDisPlayData[1]-1);
-
-												 *(u16*)&pdisDisPlayData[18]=gsPeakTimeInteval[setPeakKey0-1].st_tyclr[setPeakKey1-1].st_type;  //充放模式
-												 *(u16*)&pdisDisPlayData[14]=gsPeakTimeInteval[setPeakKey0-1].st_tyclr[setPeakKey1-1].st_clr;  //充放系数
-
-					 }
-
-}
-*/
 
 void SetPeakPara(Screen *pCurrentScreen) // 错峰时段设置
 {
@@ -979,7 +451,6 @@ void SetPeakPara(Screen *pCurrentScreen) // 错峰时段设置
 		{
 			genterflag = 0;
 			SetSpeakFlag(pdisDisPlayData[0] - 1, pdisDisPlayData[1] - 1, (SpeakFlag)pdisDisPlayData[10]);
-			// checkTimetable(pdisDisPlayData[0]-1,CHECK_TYPE);
 			pgh52c0->savePara(&gSpeakFlag[(pdisDisPlayData[0] - 1) * 6 + (pdisDisPlayData[1] - 1) / 2]);
 		}
 	}
@@ -995,7 +466,6 @@ void SetPeakPara(Screen *pCurrentScreen) // 错峰时段设置
 		{
 			genterflag = 0;
 			gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type = pdisDisPlayData[18];
-			// checkTimetable(pdisDisPlayData[0]-1,CHECK_TYPE);
 			pgh52c0->savePara(&gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type);
 		}
 	}
@@ -1128,121 +598,6 @@ void SetPeakShavePara(Screen *pCurrentScreen) // 削峰设置
 		pdisDisPlayData[11] = gAcPhase;
 	}
 }
-
-/*void SetCalibrationBattI(Screen *pCurrentScreen)//校准电池电流
-{  u8 ch=pdisDisPlayData[7];
-
-		if(((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==&pdisDisPlayData[0])&&(genterflag==1))
-		{
-			 genterflag=0;
-		}
-
-		  if(ch!=pdisDisPlayData[3])
-			{
-		   if(pdisDisPlayData[3]==0)
-					{
-
-						  ch=0;
-						  pdisDisPlayData[6]=chenble.use1;
-					}
-					else if(pdisDisPlayData[3]==1)
-					{
-
-						  ch=1;
-						  pdisDisPlayData[6]=chenble.use2;
-					}
-
-			}
-
-			pdisDisPlayData[7]=ch;
-
-			if(ch==0)
-			{
-				 *((u16 *)(&pdisDisPlayData[4]))=*((u16*)(&gpSysData[USER_CURR1]));
-			}
-	  else if(ch==1)
-			{
-				 *((u16 *)(&pdisDisPlayData[4]))=*((u16*)(&gpSysData[USER_CURR2]));
-			}
-
-
-
-
-	if(((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_plink==&pdisDisPlayData[1])&&(genterflag==1)) //当确认输入时将值写入
-					{ genterflag=0;
-
-
-
-						 u8 adflag[2]={0};
-						pgh52c0->readI2C(AD_PARA, adflag, 2);
-						if(*((u16 *)adflag)!=0xa5a5)
-													{
-														   adflag[0]=0xa5;
-														   adflag[1]=0xa5;
-														 pgh52c0->writeI2C(AD_PARA,adflag,2);//写入读写标志位
-
-													}
-
-						pgh52c0->readI2C(AD_PARA0, adflag, 2);
-						if(*((u16 *)adflag)!=0xa5a5)
-													{
-														   adflag[0]=0xa5;
-														   adflag[1]=0xa5;
-														 pgh52c0->writeI2C(AD_PARA0,adflag,2);//写入读写标志位
-
-													}
-
-									   if(pdisDisPlayData[0]==1)
-													 {
-
-
-																 gyh[ch]= *((u16 *)(&pdisDisPlayData[1]));
-																 gxh[ch]=AD_channel[ch];
-
-																 pgh52c0->writeI2C(AD_PARA+2+ch*12, (u8 *)& gyh[ch], 2);
-																 pgh52c0->writeI2C(AD_PARA+4+ch*12, (u8 *)& gxh[ch], 4);
-
-
-
-
-													 }
-													 else if(pdisDisPlayData[0]==0)
-													 {
-
-
-																 gyl[ch]=*((u16 *)(&pdisDisPlayData[1]));
-																 gxl[ch]=AD_channel[ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+8+ch*12,(u8 *)&gyl[ch], 2);
-																pgh52c0->writeI2C(AD_PARA+10+ch*12,(u8 *)&gxl[ch], 4);
-
-
-													 }
-					}
-
-  if(((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==&pdisDisPlayData[6])&&(genterflag==1)) //当确认输入时将值写入
-	{   genterflag=0;
-
-			   if(ch==0)
-						{
-							 chenble.use1=pdisDisPlayData[6];
-						}
-						else if(ch==1)
-						{
-							  chenble.use2=pdisDisPlayData[6];
-						}
-						else if(ch==2)
-						{
-								 chenble.battI=pdisDisPlayData[6];
-						}
-
-						 pgh52c0->savePara(&chenble);
-	}
-
-
-}
-*/
 
 void SetCalibrationBattV(Screen *pCurrentScreen) // 校准电池电压
 {
@@ -1613,90 +968,15 @@ void SetOter(Screen *pCurrentScreen) // 工厂设置
 		pgh52c0->savePara(&gbeeEnable);
 		genterflag = 0; //
 	}
-
 	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[7]) && (genterflag == 1))
-	{
-
-		gSinglePhase = pdisDisPlayData[7];
-		pgh52c0->savePara(&gSinglePhase);
-		genterflag = 0; //
-	}
-
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[8]) && (genterflag == 1))
-	{
-
-		gcheckBatt = pdisDisPlayData[8];
-		pgh52c0->savePara(&gcheckBatt);
-		battdeletectcount = 0;
-		genterflag = 0; //
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[9]) && (genterflag == 1))
-	{
-
-		pgh52c0->writeI2C(SYS_INFO_START + 40, gIP, 4);
-		gnetwork.OsRest();
-
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13]) && (genterflag == 1))
-	{
-
-		pgh52c0->writeI2C(SYS_INFO_START + 44, gGW, 4);
-		gnetwork.OsRest();
-
-		genterflag = 0;
-	}
-
-	// else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) && (genterflag == 1))
-	// {
-
-	// 	pgh52c0->writeI2C(SYS_INFO_START + 48, gMask, 4);
-	// 	gnetwork.OsRest();
-
-	// 	genterflag = 0;
-	// }
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[17]) && (genterflag == 1))
 	{
 		if (genableTP == 0)
 		{
-			genableTP = pdisDisPlayData[17];
+			genableTP = pdisDisPlayData[7];
 			pgh52c0->savePara(&genableTP);
 		}
 		genterflag = 0; //
 	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[18]) && (genterflag == 1))
-	{
-
-		gsetEn = pdisDisPlayData[18];
-		pgh52c0->savePara(&gsetEn);
-		genterflag = 0; //
-		setMenu(&pSysParaSetMenu);
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[21]) && (genterflag == 1))
-	{
-
-		pgh52c0->writeI2C(SYS_INFO_START + 52, gDNS, 4);
-		gnetwork.OsRest();
-
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[25]) && (genterflag == 1))
-	{
-
-		ipPort = (*(u16 *)&pdisDisPlayData[25]);
-		pgh52c0->savePara(&ipPort);
-		gnetwork.OsRest();
-
-		genterflag = 0;
-	} // 新加有无模块选项
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[30]) && (genterflag == 1))
-	{
-
-		ExistModuleType = 1 - pdisDisPlayData[30];
-		pgh52c0->savePara(&ExistModuleType);
-		genterflag = 0;
-	}
-
 	if (pCurrentScreen->m_EnterStatus != 3)
 	{
 		pdisDisPlayData[0] = gGetEnergyDay;
@@ -1704,18 +984,7 @@ void SetOter(Screen *pCurrentScreen) // 工厂设置
 		(*(u16 *)&pdisDisPlayData[2]) = gRateCurr;
 		(*(u16 *)&pdisDisPlayData[4]) = gdiverter;
 		pdisDisPlayData[6] = gbeeEnable;
-		pdisDisPlayData[7] = gSinglePhase;
-		pdisDisPlayData[8] = gcheckBatt;
-		(*(u16 *)&pdisDisPlayData[25]) = ipPort;
-		pdisDisPlayData[30] = 1 - ExistModuleType;
-
-		// for (u8 i = 0; i < 4; i++)
-		// {
-		// 	pdisDisPlayData[9 + i] = gIP[i];
-		// 	pdisDisPlayData[13 + i] = gGW[i];
-		// 	pdisDisPlayData[17 + i] = gMask[i];
-		// 	pdisDisPlayData[21 + i] = gDNS[i];
-		// }
+		pdisDisPlayData[7] = genableTP;
 	}
 }
 
@@ -2591,7 +1860,7 @@ void SetStaggerPeak(Screen *pCurrentScreen) // 错峰设置
 	//								}
 }
 
-void SetBADCDC(Screen *pCurrentScreen)
+void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 {
 
 	u16 I_tmp = 0;
@@ -2633,8 +1902,7 @@ void SetBADCDC(Screen *pCurrentScreen)
 		if (genterflag == 1)
 		{
 			Save_Flag = 1;
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];
-
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];	
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 0;
 			gCoBattPara.gCoBattId[Addr_tmp].BattEle = 0;
@@ -2645,7 +1913,6 @@ void SetBADCDC(Screen *pCurrentScreen)
 			gCoBattPara.gCoBattId[Addr_tmp].Nu_Hour = 0;
 			gCoBattPara.gCoBattId[Addr_tmp].Nu_Min = 0;
 			gCoBattPara.gCoBattId[Addr_tmp].Nu_Sec = 0;
-
 			genterflag = 0;
 
 			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
@@ -2863,36 +2130,15 @@ void SetBADCDC(Screen *pCurrentScreen)
 			}
 		}
 	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13]) // 放电截止电压(电池测下限电压)
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[9]) // 安全容量系数
 	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[13], 400, 480);
+		CheckParaBoundary((u16 *)&pdisDisPlayData[9], 0, 100);
+		
 		if (genterflag == 1)
 		{
 			Save_Flag = 1;
-			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV = *(u16 *)&pdisDisPlayData[13] * 100;
+			gCoBattPara.gCoBattId[Addr_tmp].Safe_CapCoe = pdisDisPlayData[9];
 
-			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[15]) // 均充电压（电池测上限电压）
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[15], 540, 576);
-		if (genterflag == 1)
-		{
-			Save_Flag = 1;
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV = *(u16 *)&pdisDisPlayData[15] * 100;
-			genterflag = 0;
-		}
-	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) // 电池侧压差
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[17], 0, 100);
-		if (genterflag == 1)
-		{
-			Save_Flag = 1;
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer = *(u16 *)&pdisDisPlayData[17] * 100; //*100目的时兼母排侧下限值1000倍
-			// pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp]+1,gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer,SET_BATTLOWDIFFER);
 			genterflag = 0;
 		}
 	}
@@ -2912,9 +2158,25 @@ void SetBADCDC(Screen *pCurrentScreen)
 		*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[Addr_tmp].NuDisCharge_Count; // 核容放电限流系数
 
 		*(u16 *)&pdisDisPlayData[17] = gCoBattPara.gCoBattId[Addr_tmp].Batt_LowDiffer / 100; // 电池侧压差
+		pdisDisPlayData[19] = gCoBattPara.gCoBattId[Addr_tmp].Safe_CapCoe; // 安全容量系数
 	}
 }
 
+void SetREC(Screen *pCurrentScreen) //整流参数设置
+{
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 工作模式
+	{
+		gRecworkmode = pdisDisPlayData[0];
+		pgh52c0->savePara(&gRecworkmode);
+		genterflag = 0;
+	}
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 电池类型 Li
+	{
+		gRecMenuOutputV = (u16 *)&pdisDisPlayData[1];
+		pgh52c0->savePara(&gRecMenuOutputV);
+		genterflag = 0;
+	}
+}
 // 共管设置
 void SetBattCoMenu(Screen *pCurrentScreen)
 {
@@ -3104,160 +2366,170 @@ void SetBattCoMenu(Screen *pCurrentScreen)
 		*(u16 *)&pdisDisPlayData[29] = gCoBattPara.TurnCharge_BusV / 100;
 	}
 }
-/*
-void SaveE2D3(void)
+
+extern u8 array_address[2];
+void GetBat(Screen *pCurrentScreen)
 {
-		  saveE2D3=0;
-		   u16 offset=pgh52c0->GetOffSet(gDcParam0);
-			pgh52c0->writeI2C(SYS_PARA+offset,(u8 *)&gDcParam0[0],32);
-			   offset=pgh52c0->GetOffSet(gDcParam1);
-			pgh52c0->writeI2C(SYS_PARA+offset,(u8 *)&gDcParam1[0],32);
-			   offset=pgh52c0->GetOffSet(gDcParam2);
-			pgh52c0->writeI2C(SYS_PARA+offset,(u8 *)&gDcParam2[0],24);
+	if(array_address[0]>array_address[1])
+	{
+		array_address[0] = 1;
+	}
+	else if(array_address[1] == 0)
+	{
+		array_address[0] = 0;
+	}
+	if(array_address[0] == 0)
+	{
+		array_address[0] = array_address[1];
+	}
+
+	array_address[1]=pModule->m_batdcCount;
+
+	pdisDisPlayData[0] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_Mode; //电池类型
+	u16 *v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE);
+	u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
+	*(u16 *)&pdisDisPlayData[1] = v16pdata[DCbuf[array_address[0] - 1]];  //母线电压
+	*(u16 *)&pdisDisPlayData[3] = vpdata[DCbuf[array_address[0] - 1]];  //母线电流
+	v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
+	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
+	*(u16 *)&pdisDisPlayData[5] = v16pdata[DCbuf[array_address[0] - 1]] / 10;  //电池
+	*(u16 *)&pdisDisPlayData[7] = (s16)vAccpdata[DCbuf[array_address[0] - 1]];  //电池
+
+	*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOC;  //SOC
+	*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOH;  //SOH
+	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //电池实际容量
+	*(u16 *)&pdisDisPlayData[15] = 0; //单体电压
+	*(u16 *)&pdisDisPlayData[17] = 0;  //单体温度
 }
 
-
-
-void SaveE1D3(void)
+void GetElectriAccu(Screen *pCurrentScreen)
 {
-		  saveE1D3=0;
-		   u16 offset=pgh52c0->GetOffSet(gInPutAlarm);
-			pgh52c0->writeI2C(SYS_PARA+offset,(u8 *)&gInPutAlarm[0],12);
-
+	u32 totalCharge = 0;
+	u32 totalDischarge = 0;
+	for(int i = 0; i < pModule->m_batdcCount; i++)
+	{
+		totalCharge += gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
+		totalDischarge += gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+	}
+	//总充
+	*(u32 *)&pdisDisPlayData[0] = totalCharge;
+	//总放
+	*(u32 *)&pdisDisPlayData[4] = totalDischarge;
 }
 
-void Save40D7(void)
+void GetIncomeAnalyse(Screen *pCurrentScreen)
 {
-			save40D7=0;
-			u16 offset=pgh52c0->GetOffSet(gsPeakTimeInteval);
-					pgh52c0->writeI2C(SYS_PARA+offset,(u8 *)&gsPeakTimeInteval[0],130);//读取错峰参数到内存
-					 offset=pgh52c0->GetOffSet(gSpeakFlag);
-				pgh52c0->writeI2C(SYS_PARA+offset+130,(u8 *)&gSpeakFlag[0],30);//读取错峰参数到内存
+	float total_income = (((int)(TOT_Spike_Cost * 100 + 0.5) / 100.0) * 100) + 
+	(((int)(TOT_Peak_Cost * 100 + 0.5) / 100.0) * 100) + 
+	(((int)(TOT_Normal_Cost * 100 + 0.5) / 100.0) * 100) + 
+	(((int)(TOT_Trough_Cost * 100 + 0.5) / 100.0) * 100) + 
+	(((int)(TOT_DeepTrough_Cost * 100 + 0.5) / 100.0) * 100);
+	*(float *)&pdisDisPlayData[0] = total_income;
 }
 
-u8 CalibrationI_ch=0;
-u32 CalibrationI_val;
-void SetCalibrationI(void)
+void GetElectriAccu_12(Screen *pCurrentScreen)
 {
-	float val_F;
-	val_F=*(float *)&CalibrationI_val;
-
-	 u8 adflag[2]={0};
-	pgh52c0->readI2C(AD_PARA, adflag, 2);
-						if(*((u16 *)adflag)!=0xa5a5)
-													{
-														   adflag[0]=0xa5;
-														   adflag[1]=0xa5;
-														 pgh52c0->writeI2C(AD_PARA,adflag,2);//写入读写标志位
-
-													}
-
-						pgh52c0->readI2C(AD_PARA0, adflag, 2);
-						if(*((u16 *)adflag)!=0xa5a5)
-													{
-														   adflag[0]=0xa5;
-														   adflag[1]=0xa5;
-														 pgh52c0->writeI2C(AD_PARA0,adflag,2);//写入读写标志位
-
-													}
-
-
-
-	   if((CalibrationI_ch==2)||(CalibrationI_ch==4))
-		 {
-
-			 if(val_F>=0)//充电时
-			 {
-		  if(((AD_channel[CalibrationI_ch]/64)>2171)&&((AD_channel[CalibrationI_ch]/64)<2543))//取低点（1.9V+0.15V）的AD值作为分界线
-				{
-										   gyl[CalibrationI_ch]=val_F*10;			//若校准电流为10.5A 则写入值应为105
-																																																																																																																																																																																																																																																																																																																																																																									 gxl[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+8+CalibrationI_ch*12,(u8 *)&gyl[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+10+CalibrationI_ch*12,(u8 *)&gxl[CalibrationI_ch], 4);
-				}
-				else //取高点
-				{
-										   gyh[CalibrationI_ch]=val_F*10;			//若校准电流为10.5A 则写入值应为105
-																 gxh[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+2+CalibrationI_ch*12,(u8 *)&gyh[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+4+CalibrationI_ch*12,(u8 *)&gxh[CalibrationI_ch], 4);
-				}
-				}
-			}
-		 else if((CalibrationI_ch==0)||(CalibrationI_ch==1))
-		 {
-
-			 if(val_F>=0)//充电时
-			 {
-		  if((AD_channel[CalibrationI_ch]/64)<2730)//取低点（2V+0.2V）的AD值作为分界线
-				{
-										   gyl[CalibrationI_ch]=val_F*10;			//若校准电流为10.5A 则写入值应为105
-																 gxl[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+8+CalibrationI_ch*12,(u8 *)&gyl[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+10+CalibrationI_ch*12,(u8 *)&gxl[CalibrationI_ch], 4);
-				}
-				else //取高点
-				{
-										   gyh[CalibrationI_ch]=val_F*10;			//若校准电流为10.5A 则写入值应为105
-																 gxh[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+2+CalibrationI_ch*12,(u8 *)&gyh[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+4+CalibrationI_ch*12,(u8 *)&gxh[CalibrationI_ch], 4);
-				}
-				}
-			}
+	if (pdisDisPlayData[0] > 12)
+		pdisDisPlayData[0] = 1; // 取1~12
+	if (pdisDisPlayData[0] == 0)
+		pdisDisPlayData[0] = 12; // 取1~12
 
 }
 
-void SetCalibrationV(void)
+void GetElectriAccu_30(Screen *pCurrentScreen)
 {
-	float val_F;
-	val_F=*(float *)&CalibrationI_val;
-
-	 u8 adflag[2]={0};
-	pgh52c0->readI2C(AD_PARA, adflag, 2);
-						if(*((u16 *)adflag)!=0xa5a5)
-													{
-														   adflag[0]=0xa5;
-														   adflag[1]=0xa5;
-														 pgh52c0->writeI2C(AD_PARA,adflag,2);//写入读写标志位
-
-													}
-
-
-
-	   if((CalibrationI_ch==3)||(CalibrationI_ch==5))
-		 {
-
-			 if(val_F>=0)
-			 {
-		  if((AD_channel[CalibrationI_ch]/64)<2777)//取低点（43.5V）的AD值作为分界线
-				{
-										   gyl[CalibrationI_ch]=val_F*100;			//若校准电流为10.5A 则写入值应为105
-																 gxl[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+8+CalibrationI_ch*12,(u8 *)&gyl[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+10+CalibrationI_ch*12,(u8 *)&gxl[CalibrationI_ch], 4);
-				}
-				else //取高点
-				{
-										   gyh[CalibrationI_ch]=val_F*100;			//若校准电流为10.5A 则写入值应为105
-																 gxh[CalibrationI_ch]=AD_channel[CalibrationI_ch];
-
-
-																pgh52c0->writeI2C(AD_PARA+2+CalibrationI_ch*12,(u8 *)&gyh[CalibrationI_ch], 2);
-																pgh52c0->writeI2C(AD_PARA+4+CalibrationI_ch*12,(u8 *)&gxh[CalibrationI_ch], 4);
-				}
-				}
-			}
-
+	if (pdisDisPlayData[0] > 30)
+		pdisDisPlayData[0] = 1; // 取1~30
+	if (pdisDisPlayData[0] == 0)
+		pdisDisPlayData[0] = 30; // 取1~30
 }
-*/
+
+void GetIncomeAnalyse_12(Screen *pCurrentScreen)
+{
+	if (pdisDisPlayData[0] > 12)
+		pdisDisPlayData[0] = 1; // 取1~12
+	if (pdisDisPlayData[0] == 0)
+		pdisDisPlayData[0] = 12; // 取1~12
+}
+
+void GetIncomeAnalyse_30(Screen *pCurrentScreen)
+{
+	if (pdisDisPlayData[0] > 30)
+		pdisDisPlayData[0] = 1; // 取1~30
+	if (pdisDisPlayData[0] == 0)
+		pdisDisPlayData[0] = 30; // 取1~30
+}
+
+void SetSysPara(Screen *pCurrentScreen)
+{
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 充电模式： 共充 优先充
+	{
+		Save_Flag = 1;
+		gCoBattPara.Charge_Mode = pdisDisPlayData[0];
+		genterflag = 0;
+		memset(gu8_SetChargeNum, 0, sizeof(gu8_SetChargeNum));
+		ChargePri_Now = 1;
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1) // 放电模式：自动共放，手动共放，自动优先放，手动优先放
+	{
+		Save_Flag = 1;
+		gCoBattPara.DisCharge_Mode = pdisDisPlayData[1];
+		DisChargePri_Now = 1; // 避免对共放有影响
+		genterflag = 0;
+	}
+	// 延时开机
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&pdisDisPlayData[2]&& genterflag == 1)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[2], 0, 60);
+		if (genterflag == 1)
+		{
+			genterflag = 0;
+			syspara_setting.Delayed_boot = pdisDisPlayData[2];
+			pgh52c0->savePara(&syspara_setting.Delayed_boot);
+		}
+	}
+	// 放电压差
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&pdisDisPlayData[3] && genterflag == 1)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[3], 0.1, 5); // 0.5
+		if (genterflag == 1)
+		{
+			genterflag = 0;
+			syspara_setting.Dis_Vol_Diff = *(u16 *)&pdisDisPlayData[3];
+			pgh52c0->savePara(&syspara_setting.Dis_Vol_Diff);
+		}
+	}
+	// MAXDV
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[5] && genterflag == 1)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[5], 40, 60);
+
+		if (genterflag == 1)
+		{
+			genterflag = 0;
+			syspara_setting.MAXDV = *(u16 *)&pdisDisPlayData[5];
+			pgh52c0->savePara(&syspara_setting.MAXDV);
+		}
+	}
+	// MINDV
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[5] && genterflag == 1)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[7], 40, 60);
+
+		if (genterflag == 1)
+		{
+			genterflag = 0;
+			syspara_setting.MINDV = *(u16 *)&pdisDisPlayData[7];
+			pgh52c0->savePara(&syspara_setting.MINDV);
+		}
+	}
+	if (pCurrentScreen->m_EnterStatus != 3)
+	{
+		pdisDisPlayData[0] = gCoBattPara.Charge_Mode;			  // 充电模式： 共充 优先充
+		pdisDisPlayData[1] = gCoBattPara.DisCharge_Mode;		  // 放电模式：自动共放，手动共放，优先放
+		pdisDisPlayData[2] = syspara_setting.Delayed_boot;
+		*(u16 *)&pdisDisPlayData[3] = syspara_setting.Dis_Vol_Diff;
+		*(u16 *)&pdisDisPlayData[5] = syspara_setting.MAXDV;
+		*(u16 *)&pdisDisPlayData[7] = syspara_setting.MINDV;
+	}
+}

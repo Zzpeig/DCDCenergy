@@ -591,6 +591,37 @@ typedef struct
 
 } DCMParam3;
 
+typedef struct
+{
+	/* data */
+	u8 Delayed_boot;  // boot delay
+	u16 Dis_Vol_Diff; // discharge voltage difference
+	u16 MAXDV;
+	u16 MINDV;
+}SysPara;
+
+typedef struct
+{
+	u16 year;
+	u8 month;
+	u8 day;
+}Time;
+
+typedef struct
+{
+	u32 BatTotalCharge;
+    u32 BatTotalDischarge;
+	u32 PhotTotalCharge;
+	Time date_time;
+}EnergyData;
+
+typedef struct
+{
+	u32 Spike_Income;
+	u32 Peak_Income;
+
+}RevenueData;
+
 extern Alarmbit *gpAlarmbit;
 extern u16 gyh[6];
 extern u16 gyl[6];
@@ -723,6 +754,7 @@ extern u16 gbattTestCount;
 extern uTIME gtestStarTimer, gtestStopTimer; // 保存测试起止时间 结束时间
 extern u8 monitor_addr;
 extern u8 gchargeStatus;
+extern SysPara syspara_setting;
 
 // 设置参数
 
@@ -797,6 +829,8 @@ extern u8 branch[8];
 extern u8 ExistModuleType; // 系统是否存在模块 1 有 0 没有
 extern u8 genableTP;
 extern u8 gbattType;
+extern u8 gRecworkmode;
+extern u8 gRecMenuOutputV;
 
 extern u8 EndParaData; //   标记参数结束位置，本位置不使用
 

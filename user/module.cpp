@@ -322,6 +322,8 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 
 			(*(u32 *)&m_prfreshdata[22]) = gCoBattPara.gCoBattId[gid].DCDC_ChargeCAP / 36;	  // 累积充电电量
 			(*(u32 *)&m_prfreshdata[26]) = gCoBattPara.gCoBattId[gid].DCDC_DisChargeCAP / 36; // 累积放电电量
+
+			(*(u32 *)&m_prfreshdata[38]) = gCoBattPara.gCoBattId[gid].Batt_Mode;
 		}
 		// 温度
 		u8 *vonoff = (u8 *)pdata->GetDataAddr(ONOFF);

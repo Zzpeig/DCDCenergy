@@ -82,6 +82,14 @@ extern "C"
 		{
 			gu16_DownTime--;
 		}
+		if(Overtime>0 &&OverLimt_Flag==1)	//超限流5S后则认为超限流  避免误判
+		{
+			Overtime--;
+		}
+		else if(OverLimt_Flag==0)
+		{
+			Overtime=5;		
+		}
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = gbattco.Deal_OnlineFun(j_num);

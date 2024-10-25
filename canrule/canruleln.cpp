@@ -11,7 +11,6 @@ u32 TOT_ModulePower = 0; // 光伏与整流的电能累计值
 u16 gVac[7] = {0, 0, 0, 0, 0, 0, 0};
 extern u16 gsafedisV;
 extern u8 gmoduleInputLowV;
-extern u8 genableTP;
 extern u8 gmoduleSN[17];
 
 s8 gmoduleTPdeay=-1;//启动防盗延时，每发现一个新模块，延时值复位
@@ -341,36 +340,6 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 				u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(ONOFF));
 				pv8dat[testaddr] = 0; // 开机
 			}
-			/*
-			//							else  if(bswap_16(plndat->st_cmdType)==CMD_SET_ONOFF)//设置模块开关机响应
-			//						  {
-			//
-			//								  testaddr=pid->st_sAddr-1;
-			//								 if(testaddr>30) return RULEERROR;
-			//									if(pdatabase!=NULL)
-			//												{
-			//
-			//													u8 *	pv8dat=((u8 *)pdatabase->GetDataAddr(ONOFF));
-			//													u32 tmpdat=bswap_32(plndat->st_cmdData);
-			//
-			//
-			//																			pv8dat[testaddr]=(u8 )tmpdat;
-			//												}
-			//
-			//									while(pSn!=NULL)//模块在线定时器复位
-			//											 {
-			//												 if(pid->st_sAddr==pSn->st_addr)
-			//												 {
-			//													 pSn->st_onlinetimer=ONLINE_TIME;
-			//													 break;
-			//												 }
-			//												 pSn=pSn->st_pNext;
-			//											 }
-			//
-			//
-			//
-			//					     }
-			*/
 			return _NONE_;
 		}
 		else if (plndat->st_mType == READ_DATA_RESPONSE) // 读模块数据据响应

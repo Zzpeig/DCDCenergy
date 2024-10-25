@@ -40,7 +40,17 @@ void SetStaggerPeak(Screen *pCurrentScreen);
 void SetBrainBatt(Screen *pCurrentScreen);
 void Libatt_TotalElectricity_CharOrDis(void);
 void SetBADCDC(Screen *pCurrentScreen);
+void SetREC(Screen *pCurrentScreen);
 void SetBattCoMenu(Screen *pCurrentScreen);
+void GetBat(Screen *pCurrentScreen);
+void GetElectriAccu(Screen *pCurrentScreen);
+void GetIncomeAnalyse(Screen *pCurrentScreen);
+void GetElectriAccu_12(Screen *pCurrentScreen);
+void GetElectriAccu_30(Screen *pCurrentScreen);
+void GetIncomeAnalyse_12(Screen *pCurrentScreen);
+void GetIncomeAnalyse_30(Screen *pCurrentScreen);
+void SetSysPara(Screen *pCurrentScreen);
+
 extern u8 setPeakKey0;
 extern u8 setPeakKey1;
 

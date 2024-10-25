@@ -134,6 +134,7 @@ void CAN_Task(void *pvParameters)
 		}
 
 		/*-------------------------PowerCan  ИэПа°е--------------------------------------*/
+#ifdef AD_BORAD
 
 		if (pcan2->onRecvFrame(0, &rbuf2) == true)
 		{
@@ -157,7 +158,7 @@ void CAN_Task(void *pvParameters)
 		} while (n == 1);
 
 		ADMonlineDetect();
-
+#endif
 		vTaskDelay(40 / portTICK_RATE_MS);
 	}
 }

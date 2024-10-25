@@ -29,6 +29,7 @@ public:
 	void Deal_ImpCap();
 	void Deal_PriSwit(u8 Dtype); // 0:充电   1：放电
 	void Deal_NuJud();
+	void Batt_CoPara();
 	u8 Deal_OnlineFun(u8 num);
 
 	//	Queue<CanBuf> *m_dcdcpsenddat;
@@ -64,6 +65,7 @@ typedef struct
 	u16 Dis_LimitI;		   // 放电限流值
 	u16 Charge_LimitI;	   // 充电限流值
 	u16 Batt_LowDiffer;	   // 电池侧恢复压差   防止电池没电自动开机
+	u8 Safe_CapCoe;	  	  // 安全容量系数
 	// 动环
 	u16 Nu_Year; // 核容年
 	u8 Nu_Mon;
@@ -93,6 +95,7 @@ typedef struct
 	u16 TurnCharge_BusV;  // （转充电电压）
 	u16 Nu_BusV;		  // 核容放电电压
 	s16 gs16_FailI;		  // 核容失败电流
+	u16 Total_Bat_Cap;	  // 总电池容量
 	//	u8 battgenableTP;		//防盗
 	Co_BattIDPara gCoBattId[DCDC_NUM];
 
@@ -105,9 +108,6 @@ extern Co_BattPara gCoBattPara;
 // extern Co_BattIDPara gCoBattId[DCDC_NUM];
 extern u8 BattStatusFlag[DCDC_NUM]; // 电池状态  1：充满电     0：不满电
 extern s8 BattNuFlag[DCDC_NUM];		// 核容完成标志位 -1:核容失败 0:未核容过  	1:核容中   2:核容完成
-// extern u16 BattEle[DCDC_NUM];//电池核容后的实际电量
-// extern u16 Batt_SOC[DCDC_NUM];//当前电池SOC
-// extern u16 Batt_SOH[DCDC_NUM];//当前电池SOH
 extern u8 DisChargePri_tmp[DCDC_NUM];	// 电池放电优先级排序 Pri_tmp[序号]=优先级
 extern u8 ChargePri_tmp[DCDC_NUM];		// 电池充电优先级排序 Pri_tmp[序号]=优先级
 extern u8 DisChargePri_Now;				// 当前放电优先级
@@ -115,19 +115,8 @@ extern u8 ChargePri_Now;				// 当前充电优先级
 extern u32 DisChargeFirstEle[DCDC_NUM]; // 用于计算放电SOC 每计算SOC前更新此时电量
 extern u32 ChargeFirstEle[DCDC_NUM];	// 用于计算充电SOC 每计算SOC前更新此时电量
 extern u32 BeginEle[DCDC_NUM];			// 用于计算SOH放电前电量
-
-// extern u32 Nu_Time; //核容计时
 extern u8 Act_Flag; // 主动核容标志位
 extern u8 gu8_Itime[DCDC_NUM];
-
-// extern u8 SetDCDCflag[DCDC_ParaNum];//设置列表  标志位
-// extern u8 DCDC_Find;
-// extern u32 DCDC_ChargeCAP[DCDC_NUM];
-// extern u32 DCDC_DisChargeCAP[DCDC_NUM];
-
-// extern u8 DCDC_addr[DCDC_NUM];
-// extern u8 FirDishCharFlag;//只查一次优先级
-
 extern u8 NuFinshFlag[DCDC_NUM];
 extern u8 DisCAPinit_flag[DCDC_NUM]; // 放电初始化标志位
 extern u8 CAPinit_flag[DCDC_NUM];	 // 充电初始化标志位
@@ -146,7 +135,6 @@ extern s16 gs16_SOCtmp[DCDC_NUM];
 extern u8 gu8_SetPbflag;
 extern u8 DCDC_List[2];
 extern u8 Save_Flag;
-extern u8 Time_Flag;
 extern s16 gs16_totalI;
 // extern u16 gu16_BusMinV;
 // extern s16 gs16_FailI;
@@ -161,6 +149,7 @@ extern u8 DownFlag;
 extern u8 gu8_Act_AllowFlag;
 extern u8 Alarm_Flag[DCDC_NUM];
 extern u8 Soc_Delay[DCDC_NUM];
-// extern u8 Rep_num[10];
-
+extern u8 Overtime;
+extern u8 OverLimt_Flag;
+extern u8 ShutDown_Delay;
 #endif
