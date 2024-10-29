@@ -230,15 +230,7 @@ enum AlarmType
 	OWR_PHB, // B相缺相 11
 	OWR_PHC, // C相缺相 12
 
-	USER_BREAK, // 分路熔丝  13
-	USER_DOWN,	// 分路下电  14
 	MODULE,		// 模块       15
-
-	BATT_TEMP,		// 电池温度   16
-	MONITOR_BRANCH, // 本地分路  17
-
-	BATTDOWN_ALARM,	  // 电池下电   18
-	BATTSUPPLY_ALARM, // 电池供电 19
 
 	DOOR_OPEN,		// 门禁           20  //28
 	WATER_INVASION, // 水侵      21  //26
@@ -269,125 +261,23 @@ enum AlarmType
 	MosLowTemp,		   // MOS欠温保护																						44
 	SOC,			   // SOC过低告警																						45
 	DiffVol,		   // 压差过大告警																					46
-	/*
-	//锂电部分 全部告警
-	//	 NTC_Break,								//NTC损坏 //32
-	//	 ADC_Break,								//ADC损坏
-	//	 BatterReserveConnect,			//电池反接
-	//	 FanON_Fault,							//风扇开启故障
-	//	 BatteryLock,							//电池锁定
-	//	 Reserve_5,
-	//	 Reserve_6,
-	//	 EquilibriumState,					//均衡状态
-
-	//	 Reserve_0,
-	//	 Reserve_1,
-	//	 Reserve_2,
-	//	 MonoOverVolFault,					//单体过压故障
-	//	 VolSamplingBreak,					//电压采样断线
-	//	 ChargeMOSBreak,						//充电MOS损坏
-	//	 DischargeMOSBreak,				//放电MOS损坏
-	//	 VolSamplingEleBreak,			//电压采样元件损坏
-	//
-	//	 ChargeState,										//充电转态
-	//	 DisChargeState,									//放电状态
-	//	 ShortCirProtect,								//短路保护
-	//	 Reserve_3,
-	//	 OverVolProtect,									//过压保护
-	//	 UderVolProtect,									//欠压保护
-	//	 ChargeOverTempProtect,					//充电过温保护
-	//	 DisChargeUnderTempProtect,			//放电欠温保护
-	//
-	//
-	//	 DischargeOverTempProtect,				//放电过温保护
-	//	 DischargeUnderTempProtect,			//放电欠温保护
-	//	 GlobalOverVolProtect,						//总体过压保护
-	//	 StartFailure,										//启动失败
-	//	 ChargeMOS_ON,										//电压采样断线
-	//	 DisChargeMOS_ON,								//放电MOS损坏
-	//	 Reserve_16,											//保留
-	//	 Reserve_7,											//保留
-	//
-	//	 ForceChargeMOS_ON,							//强制充电MOS开启
-	//	 ForceChargeMOS_OFF,							//强制充电MOS关闭
-	//	 ForceDisChargeMOS_ON,						//强制放电MOS开启
-	//	 ForceDisChargeMOS_OFF,					//强制放电MOS关闭
-	//	 HeatingPad_ON,									//加热垫开启
-	//	 MOSFET_OverTempProtect,					//MOSFET过温保护
-	//	 MOSFET_UnderTempProtect,				//MOSFET欠温保护
-	//	 ChargeON_LowTemp,								//充电开启温度过低
-	//
-	//	 EnvHighTempProtect,							//环境高温保护
-	//	 EnvLowTempProtect,							//环境低温保护
-	//	 Reserve_12,
-	//	 Reserve_13,
-	//	 Reserve_14,
-	//	 Reserve_15,
-	//	 Reserve_26,
-	//	 FanON,													//风扇开启
-	//
-	//	 Reserve_8,
-	//	 VibrationAlarm,										//震动告警
-	//	 DryContact1,											//干接点1
-	//	 DryContact2,											//干接点2
-	//	 Reserve_9,
-	//	 Reserve_30,
-	//	 Reserve_11,
-	//	 BMS_SNRepeat,											//BMS的SN重复
-	//
-	//	 Reserve_10,
-	//	 Reserve_21,
-	//	 Reserve_22,
-	//	 Reserve_23,
-	//	 Reserve_24,
-	//	 Reserve_25,
-	//	 Reserve_36,
-	//	 Reserve_27,
-
-	//	 MonoOverVolAlarm,									//单体过压告警
-	//	 MonoUnderVolAlarm,								//单体欠压告警
-	//	 GlobalOverVolAlarm,								//总体过压告警
-	//	 GlobalUnderVolAlarm,							//总体欠压告警
-	//	 ChargeOverCurrent,								//充过流告警
-	//	 DisChargeOverCurrent,							//放过流告警
-	//	 BattChargeOverTempAlarm,					//电池充电过温告警
-	//	 BattChargeUnderTempAlarm,					//电池充电欠温告警
-	//
-	//	 EnvOverTempAlarm,									//环境过温告警
-	//	 EnvUnderTempAlarm,								//环境欠温告警
-	//	 MOSOverTempAlarm,									//MOS过温告警
-	//	 SOCLowerAlarm,										//SOC过低告警
-	//	 DiffPressureHigher,								//压差过大告警
-	//	 BattDisOverTempAlarm,							//电池放过温告警
-	//	 BattDisUnderTempAlarm,						//电池放欠温告警
-	//	 Reserve_40,												//电压采样元件损坏    112
-	*/
-	/*
-		MonoOverVolProtect,												//单体过压保护
-		 GlobalOverVolProtect2,											//总体过压保护
-		 MonoUnderVolProtect,											//单体欠压保护
-		 GlobalUnderVolProtect,										//总体欠压保护
-		 ChargeOverCurrentProtect1,								//充过流1保护
-		 ChargeOverCurrentProtect2,								//充过流1保护
-		 DisChargeOverCurrentProtect1,							//放过流1保护
-		 DisChargeOverCurrentProtect2,							//放过流2保护
-
-		 Reserve_45,
-		 Reserve_41,
-		 Reserve_42,
-		 Reserve_43,
-		 Reserve_44,
-		 FullChargeProtect,								//满充保护
-		 Reserve_46,
-		 Reserve_47,
-	*/
 	BMS_ENV_OVERTEMP, // BMS环境高温保护					47
 	MONOMER_LowVOL,	  // 单体欠压保护						48
 	TOTVOL_LowVOL,	  // 总压欠压保护						49
 	BATSAFEOUT,		  // 安全电量								50
 	BATOFFLINE,		  // 锂电通讯故障 						51
-	MAX_TYPE
+	
+	//DCDC Warnning
+	RELAY,            // 继电器
+	BUS_SIDE,
+	BATTERY_SIDE,
+	MODULE_FAN,
+	MODULE_TEMP,
+	DC_E2,
+	FLOW_EQUAL,
+	FAN_DRIVE,
 
+	MAX_TYPE
 };
 
 typedef struct
@@ -426,6 +316,8 @@ enum AlarmBehavior
 	LOW_VOLT,		// 低压
 	HIGH_VOLT,		// 高压
 	PROTECT,		// 保护
+	OVERCUR,		// 过流
+	MODULE_OFF,		// 模块关闭
 	MAX_BEH
 };
 
@@ -830,7 +722,7 @@ extern u8 ExistModuleType; // 系统是否存在模块 1 有 0 没有
 extern u8 genableTP;
 extern u8 gbattType;
 extern u8 gRecworkmode;
-extern u8 gRecMenuOutputV;
+extern u16 gRecMenuOutputV;
 
 extern u8 EndParaData; //   标记参数结束位置，本位置不使用
 

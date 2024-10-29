@@ -43,6 +43,13 @@
 #define Get_Fifth_mes 5	 // 充放回路控制
 #define Get_Sixth_mes 6	 // 设置电压
 
+enum StaggerMode
+{
+	Charg_mode = 1,
+	Discharge_mode,
+	Standby_mode
+};
+
 ////////////////////////////// 模拟量化数据  //////////////////////////////////////////
 
 #define CELL_VOL 1							// 单体电压

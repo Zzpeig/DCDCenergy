@@ -65,7 +65,8 @@ typedef struct
 	u16 Dis_LimitI;		   // 放电限流值
 	u16 Charge_LimitI;	   // 充电限流值
 	u16 Batt_LowDiffer;	   // 电池侧恢复压差   防止电池没电自动开机
-	u8 Safe_CapCoe;	  	  // 安全容量系数
+	u8 Safe_CapCoe;	  	   // 安全容量系数
+	u32 WarnningStatus;    // 告警状态
 	// 动环
 	u16 Nu_Year; // 核容年
 	u8 Nu_Mon;

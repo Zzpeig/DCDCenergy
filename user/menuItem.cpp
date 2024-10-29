@@ -117,18 +117,24 @@ const u8 *statuslist[] = {(const u8 *)"ÎŞ", (const u8 *)"Ô¤³ä", (const u8 *)"Ö±³
 
 void *StatuLis[] = {statuslist};
 
-const u8 *ALarmList[] = {(const u8 *)"ÎŞ", (const u8 *)"Êä³öµçÑ¹", (const u8 *)"µç³ØµçÁ÷", (const u8 *)"AÏàµçÑ¹", (const u8 *)"BÏàµçÑ¹", (const u8 *)"CÏàµçÑ¹", (const u8 *)"AÏàµçÁ÷", (const u8 *)"BÏàµçÁ÷", (const u8 *)"CÏàµçÁ÷", (const u8 *)"½»Á÷ÆµÂÊ", (const u8 *)"È±AÏà", (const u8 *)"È±BÏà", (const u8 *)"È±CÏà", (const u8 *)"·ÖÂ·ÈÛË¿", (const u8 *)"·ÖÂ·", (const u8 *)"Ä£¿é", (const u8 *)"µç³ØÎÂ¶È", (const u8 *)"±¾µØ·ÖÂ·", (const u8 *)"µç³ØÏÂµç", (const u8 *)"±¸µç¹©µç"
-
-						 ,
-						 (const u8 *)"ÃÅ½û", (const u8 *)"Ë®½ş", (const u8 *)"ÑÌÎí", (const u8 *)"·ÀÀ×", (const u8 *)"·ç»ú", (const u8 *)"¿Õµ÷", (const u8 *)"ÊĞµçÊäÈë", (const u8 *)"ÓÍ»úÊäÈë", (const u8 *)"·ÀÀ×¿ª¹Ø", (const u8 *)"µç³ØÈÛË¿", (const u8 *)"ÈÛË¿(1)", (const u8 *)"ÈÛË¿(2)", (const u8 *)"µç³Ø·´½Ó", (const u8 *)"´«¸ĞÆ÷", (const u8 *)"MOS", (const u8 *)"ï®µçÈÛË¿", (const u8 *)"»·¾³µÍÎÂ", (const u8 *)"µ¥Ìå¹ıÑ¹", (const u8 *)"×ÜÑ¹¹ıÑ¹", (const u8 *)"µçĞ¾¹ıÎÂ", (const u8 *)"µçĞ¾µÍÎÂ", (const u8 *)"µçĞ¾·Åµç¹ıÁ÷", (const u8 *)"µçĞ¾³äµç¹ıÁ÷", (const u8 *)"MOS¹ıÎÂ", (const u8 *)"MOSÇ·ÎÂ", (const u8 *)"SOC", (const u8 *)"Ñ¹²î", (const u8 *)"»·¾³¸ßÎÂ", (const u8 *)"µ¥ÌåÇ·Ñ¹", (const u8 *)"×ÜÑ¹Ç·Ñ¹", (const u8 *)"µ½´ï°²È«µçÁ¿", (const u8 *)"ï®µç", (const u8 *)"ÎŞ" //,(const u8 *)"½»Á÷Êä³ö"
-
-						 ,
-						 NULL, (const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", (const u8 *)"Volt C", (const u8 *)"Curr A", (const u8 *)"Curr B", (const u8 *)"Curr C", (const u8 *)"ACFreq", (const u8 *)"Lack A", (const u8 *)"Lack B", (const u8 *)"Lack C", (const u8 *)"BranchFuse", (const u8 *)"Branch", (const u8 *)"Module", (const u8 *)"Batt Temp", (const u8 *)"LLVD", (const u8 *)"BLVD", (const u8 *)"BattSupply"
-
-						 ,
-						 (const u8 *)"Door", (const u8 *)"Water", (const u8 *)"Smog", (const u8 *)"SPD", (const u8 *)"FAN", (const u8 *)"A/C", (const u8 *)"ACInput", (const u8 *)"GD Input", (const u8 *)"SPD SW", (const u8 *)"Batt Fuse", (const u8 *)"LoadFuse(1)", (const u8 *)"LoadFuse(2)", (const u8 *)" " //,(const u8 *)"½»Á÷Êä³ö"
-						 ,
-						 NULL};
+const u8 *ALarmList[] = {(const u8 *)"ÎŞ", (const u8 *)"Êä³öµçÑ¹", (const u8 *)"µç³ØµçÁ÷", (const u8 *)"AÏàµçÑ¹", (const u8 *)"BÏàµçÑ¹", (const u8 *)"CÏàµçÑ¹", 
+						(const u8 *)"AÏàµçÁ÷", (const u8 *)"BÏàµçÁ÷", (const u8 *)"CÏàµçÁ÷", (const u8 *)"½»Á÷ÆµÂÊ", 
+						(const u8 *)"È±AÏà", (const u8 *)"È±BÏà", (const u8 *)"È±CÏà", (const u8 *)"Ä£¿é", 
+						(const u8 *)"ÃÅ½û", (const u8 *)"Ë®½ş", (const u8 *)"ÑÌÎí", (const u8 *)"·ÀÀ×", (const u8 *)"·ç»ú", (const u8 *)"¿Õµ÷", 
+						(const u8 *)"ÊĞµçÊäÈë", (const u8 *)"ÓÍ»úÊäÈë", (const u8 *)"·ÀÀ×¿ª¹Ø", (const u8 *)"µç³ØÈÛË¿", (const u8 *)"ÈÛË¿(1)",(const u8 *)"ÈÛË¿(2)", 
+						(const u8 *)"µç³Ø·´½Ó", (const u8 *)"´«¸ĞÆ÷", (const u8 *)"MOS", (const u8 *)"ï®µçÈÛË¿", 
+						(const u8 *)"»·¾³µÍÎÂ", (const u8 *)"µ¥Ìå¹ıÑ¹", (const u8 *)"×ÜÑ¹¹ıÑ¹", (const u8 *)"µçĞ¾¹ıÎÂ", (const u8 *)"µçĞ¾µÍÎÂ", 
+						(const u8 *)"µçĞ¾·Åµç¹ıÁ÷", (const u8 *)"µçĞ¾³äµç¹ıÁ÷", (const u8 *)"MOS¹ıÎÂ", (const u8 *)"MOSÇ·ÎÂ", (const u8 *)"SOC",
+						(const u8 *)"Ñ¹²î", (const u8 *)"»·¾³¸ßÎÂ", (const u8 *)"µ¥ÌåÇ·Ñ¹", (const u8 *)"×ÜÑ¹Ç·Ñ¹", (const u8 *)"µ½´ï°²È«µçÁ¿", (const u8 *)"ï®µç", 
+						(const u8 *)"¼ÌµçÆ÷", (const u8 *)"Ä¸Ïß²â", (const u8 *)"µç³Ø²â", (const u8 *)"Ä£¿é·çÉÈ", (const u8 *)"Ä£¿éÎÂ¶È", 
+						(const u8 *)"¾ùÁ÷", (const u8 *)"·çÉÈÇı¶¯", (const u8 *)"ÎŞ", NULL,
+						(const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", 
+						(const u8 *)"Volt C", (const u8 *)"Curr A", (const u8 *)"Curr B", (const u8 *)"Curr C", (const u8 *)"ACFreq", 
+						(const u8 *)"Lack A", (const u8 *)"Lack B", (const u8 *)"Lack C", (const u8 *)"BranchFuse", (const u8 *)"Branch", 
+						(const u8 *)"Module", (const u8 *)"Batt Temp", (const u8 *)"LLVD", (const u8 *)"BLVD", (const u8 *)"BattSupply",
+						(const u8 *)"Door", (const u8 *)"Water", (const u8 *)"Smog", (const u8 *)"SPD", (const u8 *)"FAN", (const u8 *)"A/C", 
+						(const u8 *)"ACInput", (const u8 *)"GD Input", (const u8 *)"SPD SW", (const u8 *)"Batt Fuse", (const u8 *)"LoadFuse(1)", 
+						(const u8 *)"LoadFuse(2)", (const u8 *)" ",NULL};
 
 const u8 *ALarmnbList[] = {(const u8 *)" ", (const u8 *)"1", (const u8 *)"2", (const u8 *)"3", (const u8 *)"4",
 						   (const u8 *)"5", (const u8 *)"6", (const u8 *)"7", (const u8 *)"8", (const u8 *)"9",
@@ -742,6 +748,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"·ÅµçÏŞÁ÷ÏµÊı %F.1", NULL, (u8 *)&pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 7 8
 			SetScreenItem(NULL, (u8 *)"³äµçÓÅÏÈ¼¶   %D", NULL, (u8 *)&pdisDisPlayData[3], NULL, MODIFI_PARA);						 // 3
 			SetScreenItem(NULL, (u8 *)"·ÅµçÓÅÏÈ¼¶   %D", NULL, (u8 *)&pdisDisPlayData[4], NULL, MODIFI_PARA);						 // 4
+			SetScreenItem(NULL, (u8 *)"µç³Ø²àÉÏÏŞµçÑ¹ %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
+			SetScreenItem(NULL, (u8 *)"µç³Ø²àÏÂÏŞµçÑ¹ %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
 			SetScreenItem(NULL, (u8 *)"·ÅµçÉî¶ÈÏµÊı %F.1", NULL, (u8 *)&pdisDisPlayData[11], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 11  12
 			SetScreenItem(NULL, (u8 *)"°²È«ÈİÁ¿ÏµÊı %D%", NULL, (u8 *)&pdisDisPlayData[9], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 9  10
 			SetScreenItem(NULL); // ½áÊø
@@ -758,7 +766,7 @@ u8 setMenu(Item **ppItem)
 		pRECMenu = pdisPlayItem;
 
 		pdisDisPlayData[0] = gRecworkmode;
-		(u16*)&pdisDisPlayData[1] = gRecMenuOutputV;
+		*(u16*)&pdisDisPlayData[1] = gRecMenuOutputV;
 
 		if (pRECMenu != NULL)
 		{

@@ -242,7 +242,7 @@ void DownElectronicCtrl(void)
 					if (gAcFlag == 0)
 						pDC8data[i] = 0;
 				}
-				minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+				// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 
 				//							   setRelay(i+1,0);// 接上接触器，恢复供电
 				//								 minusAlarm(MONITOR_BRANCH,i+1,DOWNELE);
@@ -265,7 +265,7 @@ void DownElectronicCtrl(void)
 					pDC8data[i] |= 0x01; // 表示电压下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 				pDC8data[i] &= 0x0F; // 将上一个值清除
 				pDC8data[i] |= 0x10; // 第二次下电
@@ -318,7 +318,7 @@ void DownElectronicCtrl(void)
 						locdDownFlag &= ~tmp; // 下电标志清0
 						setRelay(i + 1, 0);	  // 接上接触器，恢复供电
 					}
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 					//																if(((pDC8data[i]&0x70)>>4)==(pDC8data[i]&0x07))//无其它下电时
 					//																    setRelay(i+1,0);// 接上接触器，恢复供电
 					//																   pDC8data[i]&=0xF8;// 表示恢复供电
@@ -355,7 +355,7 @@ void DownElectronicCtrl(void)
 					pDC8data[i] |= 0x02; // 表示延时下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 				pDC8data[i] &= 0x0F; // 将高位清除，保留第一次触发的下电值
 				pDC8data[i] |= 0x20; // 第二次下电
@@ -426,7 +426,7 @@ void DownElectronicCtrl(void)
 						locdDownFlag &= ~tmp;
 						setRelay(i + 1, 0); // 接上接触器，恢复供电
 					}
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 					//																	if(((pDC8data[i]&0x70)>>4)==(pDC8data[i]&0x07))//无其它下电时
 					//																   setRelay(i+1,0);// 接上接触器，恢复供电
 					//																	pDC8data[i]&=0xF8;// 表示恢复供电
@@ -466,7 +466,7 @@ void DownElectronicCtrl(void)
 					pDC8data[i] |= 0x04; // 表示soc下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 				pDC8data[i] &= 0x0F; // 将上一个值清除
 				pDC8data[i] |= 0x40; // 第二次下电
@@ -518,7 +518,7 @@ void DownElectronicCtrl(void)
 						locdDownFlag &= ~tmp; // 下电标志清0
 						setRelay(i + 1, 0);	  // 接上接触器，恢复供电
 					}
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 
@@ -532,7 +532,7 @@ void DownElectronicCtrl(void)
 			{
 				locdDownFlag |= tmp;
 				setRelay(i + 1, 1); // 断开接触器，下电操作
-				addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+				// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				pDC8data[i] |= 0x08; // 表示手动下电
 			}
 			else
@@ -631,7 +631,7 @@ void DownElectronicCtrl2(void)
 				downloadstatus[i] = 0;
 				locdDownFlag &= ~tmp;
 				setRelay(i + 1, 0); // 接上接触器，恢复供电
-				minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+				// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 			}
 			break;
 		}
@@ -648,7 +648,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] |= 0x01; // 表示电压下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 
@@ -660,7 +660,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] = 0; // 清除低位电压下电标志
 					locdDownFlag &= ~tmp;  // 下电标志清0
 					setRelay(i + 1, 0);	   // 接上接触器，恢复供电
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 			break;
@@ -693,7 +693,7 @@ void DownElectronicCtrl2(void)
 
 					downloadstatus[i] |= 0x02; // 表示延时下电
 					setRelay(i + 1, 1);		   // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 
@@ -704,7 +704,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] = 0; // 清除低位电压下电标志						pDC8data[i]
 					locdDownFlag &= ~tmp;
 					setRelay(i + 1, 0); // 接上接触器，恢复供电
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 			break;
@@ -721,7 +721,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] |= 0x04; // 表示soc下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 
@@ -732,7 +732,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] = 0;
 					locdDownFlag &= ~tmp; // 下电标志清0
 					setRelay(i + 1, 0);	  // 接上接触器，恢复供电
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 			break;
@@ -748,7 +748,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] |= 0x05; // 表示容量下电
 
 					setRelay(i + 1, 1); // 断开接触器，下电操作
-					addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 
@@ -759,7 +759,7 @@ void DownElectronicCtrl2(void)
 					downloadstatus[i] = 0;
 					locdDownFlag &= ~tmp; // 下电标志清0
 					setRelay(i + 1, 0);	  // 接上接触器，恢复供电
-					minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+					// minusAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				}
 			}
 			break;
@@ -772,7 +772,7 @@ void DownElectronicCtrl2(void)
 			{
 				locdDownFlag |= tmp;
 				setRelay(i + 1, 1); // 断开接触器，下电操作
-				addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
+				// addAlarm(MONITOR_BRANCH, i + 1, DOWNELE);
 				downloadstatus[i] |= 0x08; // 表示手动下电
 			}
 

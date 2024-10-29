@@ -1,4 +1,5 @@
 #include "BattCoManage.h"
+#include "LiBattery.h"
 #include "globalval.h"
 
 Co_BattPara gCoBattPara;
@@ -1971,7 +1972,7 @@ void battco::Batt_Co()
 		Batt_CoPara(); // 电池共管参数设置
 
 		// 整流模块掉线不能用gAcFlag=0判断停电,用DCDC模块低于下限值判断停电，高于上限值判断来电
-		if (ShutDownFlag == 1 || Manual_Nu == 1 || (Act_Flag == 1 && gu8_Act_AllowFlag == 1) || ((ACRunMode == SpikeMode || ACRunMode == PeakMode) && gWorkShiftMode != 0)) // 放电
+		if (ShutDownFlag == 1 || Manual_Nu == 1 || (Act_Flag == 1 && gu8_Act_AllowFlag == 1) || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0)) // 放电
 		{
 
 			if (gPeakShaveOnoff == 1) // 削峰填谷

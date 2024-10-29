@@ -379,7 +379,7 @@ void PowrCan::DuleWiteData(CanBuf *prbuf)
 				{
 					if ((prbuf->data[1] & 0x07) != 0)
 					{
-						addAlarm(USER_DOWN, ch, STOP_SUPPLY);
+						// addAlarm(USER_DOWN, ch, STOP_SUPPLY);
 						// stopSupplyflag[0]=1;
 						pDC8data[ch] |= prbuf->data[1] & 0x07;
 					}
@@ -388,7 +388,7 @@ void PowrCan::DuleWiteData(CanBuf *prbuf)
 				{
 					if ((prbuf->data[1] & 0x07) == 0)
 					{
-						minusAlarm(USER_DOWN, ch, STOP_SUPPLY);
+						// minusAlarm(USER_DOWN, ch, STOP_SUPPLY);
 						// stopSupplyflag[0]=0;
 						pDC8data[ch] &= 0xF8;
 					}
@@ -400,7 +400,7 @@ void PowrCan::DuleWiteData(CanBuf *prbuf)
 				{
 					if ((prbuf->data[7] & 0x80) != 0)
 					{
-						addAlarm(USER_BREAK, 2 * ADR + 3, BREAK);
+						// addAlarm(USER_BREAK, 2 * ADR + 3, BREAK);
 						// userfuseflag[0]=1;
 						pDC8data[ch] |= prbuf->data[7] & 0x80;
 					}
@@ -409,7 +409,7 @@ void PowrCan::DuleWiteData(CanBuf *prbuf)
 				{
 					if ((prbuf->data[7] & 0x80) == 0)
 					{
-						minusAlarm(USER_BREAK, 2 * ADR + 3, BREAK);
+						// minusAlarm(USER_BREAK, 2 * ADR + 3, BREAK);
 						// userfuseflag[0]=0;
 						pDC8data[ch] &= 0x7F;
 						;

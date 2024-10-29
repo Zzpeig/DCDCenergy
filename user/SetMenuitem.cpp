@@ -100,7 +100,6 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 	pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 
 	u16 totalBatCur = 0; 
-	u16 busV = 0;
 	u32 Remain_Cap = 0;
 	u32 total_soc = 0;
 	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
@@ -111,9 +110,6 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 		Remain_Cap += gCoBattPara.gCoBattId[i_num].Batt_SOC*gCoBattPara.gCoBattId[i_num].Batt_CAP;
 		totalBatCur += vAccpdata[Online_addr[i]];
 	}
-	
-	//母线电压
-	// *(u16 *)&pdisDisPlayData[18] = busV;
 	//电池电流
 	*(u16 *)&pdisDisPlayData[5] = totalBatCur;
 	//SOC
@@ -2048,36 +2044,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			}
 		}
 	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[9]) // 核容放电限流系数
-	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[9], 1, 10);
-		//		u16 Tmp_Data=0;
-		//		u16 Count_tmp=0;
-		//		Count_tmp=*(u16*)&pdisDisPlayData[9];
-		//		Tmp_Data=gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP*Count_tmp;		//放电限流值
-		//
-		//		for(u8 itmp=0;itmp<DCDC_NUM;itmp++)
-		//		{
-		//			//大容量的电池放电限流值要大于小容量的电池放电限流值
-		//			if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP<gCoBattPara.gCoBattId[itmp].Batt_CAP && Tmp_Data>gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
-		//			{
-		//				genterflag=0;
-		//				break;
-		//			}
-		//			else if(gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP>gCoBattPara.gCoBattId[itmp].Batt_CAP && Tmp_Data<gCoBattPara.gCoBattId[itmp].Batt_CAP*gCoBattPara.gCoBattId[itmp].DisCharge_Count)
-		//			{
-		//				genterflag=0;
-		//				break;
-		//			}
-		//		}
-
-		if (genterflag == 1)
-		{
-			Save_Flag = 1;
-			gCoBattPara.gCoBattId[Addr_tmp].NuDisCharge_Count = *(u16 *)&pdisDisPlayData[9];
-			genterflag = 0;
-		}
-	}
+	
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电容量系数
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 10);
@@ -2142,7 +2109,28 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			genterflag = 0;
 		}
 	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13]) // 放电截止电压(电池测下限电压)
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[13], 400, 480);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV = *(u16 *)&pdisDisPlayData[13] * 100;
 
+			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[15]) // 均充电压（电池测上限电压）
+	{
+		CheckParaBoundary((u16 *)&pdisDisPlayData[15], 540, 576);
+		if (genterflag == 1)
+		{
+			Save_Flag = 1;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV = *(u16 *)&pdisDisPlayData[15] * 100;
+			genterflag = 0;
+		}
+	}
 	if (pCurrentScreen->m_EnterStatus != 3)
 	{
 		pdisDisPlayData[0] = gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode;							// 电池类型
@@ -2172,7 +2160,7 @@ void SetREC(Screen *pCurrentScreen) //整流参数设置
 	}
 	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 电池类型 Li
 	{
-		gRecMenuOutputV = (u16 *)&pdisDisPlayData[1];
+		gRecMenuOutputV = *(u16 *)&pdisDisPlayData[1];
 		pgh52c0->savePara(&gRecMenuOutputV);
 		genterflag = 0;
 	}

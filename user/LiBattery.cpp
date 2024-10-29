@@ -2493,9 +2493,6 @@ void calc_TOT_SOC()
 u16 TD_Standby_DischarAh = 0;
 void powerFailureCalDisAH(u8 tick)
 {
-	u8 count = 0;
-	u32 inah_temp = 0;
-
 	pMonitor->getBattDischageSOC(tick); // 计算铅酸总放
 	//	TD_ALL_DischarAh = TD_Li_DischarAh + TD_Standby_DischarAh;  //停电总放 = 锂电总放 + 备电总放
 	// TD_ALL_DischarAh = TD_Standby_DischarAh;
@@ -3018,39 +3015,27 @@ void BMS_Task_manual()
 		check_model_flag2 = 0; // 存在突发指令,不进行电池运行模式检查
 	}
 
-	model_check1 = check_clr_manual();	// 检查光伏充电电流是否设置成功
-	model_check2 = check_vbus_manual(); // 检查放电BUS电压
-	model_check3 = check_mos_manual();	// 检查充电MOS管是否断开/闭合成功
-
-	if (model_check1 == 0 || model_check2 == 0 || model_check3 == 0)
-		pass = 0;
-	else
-		pass = 1;
-
-	if ((model_check1 == 0 || model_check2 == 0 || model_check3 == 0) && check_model_flag2 == 1) // 充电模式： model_check2 有光伏充电时电池电压不是52.5V  model_check3 充电MOS管没有打开
+	if (gs16_totalI < 0)
 	{
-		if (model_check1 == 0) // 光伏给电池充电的电流不正确
+		gcourrentWorkStatus = 3; // 放电
+	}
+	else 
+	{
+		if (gs16_totalI > 10)
 		{
-			Set_Emerg_Flag(Set_Ibat, t_SET);
-			Set_Ibat_Numb = 0;
+			gcourrentWorkStatus = 0; // 充电
 		}
-
-		if (model_check2 == 0)
+		else
 		{
-			set_vbus_flag = 1;
+			gcourrentWorkStatus = 4; // 待机
 		}
-
-		if (model_check3 == 0)
-		{
-			Set_Emerg_Flag(Set_CMos, t_SET);
-		}
-
-		check_model_flag2 = 0; // 不进行电池运行模式检查
 	}
 
+	// model_check1 = check_clr_manual();	// 检查光伏充电电流是否设置成功
+	calc_InDischarAH_manual();
 	if (pass == 1) //	错峰检查标志位
 	{
-		calc_InDischarAH_manual();
+		
 		// 市电停电处理
 		if (((RealTimeBatcur / 100) < -5) && (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 3)) // 充电/不充不放 && 放电电流大于 5A
 		{
@@ -3114,7 +3099,7 @@ void BMS_Task_manual()
 		}
 
 		GetUsedPower();	 // 计算收益
-		updateLoadCur(); // 更新负载电流
+		// updateLoadCur(); // 更新负载电流
 
 		Fun_Set_CLR_Now(); // 光伏逻辑
 	}

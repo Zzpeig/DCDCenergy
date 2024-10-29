@@ -417,19 +417,6 @@ void OnTickAlarm(void)
 					addAlarm(ACINPUT, 0, STOP_SUPPLY);
 				}
 
-				if (*((u16 *)&gpSysData[DCVOLTAGE]) < gOutOwrVLimit) // 电池欠压
-				{
-					if (gpAlarmbit->bit_OWR_V == 0)
-						addAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 1;
-					AlarmVolitage = 1;
-				}
-				else
-				{
-					if (gpAlarmbit->bit_OWR_V == 1)
-						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 0;
-				}
 
 				// if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
 				{
@@ -448,12 +435,6 @@ void OnTickAlarm(void)
 					mod = 0;
 				}
 
-				// if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
-				{
-					if (gpAlarmbit->bit_OWR_V == 1)
-						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 0;
-				}
 
 				if (*((u16 *)&gpSysData[DCVOLTAGE]) < goutPutOwrV) // 输出欠压
 				{
@@ -590,20 +571,6 @@ void OnTickAlarm(void)
 					addAlarm(ACINPUT, 0, STOP_SUPPLY);
 				}
 
-				if (*((u16 *)&gpSysData[DCVOLTAGE]) < gOutOwrVLimit) /// 电池低压
-				{
-					if (gpAlarmbit->bit_OWR_V == 0)
-						addAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 1;
-					AlarmVolitage = 1;
-				}
-				else
-				{
-					if (gpAlarmbit->bit_OWR_V == 1)
-						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 0;
-				}
-
 				// if(*((u16 *)&gpSysData[DCVOLTAGE])>goutPutOwrV)//输出欠压恢复
 				{
 					if (gpAlarmbit->bit_OWR_V2 == 1)
@@ -614,12 +581,6 @@ void OnTickAlarm(void)
 			else
 			{
 				// 单相非停电状态
-				//  if(*((u16 *)&gpSysData[DCVOLTAGE])>gOutOwrVLimit)//电池低压恢复
-				{
-					if (gpAlarmbit->bit_OWR_V == 1)
-						minusAlarm(BATTSUPPLY_ALARM, 0, LOW_VOLT);
-					gpAlarmbit->bit_OWR_V = 0;
-				}
 
 				if (*((u16 *)&gpSysData[DCVOLTAGE]) < goutPutOwrV) // 输出欠压
 				{
@@ -710,12 +671,12 @@ void OnTickAlarm(void)
 
 				if (moduleAlarm[i] == 1) // 模块故障
 				{
-					if (moduleType[i] == ACDC)
-					{
+					// if (moduleType[i] == ACDC)
+					// {
 						if ((moduleBreakFlag & tmp) == 0)
 							addAlarm(MODULE, i + 1, BROKEN);
 						moduleBreakFlag |= tmp;
-					}
+					// }
 				}
 				else
 				{
@@ -777,150 +738,243 @@ void OnTickAlarm(void)
 			}
 		}
 	}
-	//
 
-	{ // 电池温度告警
-
-		if (*((s16 *)(&gpSysData[ENV_TEMP])) > ghtemp)
+	//DCDC模块告警
+	{
+		for (u8 i = 0; i < DCDC_NUM; i++) // 在获取模块数中找到双向DCDC
 		{
-			if (gpAlarmbit->bit_BATT_HTEMP == 0)
+
+			if (DCbuf[i] == 0xff)
 			{
-				addAlarm(BATT_TEMP, 0, HIGH_);
-				galram = 2; // 过高
+				continue;
 			}
-			gpAlarmbit->bit_BATT_HTEMP = 1;
-		}
-		else
-		{
-			if (gpAlarmbit->bit_BATT_HTEMP == 1)
+			
+			if (gu32_DCDCstatu[i] & 0x01) // 断路器跳匝
 			{
-				minusAlarm(BATT_TEMP, 0, HIGH_);
-				galram = 0; // 正常
-			}
-
-			gpAlarmbit->bit_BATT_HTEMP = 0;
-		}
-
-		if (*((s16 *)(&gpSysData[ENV_TEMP])) < ((s16)gltemp) && (*((s16 *)(&gpSysData[ENV_TEMP])) > -2900))
-		{
-			if (gpAlarmbit->bit_BATT_LTEMP == 0)
-			{
-				addAlarm(BATT_TEMP, 0, LOW_);
-				galram = 1; // 过低
-			}
-			gpAlarmbit->bit_BATT_LTEMP = 1;
-		}
-		else
-		{
-			if (gpAlarmbit->bit_BATT_LTEMP == 1)
-			{
-				minusAlarm(BATT_TEMP, 0, LOW_);
-				galram = 0; // 正常
-			}
-			gpAlarmbit->bit_BATT_LTEMP = 0;
-		}
-	}
-	//
-
-	{ // 电池电流告警
-
-		if ((*((s16 *)(&gpSysData[TOTAL_BATTI])) < -15) && OnlineLiBatt == 0) // 备电电流
-		{
-			if (gpAlarmbit->bit_BATTSUPPLY_ALARM == 0)
-
-				addAlarm(BATTSUPPLY_ALARM, 0, NO);
-			gpAlarmbit->bit_BATTSUPPLY_ALARM = 1;
-		}
-		else
-		{
-			if (gpAlarmbit->bit_BATTSUPPLY_ALARM == 1)
-				minusAlarm(BATTSUPPLY_ALARM, 0, NO);
-
-			gpAlarmbit->bit_BATTSUPPLY_ALARM = 0;
-		}
-	}
-	//
-
-	{ // 电池下电及告警
-
-		if (gbattDownMod == 1)
-		{
-			if (*((u16 *)&gpSysData[DCVOLTAGE]) < gdownV)
-			{
-
-				downflag = 0x80;
-				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
-				{
-					addAlarm(BATTDOWN_ALARM, 0, NO);
-					gpAlarmbit->bit_BATTDOWN_ALARM = 1;
-					// gsecondtimer2=0;
-				}
-				if (gbattDownDelay == 0)
-					pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应OC11 电池下电
+				addAlarm(RELAY, i+1, BREAK);
 			}
 			else
 			{
-				if (*((u16 *)&gpSysData[DCVOLTAGE]) > (recoverbat))
-				{
-					pgh52c0->m_do._doBit.output2 = 0; // DO对于应DO11
-					downflag = 0;
-
-					if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
-					{
-						minusAlarm(BATTDOWN_ALARM, 0, NO);
-						gbattDownDelay = 30;
-					}
-					gpAlarmbit->bit_BATTDOWN_ALARM = 0;
-				}
+				minusAlarm(RELAY, i+1, BREAK);
 			}
-		}
-		else if (gbattDownMod == 2)
-		{
-			if (gbattDownCount == 0)
+			if ((gu32_DCDCstatu[i] >> 1) & 0x01) // 母线过压
 			{
-				pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应DO11 电池下电
-				downflag = 0x80;
-				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
-					addAlarm(BATTDOWN_ALARM, 0, NO);
-				gpAlarmbit->bit_BATTDOWN_ALARM = 1;
+				addAlarm(BUS_SIDE, i+1, HIGH_VOLT);
 			}
 			else
 			{
-				pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO11
-				downflag = 0;
-				if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
-					minusAlarm(BATTDOWN_ALARM, 0, NO);
-				gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+				minusAlarm(BUS_SIDE, i+1, HIGH_VOLT);
 			}
-		}
-		else
-		{
-			pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO10
-			downflag = 0;
-
-			if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
-				minusAlarm(BATTDOWN_ALARM, 0, NO);
-			gpAlarmbit->bit_BATTDOWN_ALARM = 0;
-		}
-
-		// 电池供电故障
-		if (ghadbattflag == 0)
-		{
-			if (battbreak == 0)
+			
+			if (gu32_DCDCstatu[i] >> 2 & 0x01) // 母线欠压
 			{
-				addAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
-				battbreak = 1;
+				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
 			}
-		}
-		else
-		{
-			if (battbreak == 1)
+			else
 			{
-				minusAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
-				battbreak = 0;
+				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 3) & 0x01) // 电池过压
+			{
+				addAlarm(BATTERY_REVERSE, i, HIGH_VOLT);
+			}
+			else
+			{
+				minusAlarm(BATTERY_REVERSE, i, HIGH_VOLT);
+			}
+			
+			if (gu32_DCDCstatu[i] >> 4 & 0x01) // 电池欠压
+			{
+				addAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+			}
+
+			if (gu32_DCDCstatu[i] >> 5 & 0x03) // 风扇故障
+			{
+				addAlarm(MODULE_FAN, i+1, BROKEN);
+			}
+			else
+			{
+				minusAlarm(MODULE_FAN, i+1, BROKEN);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 7) & 0x0B) // 温度异常
+			{
+				addAlarm(MODULE_TEMP, i+1, UNNOMAL);
+			}
+			else
+			{
+				minusAlarm(MODULE_TEMP, i+1, UNNOMAL);
+			}
+
+			if (gu32_DCDCstatu[i] >> 9 & 0x01) // 电池反接告警
+			{
+				addAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+			}
+			else
+			{
+				minusAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 12) & 0x01) // DC-E2 故障
+			{
+				addAlarm(DC_E2, i+1, BROKEN);
+			}
+			else
+			{
+				minusAlarm(DC_E2, i+1, BROKEN);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 15) & 0x01) // 均流故障
+			{
+				addAlarm(FLOW_EQUAL, i+1, BROKEN);
+			}
+			else
+			{
+				minusAlarm(FLOW_EQUAL, i+1, BROKEN);
+			}
+
+			if (((gu32_DCDCstatu[i] >> 12) & 0x03) == 2) // 关机
+			{
+				addAlarm(MODULE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(MODULE, i+1, LOW_VOLT);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 19) & 0x01) // 电池过流
+			{
+				addAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+			}
+
+			if((gu32_DCDCstatu[i] >> 20) & 0x01) // 母线过流
+			{
+				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 21) & 0x01) // 电池短路
+			{
+				addAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+			}
+
+			if ((gu32_DCDCstatu[i] >> 22) & 0x01) //母线短路
+			{
+				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+			}
+			else
+			{
+				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+			}
+
+			if((gu32_DCDCstatu[i] >> 29) & 0x01) //风扇故障
+			{
+				addAlarm(MODULE_FAN, i+1, BROKEN);
+			}
+			else
+			{
+				minusAlarm(MODULE_FAN, i+1, BROKEN);
 			}
 		}
 	}
+
+
+//	{ // 电池下电及告警
+
+//		if (gbattDownMod == 1)
+//		{
+//			if (*((u16 *)&gpSysData[DCVOLTAGE]) < gdownV)
+//			{
+
+//				downflag = 0x80;
+//				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
+//				{
+//					addAlarm(BATTDOWN_ALARM, 0, NO);
+//					gpAlarmbit->bit_BATTDOWN_ALARM = 1;
+//					// gsecondtimer2=0;
+//				}
+//				if (gbattDownDelay == 0)
+//					pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应OC11 电池下电
+//			}
+//			else
+//			{
+//				if (*((u16 *)&gpSysData[DCVOLTAGE]) > (recoverbat))
+//				{
+//					pgh52c0->m_do._doBit.output2 = 0; // DO对于应DO11
+//					downflag = 0;
+
+//					if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+//					{
+//						minusAlarm(BATTDOWN_ALARM, 0, NO);
+//						gbattDownDelay = 30;
+//					}
+//					gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+//				}
+//			}
+//		}
+//		else if (gbattDownMod == 2)
+//		{
+//			if (gbattDownCount == 0)
+//			{
+//				pgh52c0->m_do._doBit.output2 = 1; // DO b2对于应DO11 电池下电
+//				downflag = 0x80;
+//				if (gpAlarmbit->bit_BATTDOWN_ALARM == 0)
+//					addAlarm(BATTDOWN_ALARM, 0, NO);
+//				gpAlarmbit->bit_BATTDOWN_ALARM = 1;
+//			}
+//			else
+//			{
+//				pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO11
+//				downflag = 0;
+//				if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+//					minusAlarm(BATTDOWN_ALARM, 0, NO);
+//				gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+//			}
+//		}
+//		else
+//		{
+//			pgh52c0->m_do._doBit.output2 = 0; // DO b2对于应DO10
+//			downflag = 0;
+
+//			if (gpAlarmbit->bit_BATTDOWN_ALARM == 1)
+//				minusAlarm(BATTDOWN_ALARM, 0, NO);
+//			gpAlarmbit->bit_BATTDOWN_ALARM = 0;
+//		}
+
+//		// 电池供电故障
+//		if (ghadbattflag == 0)
+//		{
+//			if (battbreak == 0)
+//			{
+//				addAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
+//				battbreak = 1;
+//			}
+//		}
+//		else
+//		{
+//			if (battbreak == 1)
+//			{
+//				minusAlarm(BATTSUPPLY_ALARM, 0, BROKEN);
+//				battbreak = 0;
+//			}
+//		}
+//	}
 
 	{ // 锂电告警 qpz
 		Process_BMS_AlarmAndProtection();

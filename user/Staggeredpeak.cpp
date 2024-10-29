@@ -443,43 +443,6 @@ void SpeakOnTick(void)
 
 	cu_day = DateToYearday(gTimer.mon, gTimer.day);
 
-	// YeardayToDate(cu_day,a);
-	/*
-		if((cu_day>=gsPeakTimeInteval[0].st_yday)&&(cu_day<gsPeakTimeInteval[1].st_yday))//第一时段间
-		{
-				 cur_b = 0;
-			   ACRunMode = FindOnSolt(0);
-		}
-		else if((cu_day>=gsPeakTimeInteval[1].st_yday)&&(cu_day<gsPeakTimeInteval[2].st_yday))//第二时段间
-		{
-					cur_b = 1;
-				ACRunMode = FindOnSolt(1);
-		}
-		else if((cu_day>=gsPeakTimeInteval[2].st_yday)&&(cu_day<gsPeakTimeInteval[3].st_yday))//第三时段间
-		{
-					cur_b = 2;
-				ACRunMode = FindOnSolt(2);
-		}
-	  else if((cu_day>=gsPeakTimeInteval[3].st_yday)&&(cu_day<gsPeakTimeInteval[4].st_yday))//第四时段间
-		{
-				 cur_b = 3;
-			   ACRunMode= FindOnSolt(3);
-		}
-	  else if(((cu_day>=gsPeakTimeInteval[4].st_yday)&&((cu_day<=365)||(cu_day<=366)))||//第五时段间
-				   ((cu_day<gsPeakTimeInteval[0].st_yday)&&(cu_day>=1)))
-		{
-				 cur_b = 4;
-			   ACRunMode = FindOnSolt(4);
-		}
-	  else
-	  {
-			//异常情况，默认处于第一大段，第一小段
-				cur_b = 0;
-				cur_s = 0;
-			  ACRunMode= RUNNULL;
-		}
-	*/
-
 	// 设置上要加限制两个时间节点不能相等
 
 	// 第一段

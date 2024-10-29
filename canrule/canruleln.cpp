@@ -549,7 +549,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 						}
 					}
 					u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(WRANNING));
-					if ((tmpdat & 0xF4F9FFFE) != 0) // 嗤御少
+					if ((tmpdat & 0xF4F9FFFF) != 0) // 嗤御少
 					{
 						pv8dat[testaddr] = 1; // 御少												}
 					}
