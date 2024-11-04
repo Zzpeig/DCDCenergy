@@ -1,5 +1,6 @@
 #include "h52c0.h"
 #include "globalval.h"
+#include "LiBattery.h"
 
 u16 gyh[6] = {0, 0, 2, 5350, 2, 3000};		   // 0：用户1高点电流，1：用户2高点电流,2：分流器1量程，3：电压高点,4：分流器2量程,温度传感器高点
 u16 gyl[6] = {0, 0, 102, 0, 102, 0};		   // 0：用户1低点电流，1：用户2低点电流,2：分流器1增益，3：电压低点,4：分流器2增益,温度传感器低点
@@ -649,30 +650,12 @@ void h52c0::InitPara(void)
 	{
 		pgh52c0->readI2C(ALARM_DATA_LEN, (u8 *)&recordAlarmCount, 2); // 读取最后一条告警记录位置
 
-		// recordAlarmCount++;//加1换算成当前记录数 如位置0，有一条记录，最后位置1，有两条记录
 		if (galarmRecordMax < ALARM_RECORD_LEN)
 			galarmRecordMax = recordAlarmCount;
 	}
-	// 初始化抄表记录长度信息
-
-	readI2C(ENERGY_DATA_FLAG, (u8 *)&_flag, 2);
-	if (_flag == 0xA5A5)
-	{
-		readI2C(ENERGY_DATA_LEN, (u8 *)&EnergyDataWriteConunt, 1); // 读出抄表记录指针
-		// EnergyDataWriteConunt++;//加1换算成当前记录数 如位置0，有一条记录，最后位置1，有两条记录
-		if (genergyDateRecordMax < ENERGY_DATE_RECORD_LEN)
-			genergyDateRecordMax = EnergyDataWriteConunt;
-	}
-
-	// 初始化电池测试记录长度
-	readI2C(BATT_TEST_DATA_FLAG, (u8 *)&_flag, 2);
-	if (_flag == 0xA5A5)
-	{
-		readI2C(BATT_TEST_DATA_LEN, (u8 *)&gbattTestCount, 1); // 读出抄表记录指针
-		// gbattTestCount++;//加1换算成当前记录数 如位置0，有一条记录，最后位置1，有两条记录
-		if (gdisBattRecordMax < DIS_BATT_RECORD_LEN)
-			gdisBattRecordMax = gbattTestCount;
-	}
+	
+	// 获取下一日收益写入起始地址和满存标志
+	get_dayAndmonth_numb(); 
 
 	readI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
 	if (_flag == 0xA5B9)
@@ -784,6 +767,7 @@ void h52c0::SaverUserEenergy(void)
 	bkp_data_write(BKP_DATA_14, ptmp[1]);
 }
 
+/*
 void h52c0::SaveEnergyOnTick(void)
 {
 
@@ -839,57 +823,10 @@ void h52c0::SaveEnergyOnTick(void)
 					count = 0; // 总共存48个月
 				}
 				writeI2C(ENERGY_DATA_LEN, (u8 *)&count, 2);
-				/*
-				//关于三项检测板
-				//												 writeI2C(ENERGY_DATA_STAR+0+50*count,(u8 *)&gTimer,6);//写入当前时间 6byte
-				//												 writeI2C(ENERGY_DATA_STAR+6+50*count,(u8 *)&pgACmointor->st_totalenergy,4);//写入交流电能 4byte
-				//												 writeI2C(ENERGY_DATA_STAR+10+50*count,(u8 *)&gpEnergy_100Wh[0],8);//预留10个用户电量记录空间，目前只用两个 40byte
-				//
-				//																		count++;
-				//																		if(count>=48) //总空间占用为50*48=2400byte
-				//																		{
-				//																			count=0;//总共存48个月
-				//																		}
-				//																	 writeI2C(ENERGY_DATA_LEN,	(u8 *)&count,2);
-				*/
 			}
 		}
 	}
 
-	//	if((gTimer.Bits.min==58)&&(gTimer.Bits.hour ==23))
-	//	{
-	//		saveEnergyOnSaveFlag=1;
-	//	}
 
-	/*
-	 if((gTimer.Bits.min==59)&&(gTimer.Bits.hour ==23))
-	 {
-		   if(saveEnergyOnSaveFlag==1)
-			 {
-				  saveEnergyOnSaveFlag=0;
-				 u16 flag=0;
-
-				 readI2C2(0,(u8 *)&flag,2);
-				 if(flag!=0x5A5A)
-				 {
-					 flag=0x5A5A;
-				   writeI2C2(ENERGY_90DAY_DATA_START,(u8 *)&flag,2);
-				 }
-
-				 writeI2C2(ENERGY_90DAY_DATA+EnergyWriteConunt*48+0,(u8 *)&gTimer,4);//写入存诸时间
-				 writeI2C2(ENERGY_90DAY_DATA+EnergyWriteConunt*48+4,(u8 *)&pgACmointor->st_totalenergy,4);//写入用户电量
-				 writeI2C2(ENERGY_90DAY_DATA+EnergyWriteConunt*48+8,(u8 *)&gpEnergy_100Wh[0],40);
-
-				   EnergyWriteConunt++;
-				 if(EnergyWriteConunt==90)  //每天存入24条，共存保存最
-				 {
-					 EnergyWriteConunt=0;
-				 }
-
-				writeI2C2(ENERGY_90DAY_DATA_START+2,(u8 *)&EnergyWriteConunt,2);//写入位置
-
-
-			 }
-	 }
-	 */
 }
+*/

@@ -16,7 +16,7 @@ void PORT_Task(void *pvParameters)
 		if (ExistModuleType == 1)
 		{
 			DownElectronicCtrl2(); // 后续改的
-			pgh52c0->SaveEnergyOnTick();
+			//pgh52c0->SaveEnergyOnTick();
 			DownElectronicDetectAC();
 		}
 

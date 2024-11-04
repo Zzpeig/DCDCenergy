@@ -2,6 +2,7 @@
 #define LIBATTERY_H
 
 #include "valtype.h"
+#include "globalval.h"
 
 #define BatteryPack_Max 32
 #define FloatCharge_Voltage 5400
@@ -82,6 +83,9 @@ enum StaggerMode
 
 #define EX_U16 1 // 转换成u16数据格式
 #define EX_U32 2 // 转换成u32数据格式
+
+#define GET_DAY 1
+#define GET_MON 2
 
 ////////////////////////////	1363版本电池数据		//////////////////////////////////////////////
 typedef struct // 获取双向DCDC数据 92H
@@ -495,6 +499,8 @@ void calc_TOT_SOC();
 void Set_Data_06H(u8 bat_addr, u16 reg_addr, u16 set_data);
 void updateLoadCur();
 void powerFailureCalDisAH(u8 tick);
+void get_dayAndmonth_numb(); 
+SysProfit GetProfit(u8 * curpage,u8 type);
 extern u8 AHUsedOutFlag;
 extern u8 SafePowerFlag;
 extern u32 InDischarAH;
@@ -520,5 +526,5 @@ extern s16 disCap;
 extern s32 RealTimeBatcur;
 extern u16 LiBMSWarnNums;
 extern u16 Load_Current;
-
+extern u8 battHasComm;
 #endif

@@ -43,19 +43,13 @@
 #define ALARM_DATA_FlAG 0x0800				  // 告警标志    单个告警 6字节时间+2字节信息 8字
 #define ALARM_DATA_LEN ALARM_DATA_FlAG + 2	  // 0x0802//告警长度
 #define ALARM_DATA_STAR ALARM_DATA_LEN + 2	  // 0x0804//第一条告警
-#define ALARM_DATA_HEAD 0x0804 + 12 * 2000	  // 各告警的实指针
-#define ALARM_DATA_TAIL ALARM_DATA_HEAD + 12  // 各告警的尾指针
-#define ENERGY_DATA_FLAG ALARM_DATA_TAIL + 12 // 电量存取标志
-#define ENERGY_DATA_LEN ENERGY_DATA_FLAG + 2
-#define ENERGY_DATA_STAR ENERGY_DATA_LEN + 2 // 电量存放起始位置 //48条电量抄表记录
-#define BATT_TEST_DATA_FLAG ENERGY_DATA_STAR + 50 * 48
-#define BATT_TEST_DATA_LEN BATT_TEST_DATA_FLAG + 2
-#define BATT_TEST_DATA_STAR BATT_TEST_DATA_LEN + 2
+																							// 0x0804 + 12 * 2000 = 0x5DC0
 
-#define SYS_EarningsAndPower_DAY BATT_TEST_DATA_STAR + 14 * 10 + 2			// 上一个是电池测试数据有140条 间隔2后开始保存收益和电量  这个地址开始（已保存天数 收益和电量）
-#define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)
-#define SYS_EarningsAndPower_MON SYS_EarningsAndPower_DAYSTAR + 36 * 31 + 2 // 一个日记录占用36个字节 一个月31天
-#define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_MON + 2			// 月记录数据开始（已保存月份数用两个字节保存)
+
+#define SYS_EarningsAndPower_DAY 0x6000			// 收益记录起始地址
+#define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)  0x6002
+#define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_DAYSTAR + 36 * 30 + 2 //月记录数据开始 一个日记录占用36个字节 30天  0x643c
+
 
 // 电池共管21K
 #define COMGPARA_FLAG 21504				 // 电池共管标志位位置
@@ -180,9 +174,10 @@ typedef struct
 	u16 sy_year;
 	u8 sy_mon;
 	u8 sy_day;
-	float sys_power[5]; // 顺序：尖 高 平 谷 深谷
+	float sys_power[3]; // 总放，总充，光伏发电
 	float sys_cost[5];
-} SysProfit;
+} SysProfit;		//一天数据占36字节 一个月
+
 
 typedef struct
 {
