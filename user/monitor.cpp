@@ -55,17 +55,46 @@ void Monitor::Init()
 	m_nolimitIflag = 1;
 }
 
+u16 countdown = 120;
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
 	static u8 battdetectMod = 0;
 	u32 TaskTick = xTaskGetTickCount();
 	u8 batstatus = 3;
-
+	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
+	u8 *REConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);	
 	if (isfirstar == 0)
 	{
 		isfirstar = 1;
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
+	}
+
+	if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode || SysCurState_para.cur_typeAndclr.st_type == 0)
+	{
+		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
+		{
+			if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+			{
+				if(REConoff[i] == 1)
+				{
+					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_0N); // 打开所有整流模块
+				}
+			}
+		}
+	}
+	else
+	{
+		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
+		{
+			if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+			{
+				if(REConoff[i] == 0)
+				{
+					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_OFF); // 关闭所有整流模块
+				}
+			}
+		}
 	}
 
 	BMS_Task_manual(); // qpz 监控主函数

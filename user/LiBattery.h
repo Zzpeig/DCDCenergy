@@ -45,7 +45,7 @@
 
 enum StaggerMode
 {
-	Charg_mode = 1,
+	Charge_mode = 1,
 	Discharge_mode,
 	Standby_mode
 };

@@ -766,12 +766,12 @@ u8 setMenu(Item **ppItem)
 		pRECMenu = pdisPlayItem;
 
 		pdisDisPlayData[0] = gRecworkmode;
-		*(u16*)&pdisDisPlayData[1] = gRecMenuOutputV;
+		*(u16*)&pdisDisPlayData[1] = gSetfloatV;
 
 		if (pRECMenu != NULL)
 		{
-			SetScreenItem(pRECMenu, (u8 *)"工作模式   %l", NULL, RecSetMode, &pdisDisPlayData[0], MODIFI_PARA); // 0
-			SetScreenItem(NULL, (u8 *)"输出电压 %F.2V", NULL, NULL, &pdisDisPlayData[1], MODIFI_PARA);			  // 1
+			SetScreenItem(pRECMenu, (u8 *)"工作模式   %l", NULL, RecSetMode, &pdisDisPlayData[0], MODIFI_PARA); // 0手动 1自动
+			SetScreenItem(NULL, (u8 *)"输出电压 %F.2V", NULL, &pdisDisPlayData[1], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 1
 			SetScreenItem(NULL); // 结束
 
 			return 1;
@@ -809,8 +809,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"放电模式 %l", NULL, DcdcModelist1, &pdisDisPlayData[1], MODIFI_PARA);			  // 1
 			SetScreenItem(NULL, (u8 *)"延时开机 %D分钟", NULL, &pdisDisPlayData[2], NULL, MODIFI_PARA);		  // 2
 			SetScreenItem(NULL, (u8 *)"放电压差 %F.1", NULL, &pdisDisPlayData[3], NULL, MODIFI_PARA);			  // 3 4
-			SetScreenItem(NULL, (u8 *)"MAXDV %F.2", NULL, &pdisDisPlayData[5], NULL, MODIFI_PARA);			  // 5 6
-			SetScreenItem(NULL, (u8 *)"MINDV %F.2", NULL, &pdisDisPlayData[7], NULL, MODIFI_PARA);			  // 7 8
+			SetScreenItem(NULL, (u8 *)"MAXDV %F.2V", NULL, &pdisDisPlayData[5], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 5 6
+			SetScreenItem(NULL, (u8 *)"MINDV %F.2V", NULL, &pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 7 8
 			SetScreenItem(NULL); // 结束
 
 			return 1;
@@ -828,7 +828,7 @@ u8 setMenu(Item **ppItem)
 		if (genableTP == 0xFF)
 			genableTP = 0;
 		pdisDisPlayData[7] = genableTP;
-
+		pdisDisPlayData[8] = gCoBattPara.DCDCgenableTP;
 		pSysParaSetMenu = pdisPlayItem;
 		if (pSysParaSetMenu != NULL)
 		{
@@ -838,7 +838,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"通信地址      %D", (u8 *)"CommAddr      %D", &pdisDisPlayData[1], NULL, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"禁用蜂鸣器    %l", (u8 *)"DisableBuz    %l", OnOffLis, &pdisDisPlayData[6], MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[7], MODIFI_PARA);
+			SetScreenItem(NULL, (u8 *)"整流模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[7], MODIFI_PARA);
+			SetScreenItem(NULL, (u8 *)"DCDC模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[8], MODIFI_PARA);
 			SetScreenItem(NULL); // 结束
 			return 1;
 		}
@@ -933,8 +934,8 @@ u8 setMenu(Item **ppItem)
 
 		if (p30days_consum_I != NULL)
 		{
-			SetScreenItem(p30days_consum_I, (u8 *)"当前 %O/$O", NULL, &DCDC_List, NULL, MODIFI_PARA);								 // 19
-			SetScreenItem(NULL, (u8 *)"日期        %D年%D月%D日", NULL, BattLis, &pdisDisPlayData[0], MODIFI_PARA);						 // 0
+			SetScreenItem(p30days_consum_I, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
+			SetScreenItem(NULL, (u8 *)"日期        %D年%D月%D日", NULL, BattLis, &pdisDisPlayData[12], MODIFI_PARA);						 // 0
 			SetScreenItem(NULL, (u8 *)"尖峰 %G.3元", (u8 *)"Spike price %G.3元/度", &pdisDisPlayData[6], (u8 *)&eleRate[SpikeMode], MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"高峰 %G.3元", (u8 *)"Peak price %G.3元/度", &pdisDisPlayData[4], (u8 *)&eleRate[PeakMode], MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"平段 %G.3元", (u8 *)"Normal price %G.3元/度", &pdisDisPlayData[8], (u8 *)&eleRate[NormalMode], MODIFI_PARA | SCREEN_TWO_BYTE);
@@ -959,8 +960,8 @@ u8 setMenu(Item **ppItem)
 
 		if (p12mons_consum_I != NULL)
 		{
-			SetScreenItem(p12mons_consum_I, (u8 *)"当前 %O/$O", NULL, &DCDC_List, NULL, MODIFI_PARA);								 // 19
-			SetScreenItem(NULL, (u8 *)"月份        %D年%D月", NULL, BattLis, &pdisDisPlayData[0], MODIFI_PARA);						 // 0
+			SetScreenItem(p12mons_consum_I, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
+			SetScreenItem(NULL, (u8 *)"月份        %D年%D月", NULL, BattLis, &pdisDisPlayData[12], MODIFI_PARA);						 // 0
 			SetScreenItem(NULL, (u8 *)"尖峰 %G.3元", (u8 *)"Spike price %G.3元", &pdisDisPlayData[6], (u8 *)&eleRate[SpikeMode], MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"高峰 %G.3元", (u8 *)"Peak price %G.3元", &pdisDisPlayData[4], (u8 *)&eleRate[PeakMode], MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"平段 %G.3元", (u8 *)"Normal price %G.3元", &pdisDisPlayData[8], (u8 *)&eleRate[NormalMode], MODIFI_PARA | SCREEN_TWO_BYTE);
