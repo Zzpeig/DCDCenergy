@@ -45,7 +45,7 @@ u8 E2PROM::ReadByte(u16 ReadAddress) // E2P
   m_i2c.SendByte((u8)((ReadAddress) & 0xFF)); // 设置低起始地址
   m_i2c.WaitAck();
   m_i2c.Start();
-  m_i2c.SendByte((ADDR_24CXX & 0xFE) | 0x01); // 读器件地址
+  m_i2c.SendByte((m_device & 0xFE) | 0x01); // 读器件地址
   m_i2c.WaitAck();
 
   temp = m_i2c.ReceiveByte();
