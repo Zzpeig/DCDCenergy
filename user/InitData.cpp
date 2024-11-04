@@ -158,9 +158,13 @@ u8 range[4] = {2, 0, 0, 0};
 u8 genableTP=0xFF;//模块防盗使能
 u8 gbattType=0;
 u8 gRecworkmode = 0;
+u16 gRecMenuOutputV = 0;
+SysProfit gMOnCal = {0,0,0,{0,0,0},{0,0,0,0,0}};
 // 在此处以上增加单字节参数
-u8 Saved_days = 0;
-u8 Saved_mons = 0;
+u8 locatFlag_day = 0;
+u8 dayFullFlag = 0;
+u8 locatFlag_mon = 0;
+u8 monFullFlag = 0;
 u8 gSpeakFlag[30] =
 	{
 		0x33,

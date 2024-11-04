@@ -2682,24 +2682,24 @@ void CYDT1363::setE148F(void)
 			}
 		}
 	}
-	else if (cmd_type == 0xB5) // 清除抄表记录
-	{
-		u16 tmp16 = 0;
-		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
-		tmp16 = (u16)(*((float *)&cmd_dat));
-		if (tmp16 == 1)
-		{
-			// 清告警记录
-			if (tmp16 == 1)
-			{
-				u16 _flag = 0;
-				pgh52c0->writeI2C(ENERGY_DATA_FLAG, (u8 *)&_flag, 2); // 读取记录位置
-				EnergyDataWriteConunt = 0;
-				genergyDateRecordMax = 0;
-				pgh52c0->savePara(&genergyDateRecordMax);
-			}
-		}
-	}
+//	else if (cmd_type == 0xB5) // 清除抄表记录
+//	{
+//		u16 tmp16 = 0;
+//		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
+//		tmp16 = (u16)(*((float *)&cmd_dat));
+//		if (tmp16 == 1)
+//		{
+//			// 清告警记录
+//			if (tmp16 == 1)
+//			{
+//				u16 _flag = 0;
+//				pgh52c0->writeI2C(ENERGY_DATA_FLAG, (u8 *)&_flag, 2); // 读取记录位置
+//				EnergyDataWriteConunt = 0;
+//				genergyDateRecordMax = 0;
+//				pgh52c0->savePara(&genergyDateRecordMax);
+//			}
+//		}
+//	}
 	else // 无效命令
 	{
 		m_rtn = 5;
@@ -3283,17 +3283,12 @@ void CYDT1363::setE1D5F(void) // 获取设备信息
 	u16 tmp16 = 5350, set_temp = 0;
 	SetOneByteData(*(((u8 *)&tmp16) + 1)); // 标称输出电压
 	SetOneByteData(*((u8 *)&tmp16));
-	for (u8 i = 1; i < 8; i++)
-	{
-		if (Power_Monitoring_Para_Bat[i - 1].Ibus_set != 0)
-		{
-			set_temp = Power_Monitoring_Para_Bat[i - 1].Ibus_set;
-			break;
-		}
-	}
-
-	tmp16 = (pModule->m_smrCount + pModule->m_scrCount) * gMaxModuleCurr + set_temp * batt_cap * 10;
-
+	
+	if(ExistModuleType == 1)
+		tmp16 = (pModule->m_smrCount + pModule->m_scrCount) * gMaxModuleCurr;
+	else
+		tmp16 = batt_cap * 10;
+	
 	SetOneByteData(*(((u8 *)&tmp16) + 1)); // 系统额定电流
 	SetOneByteData(*((u8 *)&tmp16));
 	SetOneByteData(0, 0x20);	 // 保留

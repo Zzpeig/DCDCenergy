@@ -1141,7 +1141,7 @@ void GetAlarmRecordMenu(Screen *pCurrentScreen) // ªÒ»°∏ÊæØº«¬º
 			alarmRecordType[3] = 0;
 	}
 }
-
+/*
 void GetEenergyRecordMenu(Screen *pCurrentScreen) // ªÒ»°µÁ¡øº«¬º  ’˚¡˜+π‚∑¸
 {
 
@@ -1175,7 +1175,7 @@ void GetEenergyRecordMenu(Screen *pCurrentScreen) // ªÒ»°µÁ¡øº«¬º  ’˚¡˜+π‚∑¸
 
 		pgh52c0->readI2C(ENERGY_DATA_STAR + 6 + 50 * getaddr, (u8 *)&pdisDisPlayData[11], 4);
 
-		/*
+		
 		//					   pgh52c0->readI2C(ENERGY_DATA_STAR+6+50*getaddr,(u8*)&pdisDisPlayData[11],4);
 		//					   pgh52c0->readI2C(ENERGY_DATA_STAR+10+50*getaddr,(u8*)&pdisDisPlayData[15],4);
 		//					   pgh52c0->readI2C(ENERGY_DATA_STAR+14+50*getaddr,(u8*)&pdisDisPlayData[23],4);
@@ -1191,11 +1191,12 @@ void GetEenergyRecordMenu(Screen *pCurrentScreen) // ªÒ»°µÁ¡øº«¬º  ’˚¡˜+π‚∑¸
 		//					  *((u32 *) &pdisDisPlayData[27])= *((u32 *) &pdisDisPlayData[23])/(((*((u32 *) &pdisDisPlayData[15]))+(*((u32 *) &pdisDisPlayData[23])))/1000);
 		//					   else
 		//					  *((u32 *) &pdisDisPlayData[27])= (*((u32 *) &pdisDisPlayData[23])*1000)/((*((u32 *) &pdisDisPlayData[15]))+(*((u32 *) &pdisDisPlayData[23])));
-		*/
+		
 		preDayCount = getaddr;
 	}
 }
-
+*/
+/*
 void GetBattTestRecordMenu(Screen *pCurrentScreen) // ªÒ»°µÁ≥ÿ≤‚ ‘º«¬º
 {
 
@@ -1244,7 +1245,7 @@ void GetBattTestRecordMenu(Screen *pCurrentScreen) // ªÒ»°µÁ≥ÿ≤‚ ‘º«¬º
 		preBattTestCount = getaddr;
 	}
 }
-
+*/
 void ComparaPassWord(Screen *pCurrentScreen)
 {
 	if (passwordshow[0] > 9 && passwordshow[0] < 11)
@@ -1311,18 +1312,6 @@ void FactorySettingPara(Screen *pCurrentScreen) // π§≥ß…Ë÷√£®ª÷∏¥ƒ¨»œ≤Œ ˝£¨…æ≥˝∏
 
 		if (pdisDisPlayData[2] == 1)
 		{
-			/*
-			 gpEnergy_100Wh[0]=0;
-			 gpEnergy_100Wh[1]=0;
-			 u16 *ptmp= (u16*)(&gpEnergy_100Wh[0]);
-		 bkp_data_write(BKP_DATA_11,ptmp[0]);
-		 bkp_data_write(BKP_DATA_12,ptmp[1]);
-
-
-		 ptmp= (u16*)(&gpEnergy_100Wh[1]);
-		 bkp_data_write(BKP_DATA_13,ptmp[0]);
-		 bkp_data_write(BKP_DATA_14,ptmp[1]);
-			*/
 
 			TOT_Spike_Cost = 0;
 			TOT_Peak_Cost = 0;
@@ -1364,45 +1353,6 @@ void FactorySettingPara(Screen *pCurrentScreen) // π§≥ß…Ë÷√£®ª÷∏¥ƒ¨»œ≤Œ ˝£¨…æ≥˝∏
 			pgh52c0->savePara(&PhModule_Total_OutELectricity, 4);
 		}
 		pdisDisPlayData[4] = 0;
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[3]) && (genterflag == 1))
-	{
-
-		if (pdisDisPlayData[3] == 1)
-		{
-
-			u16 _flag = 0;
-			pgh52c0->writeI2C(ENERGY_DATA_FLAG, (u8 *)&_flag, 2); // ∂¡»°º«¬ºŒª÷√
-			EnergyDataWriteConunt = 0;
-			genergyDateRecordMax = 0;
-			pgh52c0->savePara(&genergyDateRecordMax);
-		}
-		pdisDisPlayData[3] = 0;
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[4]) && (genterflag == 1))
-	{
-
-		if (pdisDisPlayData[4] == 1)
-		{
-		}
-		pdisDisPlayData[4] = 0;
-		genterflag = 0;
-	}
-	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[5]) && (genterflag == 1))
-	{
-
-		if (pdisDisPlayData[5] == 1)
-		{
-			u16 _flag = 0;
-			pgh52c0->writeI2C(BATT_TEST_DATA_FLAG, (u8 *)&_flag, 2); // ∂¡»°º«¬ºŒª÷√
-
-			gbattTestCount = 0;
-			gdisBattRecordMax = 0;
-			pgh52c0->savePara(&gdisBattRecordMax);
-		}
-		pdisDisPlayData[5] = 0;
 		genterflag = 0;
 	}
 }
@@ -2313,6 +2263,7 @@ void SetBattCoMenu(Screen *pCurrentScreen)
 extern u8 array_address[2];
 void GetBat(Screen *pCurrentScreen)
 {
+	u16 arr_temp[16] = {0};
 	if(array_address[0]>array_address[1])
 	{
 		array_address[0] = 1;
@@ -2326,34 +2277,79 @@ void GetBat(Screen *pCurrentScreen)
 		array_address[0] = array_address[1];
 	}
 
-	array_address[1]=pModule->m_batdcCount;
+	if(battHasComm==0)
+		 array_address[1]=pModule->m_batdcCount;	//µÁ≥ÿŒﬁÕ®—∂£¨≤…”√DCDC ˝
+		else
+		 array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //µÁ≥ÿ”–Õ®—∂£¨≤…”√‘⁄œﬂ≤¢ª˙ ˝	
 
 	pdisDisPlayData[0] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_Mode; //µÁ≥ÿ¿‡–Õ
-	u16 *v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE);
-	u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
-	*(u16 *)&pdisDisPlayData[1] = v16pdata[DCbuf[array_address[0] - 1]];  //ƒ∏œﬂµÁ—π
-	*(u16 *)&pdisDisPlayData[3] = vpdata[DCbuf[array_address[0] - 1]];  //ƒ∏œﬂµÁ¡˜
-	v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
-	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
-	*(u16 *)&pdisDisPlayData[5] = v16pdata[DCbuf[array_address[0] - 1]] / 10;  //µÁ≥ÿ
-	*(u16 *)&pdisDisPlayData[7] = (s16)vAccpdata[DCbuf[array_address[0] - 1]];  //µÁ≥ÿ
+	if(battHasComm==0)
+	{
+		//µÁ≥ÿŒﬁÕ®—∂£¨≤…”√DCDCƒ£øÈ ˝æ›
+		u16 *v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE);
+		u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
+		*(u16 *)&pdisDisPlayData[1] = v16pdata[DCbuf[array_address[0] - 1]];  //ƒ∏œﬂµÁ—π
+		*(u16 *)&pdisDisPlayData[3] = vpdata[DCbuf[array_address[0] - 1]];  //ƒ∏œﬂµÁ¡˜
+		v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
+		u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
+		*(u16 *)&pdisDisPlayData[5] = v16pdata[DCbuf[array_address[0] - 1]] / 10;  //µÁ≥ÿ
+		*(u16 *)&pdisDisPlayData[7] = (s16)vAccpdata[DCbuf[array_address[0] - 1]];  //µÁ≥ÿ
 
-	*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOC;  //SOC
-	*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOH;  //SOH
-	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //µÁ≥ÿ µº »›¡ø
-	*(u16 *)&pdisDisPlayData[15] = 0; //µ•ÃÂµÁ—π
-	*(u16 *)&pdisDisPlayData[17] = 0;  //µ•ÃÂŒ¬∂»
+		*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOC;  //SOC
+		*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOH;  //SOH
+		*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //µÁ≥ÿ µº »›¡ø
+		*(u16 *)&pdisDisPlayData[15] = 0; //µ•ÃÂµÁ—π
+		*(u16 *)&pdisDisPlayData[17] = 0;  
+		*(u16 *)&pdisDisPlayData[19] = 0; //µ•ÃÂŒ¬∂»
+		*(u16 *)&pdisDisPlayData[21] = 0;  
+
+	}
+	else
+	{
+		//µÁ≥ÿ”–Õ®—∂£¨≤…”√µÁ≥ÿ ˝æ›
+		*(u16 *)&pdisDisPlayData[1] = Power_Monitoring_Para_Bat[array_address[0] - 1].Vbus;  //ƒ∏œﬂµÁ—π
+		*(u16 *)&pdisDisPlayData[3] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibus;  //ƒ∏œﬂµÁ¡˜
+		*(u16 *)&pdisDisPlayData[5] = Power_Monitoring_Para_Bat[array_address[0] - 1].Vbat;  //µÁ≥ÿµÁ—π
+		*(u16 *)&pdisDisPlayData[7] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibat;  //µÁ≥ÿµÁ¡˜
+		*(u16 *)&pdisDisPlayData[9] = AD_Quan_Data[array_address[0] - 1].SOC;  //SOC
+		*(u16 *)&pdisDisPlayData[11] = AD_Quan_Data[array_address[0] - 1].SOH;  //SOH
+		*(u16 *)&pdisDisPlayData[13] = AD_Quan_Data[array_address[0] - 1].Total_Battery_Capacity;  //µÁ≥ÿ µº »›¡ø
+		
+			//ªÒ»°µ•ÃÂ◊Ó∏ﬂ∫Õ◊ÓµÕµÁ—π
+		for(u8 i=0;i<16;i++)
+		{
+			arr_temp[i] = AD_Quan_Data[battID[0]-1].Monomer_Voltage[i];
+		}
+		Bubble_sort(arr_temp,16);
+		
+		for(u8 j=0;j<16;j++)
+		{
+			if(arr_temp[j]!=0)
+			{
+				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j]/100;		//µ•ÃÂµÁ—π◊ÓµÕ
+				break;
+			}			
+		}
+		
+		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15]/100;		//µ•ÃÂµÁ—π◊Ó∏ﬂ 
+		
+
+	}
 }
 
 void GetElectriAccu(Screen *pCurrentScreen)
 {
 	u32 totalCharge = 0;
 	u32 totalDischarge = 0;
-	for(int i = 0; i < pModule->m_batdcCount; i++)
-	{
-		totalCharge += gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
-		totalDischarge += gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
-	}
+//	for(int i = 0; i < pModule->m_batdcCount; i++)
+//	{
+//		totalCharge += gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
+//		totalDischarge += gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+//	}
+	totalCharge = TOT_Spike_CharPower + TOT_Peak_CharPower + TOT_Normal_CharPower + TOT_Trough_CharPower+ TOT_DeepTrough_CharPower;
+
+	totalDischarge = TOT_Spike_Power + TOT_Peak_Power + TOT_Normal_Power + TOT_Trough_Power + TOT_DeepTrough_Power;
+	
 	//◊‹≥‰
 	*(u32 *)&pdisDisPlayData[0] = totalCharge;
 	//◊‹∑≈
@@ -2367,40 +2363,68 @@ void GetIncomeAnalyse(Screen *pCurrentScreen)
 	(((int)(TOT_Normal_Cost * 100 + 0.5) / 100.0) * 100) + 
 	(((int)(TOT_Trough_Cost * 100 + 0.5) / 100.0) * 100) + 
 	(((int)(TOT_DeepTrough_Cost * 100 + 0.5) / 100.0) * 100);
-	*(float *)&pdisDisPlayData[0] = total_income;
+	*(s32 *)&pdisDisPlayData[0] = total_income;
+	
+	(*(s32*)&pdisDisPlayData[4]) = (((int)(TOT_Pho_Cost * 100 + 0.5)/100.0)*100);
 }
 
 void GetElectriAccu_12(Screen *pCurrentScreen)
 {
-	if (pdisDisPlayData[0] > 12)
-		pdisDisPlayData[0] = 1; // »°1~12
-	if (pdisDisPlayData[0] == 0)
-		pdisDisPlayData[0] = 12; // »°1~12
+	SysProfit curMonProfit;
+	curMonProfit = GetProfit(&pdisDisPlayData[0],GET_MON);
+	*(u16*)&pdisDisPlayData[1] = curMonProfit.sy_year;
+	pdisDisPlayData[3] = curMonProfit.sy_mon;
+
+	*(u16*)&pdisDisPlayData[4] = curMonProfit.sys_power[1];		//◊‹≥‰
+	*(u16*)&pdisDisPlayData[8] = curMonProfit.sys_power[0];		//◊‹∑≈
+	*(u16*)&pdisDisPlayData[12] = curMonProfit.sys_power[2];		//π‚∑¸
 
 }
 
+
+
 void GetElectriAccu_30(Screen *pCurrentScreen)
 {
-	if (pdisDisPlayData[0] > 30)
-		pdisDisPlayData[0] = 1; // »°1~30
-	if (pdisDisPlayData[0] == 0)
-		pdisDisPlayData[0] = 30; // »°1~30
+	SysProfit curDayProfit;
+	curDayProfit = GetProfit(&pdisDisPlayData[0],GET_DAY);
+	*(u16*)&pdisDisPlayData[1] = curDayProfit.sy_year;
+	pdisDisPlayData[3] = curDayProfit.sy_mon;
+	pdisDisPlayData[4] = curDayProfit.sy_day;
+	*(u16*)&pdisDisPlayData[7] = curDayProfit.sys_power[1];		//◊‹≥‰
+	*(u16*)&pdisDisPlayData[9] = curDayProfit.sys_power[0];		//◊‹∑≈
+	*(u16*)&pdisDisPlayData[11] = curDayProfit.sys_power[2];		//π‚∑¸
+	
 }
 
 void GetIncomeAnalyse_12(Screen *pCurrentScreen)
 {
-	if (pdisDisPlayData[0] > 12)
-		pdisDisPlayData[0] = 1; // »°1~12
-	if (pdisDisPlayData[0] == 0)
-		pdisDisPlayData[0] = 12; // »°1~12
+	SysProfit curMonProfit;
+	curMonProfit = GetProfit(&pdisDisPlayData[0],GET_MON);
+	
+	*(u16*)&pdisDisPlayData[1] = curMonProfit.sy_year;  
+	pdisDisPlayData[3] = curMonProfit.sy_mon;
+
+	*(s32*)&pdisDisPlayData[4] = curMonProfit.sys_cost[0];		//º‚
+	*(s32*)&pdisDisPlayData[8] = curMonProfit.sys_cost[1];	//∏ﬂ
+	*(s32*)&pdisDisPlayData[12] = curMonProfit.sys_cost[2];	//∆Ω	
+	*(s32*)&pdisDisPlayData[16] = curMonProfit.sys_cost[3];	//π»
+	*(s32*)&pdisDisPlayData[20] = curMonProfit.sys_cost[4];	//…Óπ»
+	
 }
 
 void GetIncomeAnalyse_30(Screen *pCurrentScreen)
 {
-	if (pdisDisPlayData[0] > 30)
-		pdisDisPlayData[0] = 1; // »°1~30
-	if (pdisDisPlayData[0] == 0)
-		pdisDisPlayData[0] = 30; // »°1~30
+	SysProfit curDayProfit;
+	curDayProfit = GetProfit(&pdisDisPlayData[0],GET_DAY);
+	
+	*(u16*)&pdisDisPlayData[2] = curDayProfit.sy_year;  
+	pdisDisPlayData[4] = curDayProfit.sy_mon;
+	pdisDisPlayData[5] = curDayProfit.sy_day;
+	*(s32*)&pdisDisPlayData[6] = curDayProfit.sys_cost[0];		//º‚
+	*(s32*)&pdisDisPlayData[10] = curDayProfit.sys_cost[1];	//∏ﬂ
+	*(s32*)&pdisDisPlayData[14] = curDayProfit.sys_cost[2];	//∆Ω	
+	*(s32*)&pdisDisPlayData[18] = curDayProfit.sys_cost[3];	//π»
+	*(s32*)&pdisDisPlayData[22] = curDayProfit.sys_cost[4];	//…Óπ»
 }
 
 u8 preval = 0;

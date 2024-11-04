@@ -488,8 +488,6 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 							pvdat[testaddr] = tmpdat;
 
 							pgh52c0->savePara(&TOT_PhoPower, 4);
-							//														bkp_data_write(BKP_DATA_11, *(u16 *)&TOT_PhoPower);
-							//														bkp_data_write(BKP_DATA_12,*((u16 *)&TOT_PhoPower+1));
 						}
 						else
 						{
