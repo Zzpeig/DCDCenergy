@@ -31,15 +31,27 @@ void CAN_Task(void *pvParameters)
 			pcan1->SendData(&rbuf);
 			canRutern = _NONE_;
 		}
-		else if ((gmoduleTPdeay == 0) && (genableTP == 1)) // 使能防盗功能并且计时为0时，才触请求命令激活与绑定
+		else if ((gmoduleTPdeay == 0) && ((genableTP == 1) || (gCoBattPara.DCDCgenableTP == 1))) // 使能防盗功能并且计时为0时，才触请求命令激活与绑定
 		{
-			gmoduleTPdeay = -1;
-
-			for (u8 i = 0; i < 11; i++)
+			if (genableTP == 1) // 整流使能防盗
 			{
-				pcanruleln->ModudleTP(&rbuf, i);
-				DCDCpid->st_systemType = 5; // 双向DCDC
-				pcan1->DCDCWriteToSendBuf(rbuf);
+				gmoduleTPdeay = -1;
+				for (u8 i = 0; i < 11; i++)
+				{
+					pcanruleln->ModudleTP(&rbuf, i);
+					pcan1->SendData(&rbuf);
+				}
+			}
+
+			if (gCoBattPara.DCDCgenableTP == 1)
+			{
+				gmoduleTPdeay = -1;
+				for (u8 i = 0; i < 11; i++)
+				{
+					pcanruleln->ModudleTP(&rbuf, i);
+					DCDCpid->st_systemType = 5; // 双向DCDC
+					pcan1->DCDCWriteToSendBuf(rbuf);
+				}
 			}
 		}
 		else if (setTP == 1) // 使能防盗功能并且计时为0时，才触请求命令//解绑
