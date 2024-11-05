@@ -2024,7 +2024,7 @@ void battco::Batt_CoPara()
 		{
 			// if (NuFinshFlag[i] == 1) // 有核容完成 则用实际容量
 			// {
-				lu16_TmpData = gCoBattPara.gCoBattId[i].DisCAP_Count * gCoBattPara.gCoBattId[i].BattEle / 10;
+				lu16_TmpData = gCoBattPara.gCoBattId[i].BattEle;
 				lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);
 				if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp)
 				{
@@ -2047,18 +2047,18 @@ void battco::Batt_CoPara()
 			// 	}
 			// }
 		}
-		else // 手动共放，手动优先级放电模式
-		{
-			lu16_TmpData = gCoBattPara.gCoBattId[i].DisCAP_Count * gCoBattPara.gCoBattId[i].Batt_CAP / 10;
-			lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);
-			if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp)
-			{
+		// else // 手动共放，手动优先级放电模式
+		// {
+		// 	lu16_TmpData = gCoBattPara.gCoBattId[i].Batt_CAP;
+		// 	lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);
+		// 	if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp)
+		// 	{
 
-				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, lu16_Datatmp, SET_SHAREI); // 设置均流值
-				gCoBattPara.gCoBattId[i].DisEquI = lu16_Datatmp;
-				pcanruleln->GetDCDC_Para(0, SET_SHAREI);
-			}
-		}
+		// 		pcanruleln->SetDCDC_Para(DCbuf[i] + 1, lu16_Datatmp, SET_SHAREI); // 设置均流值
+		// 		gCoBattPara.gCoBattId[i].DisEquI = lu16_Datatmp;
+		// 		pcanruleln->GetDCDC_Para(0, SET_SHAREI);
+		// 	}
+		// }
 		// if (Act_Flag == 1)
 		// {
 		// 	//					 lu16_TmpData=gCoBattPara.gCoBattId[i].DisCAP_Count*gCoBattPara.gCoBattId[i].Batt_CAP*gCoBattPara.gCoBattId[i].NuDisCharge_Count/10;			//核容放电限流值
