@@ -681,7 +681,7 @@ void h52c0::InitPara(void)
 			gCoBattPara.gCoBattId[i].DisCAP_Count = 10;			// 放电容量系数
 			gCoBattPara.gCoBattId[i].DisCharge_cutoffV = 43200; // 截止电压
 			gCoBattPara.gCoBattId[i].DisCharge_Count = 10;
-			gCoBattPara.gCoBattId[i].NuDisCharge_Count = 10;
+			//gCoBattPara.gCoBattId[i].NuDisCharge_Count = 10;
 			gCoBattPara.gCoBattId[i].DisCharge_priority = 1;
 			gCoBattPara.gCoBattId[i].Batt_EquChargeV = 56400;
 			gDCDC_para[i].BusMax_V = 52500;
@@ -691,29 +691,29 @@ void h52c0::InitPara(void)
 
 			gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
 			gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
-			gCoBattPara.gCoBattId[i].Nu_Year = 0;
-			gCoBattPara.gCoBattId[i].Nu_Mon = 0;
-			gCoBattPara.gCoBattId[i].Nu_Day = 0;
-			gCoBattPara.gCoBattId[i].Nu_Hour = 0;
-			gCoBattPara.gCoBattId[i].Nu_Min = 0;
-			gCoBattPara.gCoBattId[i].Nu_Sec = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Year = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Mon = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Day = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Hour = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Min = 0;
+//			gCoBattPara.gCoBattId[i].Nu_Sec = 0;
 
-			gCoBattPara.gCoBattId[i].Lim_Status = 0;
-			gCoBattPara.gCoBattId[i].DisLim_Status = 0;
+//			gCoBattPara.gCoBattId[i].Lim_Status = 0;
+//			gCoBattPara.gCoBattId[i].DisLim_Status = 0;
 			gCoBattPara.gCoBattId[i].Batt_LowDiffer = 2000; // 2V  原200=2V，但为了兼容母排下限值倍数时1000  这里多乘了10
 		}
 		gCoBattPara.Charge_Mode = 0;
 		gCoBattPara.DisCharge_Mode = 0;
 		gCoBattPara.Import_CapCount = 20;
-		gCoBattPara.Import_V = 44000;
-		gCoBattPara.Normal_V = 55000;
-		gCoBattPara.Nuclear_onff = 0;
-		gCoBattPara.Nuclear_T = 90 * 24;
-		gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
+//		gCoBattPara.Import_V = 44000;
+//		gCoBattPara.Normal_V = 55000;
+//		gCoBattPara.Nuclear_onff = 0;
+//		gCoBattPara.Nuclear_T = 90 * 24;
+//		gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
 		gCoBattPara.TurnDCharge_BusV = 51500;
 		gCoBattPara.TurnCharge_BusV = 52500;
-		gCoBattPara.Nu_BusV = 54000;
-		gCoBattPara.gs16_FailI = -500;
+//		gCoBattPara.Nu_BusV = 54000;
+//		gCoBattPara.gs16_FailI = -500;
 		_flag = 0xA5B9;
 		writeI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
 

@@ -1,71 +1,11 @@
 #include "globalval.h"
-
-/*
-#ifdef __cplusplus
- extern "C" {
-#endif
-
-volatile unsigned int ulHighFrequencyTimerTicks = 0UL;
-
-u32 gcount=0;
-void TIM2_IRQHandler(void)	 //定时5ms
-{
-
-	 if ( TIM_GetITStatus(TIM2 , TIM_IT_Update) != RESET )
-	 {
-		  TIM_ClearITPendingBit(TIM2 , TIM_FLAG_Update); //定时1s
-				;
-				 //ulHighFrequencyTimerTicks++;
-				 gcount++;
-			  JinGuiOnLineCount();
-			  JinGuiOutLineCheckCount();
-			  DownOnTicK();
-	 }
-}
-
-#ifdef __cplusplus
-}
-#endif
-
-
-void TIM2_Init(void)//1ms中断一次
-{
-   TIM_TimeBaseInitTypeDef TIM_TimeBaseStructure;
-   NVIC_InitTypeDef NVIC_InitStructure;
-	 SystemInit();
-	  RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2,ENABLE);
-   NVIC_InitStructure.NVIC_IRQChannel=TIM2_IRQn;
-   NVIC_InitStructure.NVIC_IRQChannelPreemptionPriority=0;
-   NVIC_InitStructure.NVIC_IRQChannelSubPriority=0;
-   NVIC_InitStructure.NVIC_IRQChannelCmd=ENABLE;
-   NVIC_Init(&NVIC_InitStructure);
-	   //基础设置，时基和比较输出设置，由于这里只需定时，所以不用OC比较输出
-		//RCC_APB1PeriphClockCmd(RCC_APB1Periph_TIM2,ENABLE);
-		//TIM_OCInitTypeDef TIM_OCInitStructure;
-		//reset TIM2
-		TIM_DeInit(TIM2);
-		//a period is 10000 times
-		TIM_TimeBaseStructure.TIM_Period=(10000-1); //1000为1ms进一次中断，2000为2ms进一次中断
-		//
-		TIM_TimeBaseStructure.TIM_Prescaler=7200;//division number   is 7200
-		//set clock division
-		TIM_TimeBaseStructure.TIM_ClockDivision=TIM_CKD_DIV1; //or TIM_CKD_DIV2 or TIM_CKD_DIV4
-		//count up
-		TIM_TimeBaseStructure.TIM_CounterMode=TIM_CounterMode_Up;
-
-		TIM_TimeBaseInit(TIM2,&TIM_TimeBaseStructure);
-	  //clear the TIM2 overflow interrupt flag
-	  TIM_ClearFlag(TIM2,TIM_FLAG_Update);
-	  //TIM2 overflow interrupt enable
-	  TIM_ITConfig(TIM2,TIM_IT_Update,ENABLE);
-	  //enable TIM2
-
-	  TIM_Cmd(TIM2,ENABLE);
- }
-*/
+#include "LiBattery.h"
 
 u16 gtimeCount100ms = 0;
 u32 gtimeCount1s = 0;
+extern u8 Delayboot_Flag;
+extern u16 Delayboot_Time;
+extern u16 countdown;
 
 #ifdef __cplusplus
 extern "C"
@@ -90,6 +30,27 @@ extern "C"
 		{
 			Overtime=5;		
 		}
+
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = gbattco.Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0) // 维持满电状态30S
+			{
+				ShutDown_Delay--;
+				break;
+			}
+		}
+
+		if(ShutDown_Delay==0)
+		{
+			ShutDown_Delay = 1;
+		}
+
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = gbattco.Deal_OnlineFun(j_num);
@@ -118,7 +79,7 @@ extern "C"
 			}
 		}
 
-		if (Downtime > 0 && Act_Flag == 0 && gCoBattPara.pb_onff == 0 && gAcFlag == 0 && ACRunMode != SpikeMode && ACRunMode != PeakMode) // 无铅酸 无核容、无市电、非尖高峰的时候再--
+		if (Downtime > 0 && gAcFlag == 0 && SysCurState_para.cur_typeAndclr.st_type != Discharge_mode) // 无铅酸 无核容、无市电、非尖高峰的时候再--
 		{
 			Downtime--;
 			if (Downtime > 1800)
@@ -135,53 +96,53 @@ extern "C"
 				gu16_E2Ptime = 360;
 			}
 		}
-		if (gCoBattPara.Nuclear_onff == 1 && ShutDownFlag == 0 && gchargeStatus != 1 && pModule->m_batdcCount > 0) // 打开开关核容,有市电，周期才计数, 不是CL状态
-		{
-			if (Act_Flag == 0 && Manual_Nu == 0)
-			{
-				gCoBattPara.Nu_Time--; // 核容周期
-			}
+//		if (gCoBattPara.Nuclear_onff == 1 && ShutDownFlag == 0 && gchargeStatus != 1 && pModule->m_batdcCount > 0) // 打开开关核容,有市电，周期才计数, 不是CL状态
+//		{
+//			if (Act_Flag == 0 && Manual_Nu == 0)
+//			{
+//				gCoBattPara.Nu_Time--; // 核容周期
+//			}
 
-			if (gCoBattPara.Nu_Time < 1)
-			{
-				// gCoBattPara.Nu_Time=1;
-				Act_Flag = 1;
-			}
-			else if (gCoBattPara.Nu_Time > 1)
-			{
-				Act_Flag = 0;
-				gu8_Act_AllowFlag = 0;
-			}
-		}
-		else if (gCoBattPara.Nuclear_onff == 0)
-		{
-			Act_Flag = 0;
-			gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
-		}
+//			if (gCoBattPara.Nu_Time < 1)
+//			{
+//				// gCoBattPara.Nu_Time=1;
+//				Act_Flag = 1;
+//			}
+//			else if (gCoBattPara.Nu_Time > 1)
+//			{
+//				Act_Flag = 0;
+//				gu8_Act_AllowFlag = 0;
+//			}
+//		}
+//		else if (gCoBattPara.Nuclear_onff == 0)
+//		{
+//			Act_Flag = 0;
+//			gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
+//		}
 
-		if (Act_Flag == 1)
-		{
-			if (gCoBattPara.DisCharge_Mode != 2 && gCoBattPara.DisCharge_Mode != 3) // 共放
-			{
-				for (u8 i = 0; i < DCDC_NUM; i++)
-				{
-					if (gu8_Itime[i] > 0)
-					{
-						gu8_Itime[i]--;
-					}
-				}
-			}
-			else // 优先级放电
-			{
-				for (u8 i = 0; i < DCDC_NUM; i++)
-				{
-					if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && gu8_Itime[i] > 0)
-					{
-						gu8_Itime[i]--;
-					}
-				}
-			}
-		}
+//		if (Act_Flag == 1)
+//		{
+//			if (gCoBattPara.DisCharge_Mode != 2 && gCoBattPara.DisCharge_Mode != 3) // 共放
+//			{
+//				for (u8 i = 0; i < DCDC_NUM; i++)
+//				{
+//					if (gu8_Itime[i] > 0)
+//					{
+//						gu8_Itime[i]--;
+//					}
+//				}
+//			}
+//			else // 优先级放电
+//			{
+//				for (u8 i = 0; i < DCDC_NUM; i++)
+//				{
+//					if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && gu8_Itime[i] > 0)
+//					{
+//						gu8_Itime[i]--;
+//					}
+//				}
+//			}
+//		}
 	}
 	void TIMER1_IRQHandler(void)
 	{
@@ -197,6 +158,11 @@ extern "C"
 				BattCoManageDealy();
 				Swtmr1_Callback(NULL);
 				gtimeCount1s++;
+				countdown--;
+				if(Delayboot_Flag)
+				{
+					Delayboot_Time--;
+				}
 			}
 			Swtmr2_Callback(NULL);
 		}

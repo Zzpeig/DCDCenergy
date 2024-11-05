@@ -77,7 +77,7 @@ SPeakTimeInteval gsPeakTimeInteval[5] = {
 
 };
 
-SysPara syspara_setting = {2, 0.5, 57.6, 51};
+SysPara syspara_setting = {2, 5, 5760, 5100};
 
 // DCMParam0 gDcParam0[5]={{0,1,1,789,123,4700},{0,2,1,698,123,4700},{0,2,1,789,123,4350},{0,4,1,698,123,4452},{0,5,1,789,123,4350}};//,{2,1,0,698,123,4452},{1,0,1,789,123,5350},{2,1,2,698,123,5452},{2,1,2,698,123,5452},{2,1,2,698,123,5452}};
 DCMParam0 gDcParam0[5] = {{0, 1, 1, 3000, 4500, 1000}, {0, 2, 1, 2000, 4400, 1000}, {0, 2, 1, 6000, 4350}, {0, 4, 1, 6000, 4452}, {0, 5, 1, 6000, 4350}};
@@ -208,6 +208,8 @@ float TOT_Peak_CharPower = 0;
 float TOT_Normal_CharPower = 0;
 float TOT_Trough_CharPower = 0;
 float TOT_DeepTrough_CharPower = 0;
+u8 saveDaySu = 0;								//记录上次成功保存收益电量的日
+u8 saveMonSu = 0;								//记录上次成功保存收益电量的月
 u8 EndParaData = 0xFF;
 
 u8 *userName = NULL;
