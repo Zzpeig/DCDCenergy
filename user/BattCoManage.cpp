@@ -960,8 +960,9 @@ void battco::Deal_PriSwit(u8 Dtype)
 			}
 		}
 
-		for (u8 i = 0; i < DCDC_NUM; i++)
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
+			u8 i = Deal_OnlineFun(j_num);
 			if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
 			{
 				break;
@@ -1020,8 +1021,9 @@ void battco::Deal_PriSwit(u8 Dtype)
 			}
 		}
 
-		for (u8 i = 0; i < DCDC_NUM; i++)
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
+			u8 i = Deal_OnlineFun(j_num);
 			if (gCoBattPara.gCoBattId[i].Charge_priority == ChargePri_Now)
 			{
 				break;
@@ -1584,7 +1586,9 @@ void battco::Batt_DisChargeCo()
 				}
 				if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now - 1 && DisChargePri_Now > 1) // 因为优先级在高于电池测下限电压0.5V就已经切换了，判断放空优先级要-1
 				{
-					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V) // 电池电压小于电池测下限电压
+					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V || 
+					gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].DisCAP_Count * 10 || 
+					1000 - gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].Safe_CapCoe * 10) // 电池电压小于电池测下限电压
 					{
 						if (DCDConoff[DCbuf[i]] != 1)
 						{
@@ -1601,7 +1605,9 @@ void battco::Batt_DisChargeCo()
 				}
 				else // （即除了优先级-1的电池），或共放模式，或该优先级下的电池一个放空另一个电池电压还没<截止电压+0.5V
 				{
-					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V) // 电池电压小于电池测下限电压
+					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V || 
+					gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].DisCAP_Count * 10|| 
+					1000 - gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].Safe_CapCoe * 10) // 电池电压小于电池测下限电压
 					{
 
 						gCoBattPara.gCoBattId[i].Batt_SOC = 0;

@@ -666,8 +666,8 @@ void h52c0::InitPara(void)
 		{
 			gDCDC_para[i].BusMax_V = 52500;
 			gDCDC_para[i].BusMin_V = 51500;
-			gDCDC_para[i].BatMax_V = 56400;
-			gDCDC_para[i].BatMin_V = 45000;
+			gDCDC_para[i].BatMax_V = 56500;
+			gDCDC_para[i].BatMin_V = 43200;
 		}
 	}
 	else
@@ -683,11 +683,11 @@ void h52c0::InitPara(void)
 			gCoBattPara.gCoBattId[i].DisCharge_Count = 10;
 			//gCoBattPara.gCoBattId[i].NuDisCharge_Count = 10;
 			gCoBattPara.gCoBattId[i].DisCharge_priority = 1;
-			gCoBattPara.gCoBattId[i].Batt_EquChargeV = 56400;
+			gCoBattPara.gCoBattId[i].Batt_EquChargeV = 56500;
 			gDCDC_para[i].BusMax_V = 52500;
 			gDCDC_para[i].BusMin_V = 51500;
-			gDCDC_para[i].BatMax_V = 56400;
-			gDCDC_para[i].BatMin_V = 45000;
+			gDCDC_para[i].BatMax_V = 56500;
+			gDCDC_para[i].BatMin_V = 43200;
 
 			gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
 			gCoBattPara.gCoBattId[i].Batt_SOH = 1000;

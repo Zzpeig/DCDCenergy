@@ -1265,7 +1265,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 
 			genterflag = 0;
 
-			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
+			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP;
 			Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
 			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流
 
@@ -1378,9 +1378,9 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count, 1);
 		}
 	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电容量系数
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电深度系数 %
 	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 10);
+		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 100);
 
 		if (genterflag == 1)
 		{
@@ -1391,7 +1391,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			{
 				// if (NuFinshFlag[Addr_tmp] == 1) // 有核容完成 则用实际容量
 				// {
-					Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10;
+					Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].BattEle;
 					Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
 					pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流值
 				// }
@@ -1429,7 +1429,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 		{
 			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV = *(u16 *)&pdisDisPlayData[13] * 100;
 			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
-			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargecutoffV, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, 1);
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargecutoffV, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, 2);
 			
 			genterflag = 0;
 		}
@@ -1455,7 +1455,6 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 		*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count;			// 放电容量系数
 		*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV / 100; // 放电截止电压
 		*(u16 *)&pdisDisPlayData[15] = gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV / 100;	// 均充电压（电池测上限电压）
-		gCoBattPara.gCoBattId[Addr_tmp].Safe_CapCoe = pdisDisPlayData[9];
 		pdisDisPlayData[9] = gCoBattPara.gCoBattId[Addr_tmp].Safe_CapCoe;// 安全容量系数
 	}
 }

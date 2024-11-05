@@ -39,6 +39,7 @@ void CAN_Task(void *pvParameters)
 				for (u8 i = 0; i < 11; i++)
 				{
 					pcanruleln->ModudleTP(&rbuf, i);
+					DCDCpid->st_systemType = 2; // ÕûÁ÷Ä£¿é
 					pcan1->SendData(&rbuf);
 				}
 			}

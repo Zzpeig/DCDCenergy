@@ -755,7 +755,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"放电优先级   %D", NULL, (u8 *)&pdisDisPlayData[4], NULL, MODIFI_PARA);						 // 4
 			SetScreenItem(NULL, (u8 *)"电池侧上限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
 			SetScreenItem(NULL, (u8 *)"电池侧下限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
-			SetScreenItem(NULL, (u8 *)"放电深度系数 %F.1", NULL, (u8 *)&pdisDisPlayData[11], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 11  12
+			SetScreenItem(NULL, (u8 *)"放电深度系数 %D%", NULL, (u8 *)&pdisDisPlayData[11], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 11  12
 			SetScreenItem(NULL, (u8 *)"安全容量系数 %D%", NULL, (u8 *)&pdisDisPlayData[9], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 9  10
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(pBADCMenu);//设置为选择翻页
