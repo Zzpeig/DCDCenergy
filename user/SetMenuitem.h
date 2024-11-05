@@ -24,7 +24,6 @@ void SetUserDownPara(Screen *pCurrentScreen); // 设置用户下电
 void SetTimePara(Screen *pCurrentScreen);
 void SetAlarmPara(Screen *pCurrentScreen);
 void SetOter(Screen *pCurrentScreen);
-void SetBattParaSetMenu(Screen *pCurrentScreen);
 void GetAlarmRecordMenu(Screen *pCurrentScreen);
 void GetEenergyRecordMenu(Screen *pCurrentScreen);
 void GetBattTestRecordMenu(Screen *pCurrentScreen);

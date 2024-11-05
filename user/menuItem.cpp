@@ -188,8 +188,10 @@ const u8 *DcdcMode[] = {(const u8 *)"共充", (const u8 *)"优先充", NULL,
 						(const u8 *)"Co_Charge", (const u8 *)"Pri_Charge", NULL};
 void *DcdcModelist[] = {DcdcMode};
 
-const u8 *DcdcMode1[] = {(const u8 *)"自动共放", (const u8 *)"手动共放", (const u8 *)"自动优先放电", (const u8 *)"手动优先放电", NULL,
-						 (const u8 *)"A_C_Dis", (const u8 *)"M_C_Dis", (const u8 *)"A_P_Dis", (const u8 *)"M_P_Dis", NULL};
+// const u8 *DcdcMode1[] = {(const u8 *)"自动共放", (const u8 *)"手动共放", (const u8 *)"自动优先放电", (const u8 *)"手动优先放电", NULL,
+// 						 (const u8 *)"A_C_Dis", (const u8 *)"M_C_Dis", (const u8 *)"A_P_Dis", (const u8 *)"M_P_Dis", NULL};
+const u8 *DcdcMode1[] = {(const u8 *)"自动共放", (const u8 *)"自动优先放电", NULL,
+						 (const u8 *)"A_C_Dis", (const u8 *)"A_P_Dis", NULL};
 void *DcdcModelist1[] = {DcdcMode1};
 
 const u8 *moduletPlist[] = {(const u8 *)"未绑定", (const u8 *)"已绑定", (const u8 *)"锁定", (const u8 *)"锁定", NULL,
@@ -592,9 +594,9 @@ u8 setMenu(Item **ppItem)
 		pCumulElecMenu = pdisPlayItem;
 		if(pCumulElecMenu != NULL)
 		{
-			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"总放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
-			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[0], 0, NONE_DO | SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"总放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[4], 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			
@@ -614,8 +616,8 @@ u8 setMenu(Item **ppItem)
 		pProAnalyMenu = pdisPlayItem;
 		if(pProAnalyMenu != NULL)
 		{
-			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %D CNY", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %D CNY", &pdisDisPlayData[0], 0, NONE_DO | SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			
@@ -737,7 +739,7 @@ u8 setMenu(Item **ppItem)
 	{
 		pBADCMenu = pdisPlayItem;
 
-		for (u8 i = 0; i < 12; i++)
+		for (u8 i = 0; i < 16; i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}
