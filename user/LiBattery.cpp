@@ -107,6 +107,8 @@ extern u8 monFullFlag;		//12月记满
 extern u32 TOT_PhoPower; // 光伏总发电量
 extern u16 PowerIN_Timer;
 extern SysProfit gMOnCal;
+extern u8 saveDaySu;
+extern u8 saveMonSu;
 //==================================光伏多余电量对电池充电==============================//
 
 // 置0 -> 退出光伏多余电量对电池充电
@@ -2566,7 +2568,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 {
 	SysProfit Profit;
 	s8 readAddr = 0;
-	u8 page = *curpage;
+	
 	
 	u8 position = 0,maxPage = 0,fullFlag = 0;
 	u16 desAdress = 0;
@@ -2588,23 +2590,34 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	
 	if(fullFlag == 0)
 	{
-		if (page >= position)
-			page = 1; 				
-		if (page <= 0)
-			page = position; 
+		//控制最大页数
+		*(curpage+1) = position;
 		
-		readAddr = position - page;	
+		//控制当前页
+		if (*curpage >= position)
+			*curpage = 1; 				
+		if (*curpage <= 0)
+			*curpage = position; 
+		
+		
+		
+		readAddr = position - *curpage;	
 		pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
 		
 	}
 	else
 	{
-		if (page > maxPage)
-			page = 1; 				
-		if (page == 0)
-			page = maxPage;
+		if(type == GET_DAY)
+			*(curpage+1) = 30;
+		else if(type == GET_MON)
+			*(curpage+1) = 12;
 		
-		readAddr = position - page;	
+		if (*curpage > maxPage)
+			*curpage = 1; 				
+		if (*curpage == 0)
+			*curpage = maxPage;
+		
+		readAddr = position - *curpage;	
 		if(readAddr>0)
 		{
 			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
@@ -2621,7 +2634,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 /*
 **	保存日电量和收益
 */
-void save_day_record(u8 day, SysProfit profit)
+u8 save_day_record(u8 day, SysProfit profit)
 {
 
 	//pgh52c0->writeI2C(SYS_EarningsAndPower_DAY, (u8 *)&day, 1); // 保存已记录的天数
@@ -2632,6 +2645,7 @@ void save_day_record(u8 day, SysProfit profit)
 
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 4 + day * 36, (u8 *)&profit.sys_power, 12); // 保存日电量
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 20 + day * 36, (u8 *)&profit.sys_cost, 20); // 保存日收益
+	return 1;
 }
 
 /*
@@ -2658,8 +2672,9 @@ void get_dayAndmonth_numb()
 float DayPowerIn[2], DayCostIn[5]; // 尖峰  高峰  平时  低谷  深谷  上一天开始时的日收益
 float PhoPowerIn=0;
 
-u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0, saveDayRecordflag = 0;
+u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0;
 u16 bfone_busV[DCDC_NUM] = {0};
+
 void GetUsedPower(void)
 {
 	u8 i=0,k=0,j=0;
@@ -2673,7 +2688,7 @@ void GetUsedPower(void)
 	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
 	
 
-	if (save_day_record_flag == 1) // 过完一天
+	if (save_day_record_flag == 1) // 到达日记录时间点
 	{
 		save_day_record_flag = 0;
 
@@ -2744,12 +2759,13 @@ void GetUsedPower(void)
 			}
 			
 			
-			if(Is_Leap_Year(gTimer.year)==1 && gTimer.mon == 2 && gTimer.day == mon_table[1]+1)
+			if((Is_Leap_Year(gTimer.year)==1 && gTimer.mon == 2 && gTimer.day == mon_table[1]+1)&& saveMonSu != gMOnCal.sy_mon)  //缺少完成标志
 			{
 				save_mon_record(locatFlag_mon,gMOnCal);
 				memset(&gMOnCal,0,sizeof(gMOnCal));  	//清空数据
-				
+				saveMonSu = gMOnCal.sy_mon;
 				locatFlag_mon++;
+				
 				if (locatFlag_mon >= 12)
 				{
 					locatFlag_mon = 0;
@@ -2760,6 +2776,7 @@ void GetUsedPower(void)
 			{
 				save_mon_record(locatFlag_mon,gMOnCal);
 				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
+				saveMonSu = gMOnCal.sy_mon;
 				
 				locatFlag_mon++;
 				if (locatFlag_mon >= 12)
@@ -2769,12 +2786,20 @@ void GetUsedPower(void)
 				}
 			}
 			
-				
-
-			save_day_record(locatFlag_day, Dayprofit); // 保存昨天的数据
-			
-
+			//两次保存
+			if(saveDaySu != Dayprofit.sy_day)
+			{
+				save_day_record(locatFlag_day, Dayprofit);		// 保存昨天的数据	
+				saveDaySu = Dayprofit.sy_day;
+			}else
+			{
+				locatFlag_day--;
+				save_day_record(locatFlag_day, Dayprofit);		
+				saveDaySu = Dayprofit.sy_day;
+			}
 			locatFlag_day++;
+			
+			
 			if (locatFlag_day >= 30)
 			{
 				locatFlag_day = 0;
