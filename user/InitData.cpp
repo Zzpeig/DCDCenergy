@@ -208,6 +208,8 @@ float TOT_Peak_CharPower = 0;
 float TOT_Normal_CharPower = 0;
 float TOT_Trough_CharPower = 0;
 float TOT_DeepTrough_CharPower = 0;
+u8 saveDaySu = 0;								//记录上次成功保存收益电量的日
+u8 saveMonSu = 0;								//记录上次成功保存收益电量的月
 u8 EndParaData = 0xFF;
 
 u8 *userName = NULL;
