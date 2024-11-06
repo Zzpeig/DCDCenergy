@@ -157,7 +157,7 @@ u8 branch[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 u8 range[4] = {2, 0, 0, 0};
 u8 genableTP=0xFF;//模块防盗使能
 u8 gbattType=0;
-u8 gRecworkmode = 0;
+u8 gRecworkmode = 1;
 u16 gRecMenuOutputV = 0;
 SysProfit gMOnCal = {0,0,0,{0,0,0},{0,0,0,0,0}};
 // 在此处以上增加单字节参数

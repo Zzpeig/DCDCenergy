@@ -359,7 +359,7 @@ u8 setMenu(Item **ppItem)
 		pdisDisPlayData[2] = gPeakShaveOnoff; // 削峰
 		pdisDisPlayData[3] = glimitflag;
 		pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
-
+		pdisDisPlayData[5] = 0;
 		//首次计算一次，之后根据修改标志位来判断是否更新
 		gCoBattPara.Total_Bat_Cap = 0;
 		for(int i = 0; i < pModule->m_batdcCount; i++)
@@ -563,20 +563,20 @@ u8 setMenu(Item **ppItem)
 		 array_address[1]=pModule->m_batdcCount;	//电池无通讯，采用DCDC数
 		else
 		 array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //电池有通讯，采用在线并机数		
-
+		array_address[0] = 1;
 		pBATMenu = pdisPlayItem;
 		if(pBATMenu != NULL)
 		{
 			SetScreenItem(pBATMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &array_address[0], 0, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[0], NONE_DO);						 // 0
 			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[1], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
-			SetScreenItem(NULL, (u8 *)"电池 %F.1V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
+			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"SOC   %F.1 %", NULL, (u16 *)&pdisDisPlayData[9], NULL, SCREEN_TWO_BYTE);							// 32 33
 			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35
 			SetScreenItem(NULL, (u8 *)"电池实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[13], NULL, SCREEN_TWO_BYTE); // 36 37
 			
-			SetScreenItem(NULL, (u8 *)"单体电压 %F.1V-%F.1V", (u8 *)"CellVol %F.1V-%F.1V", &pdisDisPlayData[16], 0, SCREEN_TWO_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"单体温度     %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[18], 0, SCREEN_TWO_BYTE);					// 10  11
+			SetScreenItem(NULL, (u8 *)"电压 %F.2V-%F.2V", (u8 *)"CellVol %F.2V-%F.2V", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"单体温度     %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					// 10  11
 			
 			SetScreenItem(NULL);				  // 结束
 			SetScreenItemSelectFirst(pBDCDCMenu); // 设置为选择翻页
@@ -594,9 +594,9 @@ u8 setMenu(Item **ppItem)
 		pCumulElecMenu = pdisPlayItem;
 		if(pCumulElecMenu != NULL)
 		{
-			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[0], 0, NONE_DO | SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"总放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[4], 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
-			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"总放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			
@@ -616,8 +616,8 @@ u8 setMenu(Item **ppItem)
 		pProAnalyMenu = pdisPlayItem;
 		if(pProAnalyMenu != NULL)
 		{
-			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %D CNY", &pdisDisPlayData[0], 0, NONE_DO | SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, NONE_DO | SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %D CNY", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			

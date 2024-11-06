@@ -1467,7 +1467,7 @@ void SetREC(Screen *pCurrentScreen) //整流参数设置
 		pgh52c0->savePara(&gRecworkmode);
 		genterflag = 0;
 	}
-	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 电池类型 Li
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[1] && genterflag == 1) // 电池类型 Li
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[1],4000 ,gSetequalV-10);
 		if(gRecworkmode == 0)
@@ -1699,12 +1699,11 @@ void GetBat(Screen *pCurrentScreen)
 		*(u16 *)&pdisDisPlayData[3] = vpdata[DCbuf[array_address[0] - 1]];  //母线电流
 		v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
 		u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
-		*(u16 *)&pdisDisPlayData[5] = v16pdata[DCbuf[array_address[0] - 1]] / 10;  //电池
+		*(u16 *)&pdisDisPlayData[5] = v16pdata[DCbuf[array_address[0] - 1]];  //电池
 		*(u16 *)&pdisDisPlayData[7] = (s16)vAccpdata[DCbuf[array_address[0] - 1]];  //电池
 
 		*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOC;  //SOC
 		*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOH;  //SOH
-		*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //电池实际容量
 		*(u16 *)&pdisDisPlayData[15] = 0; //单体电压
 		*(u16 *)&pdisDisPlayData[17] = 0;  
 		*(u16 *)&pdisDisPlayData[19] = 0; //单体温度
@@ -1718,14 +1717,13 @@ void GetBat(Screen *pCurrentScreen)
 		*(u16 *)&pdisDisPlayData[3] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibus;  //母线电流
 		*(u16 *)&pdisDisPlayData[5] = Power_Monitoring_Para_Bat[array_address[0] - 1].Vbat;  //电池电压
 		*(u16 *)&pdisDisPlayData[7] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibat;  //电池电流
-		*(u16 *)&pdisDisPlayData[9] = AD_Quan_Data[array_address[0] - 1].SOC;  //SOC
-		*(u16 *)&pdisDisPlayData[11] = AD_Quan_Data[array_address[0] - 1].SOH;  //SOH
-		*(u16 *)&pdisDisPlayData[13] = AD_Quan_Data[array_address[0] - 1].Total_Battery_Capacity;  //电池实际容量
+		*(u16 *)&pdisDisPlayData[9] = AD_Quan_Data[array_address[0] - 1].SOC / 10;  //SOC
+		*(u16 *)&pdisDisPlayData[11] = AD_Quan_Data[array_address[0] - 1].SOH / 10;  //SOH
 		
 			//获取单体最高和最低电压
 		for(u8 i=0;i<16;i++)
 		{
-			arr_temp[i] = AD_Quan_Data[battID[0]-1].Monomer_Voltage[i];
+			arr_temp[i] = AD_Quan_Data[array_address[0]-1].Monomer_Voltage[i];
 		}
 		Bubble_sort(arr_temp,16);
 		
@@ -1733,15 +1731,16 @@ void GetBat(Screen *pCurrentScreen)
 		{
 			if(arr_temp[j]!=0)
 			{
-				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j]/100;		//单体电压最低
+				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j];		//单体电压最低
 				break;
 			}			
 		}
 		
-		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15]/100;		//单体电压最高 
+		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15];		//单体电压最高 
 		
 
 	}
+	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //电池实际容量
 }
 
 void GetElectriAccu(Screen *pCurrentScreen)
