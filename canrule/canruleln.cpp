@@ -549,11 +549,28 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(WRANNING));
 					if ((tmpdat & 0xF4F9FFFF) != 0) // 有告警
 					{
-						pv8dat[testaddr] = 1; // 告警												}
+						pv8dat[testaddr] = 1; // 告警	
+						for(u8 i=0;i<DCDC_NUM;i++)
+						{
+							if(DCbuf[i]==testaddr )
+							{
+								Alarm_Flag[i] = 1;
+							}
+						}											
 					}
 					else
-						pv8dat[testaddr] = 0; // 告警
-
+					{
+						pv8dat[testaddr] = 0; // 无告警
+						for(u8 i=0;i<DCDC_NUM;i++)
+						{
+							if(DCbuf[i]==testaddr && Alarm_Flag[i] == 1)
+							{
+								DisChargePri_Now = 1;
+								ChargePri_Now = 1;
+								Alarm_Flag[i] = 0;
+							}
+						}
+					}
 					// 开关状态
 					pv8dat = ((u8 *)pdatabase->GetDataAddr(ONOFF));
 					if (((tmpdat >> 25) & 0x01) != 0) // 开关机状态

@@ -265,20 +265,10 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		if (pv8[addr] == 0) // 无告警时显示限流状态，是否正常
 		{
 			m_prfreshdata[0] = plimitdat[addr];
-			if (typedata[addr] == BATTDCDC && Alarm_Flag[gid] == 1) // 如果告警恢复 则充放电优先级从1开始检测
-			{
-				DisChargePri_Now = 1;
-				ChargePri_Now = 1;
-				Alarm_Flag[gid] = 0;
-			}
 		}
 		else
 		{
 			m_prfreshdata[0] = 2; // 有告警时显示故障
-			if (typedata[addr] == BATTDCDC)
-			{
-				Alarm_Flag[gid] = 1;
-			}
 		}
 
 		// 输出电压
