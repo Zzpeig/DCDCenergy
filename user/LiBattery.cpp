@@ -2575,59 +2575,76 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	
 	if(type == GET_DAY)
 	{
-		position = locatFlag_day;
 		maxPage = 30;
+		
+		if(!(locatFlag_day>30))
+			position = locatFlag_day;
+		else 
+			position = 0;
+		
 		desAdress = SYS_EarningsAndPower_DAYSTAR;
 		fullFlag = dayFullFlag;
 	}
 	else if(type == GET_MON)
 	{
-		position = locatFlag_mon;
 		maxPage = 12;
+		
+		if(!(locatFlag_day>12))
+			position = locatFlag_mon;
+		else 
+			position = 0;
+		
 		desAdress = SYS_EarningsAndPower_MONSTAR;
 		fullFlag = monFullFlag;
 	}
 	
-	if(fullFlag == 0)
+	if(position != 0)
 	{
-		//控制最大页数
-		*(curpage+1) = position;
-		
-		//控制当前页
-		if (*curpage >= position)
-			*curpage = 1; 				
-		if (*curpage <= 0)
-			*curpage = position; 
-		
-		
-		
-		readAddr = position - *curpage;	
-		pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
-		
-	}
-	else
-	{
-		if(type == GET_DAY)
-			*(curpage+1) = 30;
-		else if(type == GET_MON)
-			*(curpage+1) = 12;
-		
-		if (*curpage > maxPage)
-			*curpage = 1; 				
-		if (*curpage == 0)
-			*curpage = maxPage;
-		
-		readAddr = position - *curpage;	
-		if(readAddr>0)
+		if(fullFlag == 0)
 		{
+			//控制最大页数
+			*(curpage+1) = position;
+			
+			//控制当前页
+			if (*curpage >= position)
+				*curpage = 1; 				
+			if (*curpage <= 0)
+				*curpage = position; 
+			
+			
+			
+			readAddr = position - *curpage;	
 			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+			
 		}
 		else
 		{
-			readAddr = readAddr * (-1);
-			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+			if(type == GET_DAY)
+				*(curpage+1) = 30;
+			else if(type == GET_MON)
+				*(curpage+1) = 12;
+			
+			if (*curpage > maxPage)
+				*curpage = 1; 				
+			if (*curpage == 0)
+				*curpage = maxPage;
+			
+			readAddr = position - *curpage;	
+			if(readAddr>0)
+			{
+				pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+			}
+			else
+			{
+				readAddr = readAddr * (-1);
+				pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+			}
 		}
+	}else
+	{
+		memset(&Profit,0,sizeof(Profit));
 	}
+	
 	return Profit;
 }
 

@@ -1779,12 +1779,12 @@ void GetElectriAccu_12(Screen *pCurrentScreen)
 {
 	SysProfit curMonProfit;
 	curMonProfit = GetProfit(&pdisDisPlayData[0],GET_MON);
-	*(u16*)&pdisDisPlayData[1] = curMonProfit.sy_year;
-	pdisDisPlayData[3] = curMonProfit.sy_mon;
+	*(u16*)&pdisDisPlayData[2] = curMonProfit.sy_year;
+	pdisDisPlayData[4] = curMonProfit.sy_mon;
 
-	*(u16*)&pdisDisPlayData[4] = curMonProfit.sys_power[1];		//总充
-	*(u16*)&pdisDisPlayData[8] = curMonProfit.sys_power[0];		//总放
-	*(u16*)&pdisDisPlayData[12] = curMonProfit.sys_power[2];		//光伏
+	*(u16*)&pdisDisPlayData[5] = curMonProfit.sys_power[1];		//总充
+	*(u16*)&pdisDisPlayData[9] = curMonProfit.sys_power[0];		//总放
+	*(u16*)&pdisDisPlayData[13] = curMonProfit.sys_power[2];		//光伏
 
 }
 
@@ -1792,9 +1792,9 @@ void GetElectriAccu_30(Screen *pCurrentScreen)
 {
 	SysProfit curDayProfit;
 	curDayProfit = GetProfit(&pdisDisPlayData[0],GET_DAY);
-	*(u16*)&pdisDisPlayData[1] = curDayProfit.sy_year;
-	pdisDisPlayData[3] = curDayProfit.sy_mon;
-	pdisDisPlayData[4] = curDayProfit.sy_day;
+	*(u16*)&pdisDisPlayData[2] = curDayProfit.sy_year;
+	pdisDisPlayData[4] = curDayProfit.sy_mon;
+	pdisDisPlayData[5] = curDayProfit.sy_day;
 	*(u16*)&pdisDisPlayData[7] = curDayProfit.sys_power[1];		//总充
 	*(u16*)&pdisDisPlayData[9] = curDayProfit.sys_power[0];		//总放
 	*(u16*)&pdisDisPlayData[11] = curDayProfit.sys_power[2];		//光伏
@@ -1806,14 +1806,14 @@ void GetIncomeAnalyse_12(Screen *pCurrentScreen)
 	SysProfit curMonProfit;
 	curMonProfit = GetProfit(&pdisDisPlayData[0],GET_MON);
 	
-	*(u16*)&pdisDisPlayData[1] = curMonProfit.sy_year;  
-	pdisDisPlayData[3] = curMonProfit.sy_mon;
+	*(u16*)&pdisDisPlayData[2] = curMonProfit.sy_year;  
+	pdisDisPlayData[4] = curMonProfit.sy_mon;
 
-	*(s32*)&pdisDisPlayData[4] = curMonProfit.sys_cost[0];		//尖
-	*(s32*)&pdisDisPlayData[8] = curMonProfit.sys_cost[1];	//高
-	*(s32*)&pdisDisPlayData[12] = curMonProfit.sys_cost[2];	//平	
-	*(s32*)&pdisDisPlayData[16] = curMonProfit.sys_cost[3];	//谷
-	*(s32*)&pdisDisPlayData[20] = curMonProfit.sys_cost[4];	//深谷
+	*(s32*)&pdisDisPlayData[5] = curMonProfit.sys_cost[0];		//尖
+	*(s32*)&pdisDisPlayData[9] = curMonProfit.sys_cost[1];	//高
+	*(s32*)&pdisDisPlayData[13] = curMonProfit.sys_cost[2];	//平	
+	*(s32*)&pdisDisPlayData[17] = curMonProfit.sys_cost[3];	//谷
+	*(s32*)&pdisDisPlayData[21] = curMonProfit.sys_cost[4];	//深谷
 	
 }
 
