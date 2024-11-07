@@ -528,7 +528,7 @@ void ShowALARM(Screen *pCurrentScreen) // 告警显示
 		alarmdisplay[1] = ((WarnStruct *)&palarmtable[alarmCount[1] - 1])->nb;
 		alarmdisplay[2] = ((WarnStruct *)&palarmtable[alarmCount[1] - 1])->behavior;
 
-		if (alarmdisplay[0] == MODULE)
+		if (alarmdisplay[0] == RECMODULE || alarmdisplay[0] == PHOMODULE || alarmdisplay[0] == DCDCMODULE)
 		{
 			pdisDisPlayData[0] = 1;
 		}
@@ -553,7 +553,7 @@ void ShowALARM(Screen *pCurrentScreen) // 告警显示
 			if (pdisDisPlayData[0] == 1)
 			{
 				pdisDisPlayData[0] = 0;
-				if (alarmdisplay[0] == MODULE)
+				if (alarmdisplay[0] == RECMODULE || alarmdisplay[0] == PHOMODULE || alarmdisplay[0] == DCDCMODULE)
 					removeModule(alarmdisplay[1]);
 			}
 		}
@@ -1247,9 +1247,8 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 
 	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 电池类型 Li
 	{
-		Save_Flag = 1;
 		gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode = pdisDisPlayData[0];
-
+		pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattMode, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode, 1);
 		genterflag = 0;
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[1]) // 电池额定容量
@@ -1261,8 +1260,10 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];	
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 0;
-			gCoBattPara.gCoBattId[Addr_tmp].BattEle = 0;
-
+			gCoBattPara.gCoBattId[Addr_tmp].BattEle = *(u16 *)&pdisDisPlayData[1];
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH, 2);
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattCAP, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP, 2);
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].BattEle, 2);
 			genterflag = 0;
 
 			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP;

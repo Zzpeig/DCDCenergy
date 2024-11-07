@@ -119,7 +119,7 @@ void *StatuLis[] = {statuslist};
 
 const u8 *ALarmList[] = {(const u8 *)"无", (const u8 *)"输出电压", (const u8 *)"电池电流", (const u8 *)"A相电压", (const u8 *)"B相电压", (const u8 *)"C相电压", 
 						(const u8 *)"A相电流", (const u8 *)"B相电流", (const u8 *)"C相电流", (const u8 *)"交流频率", 
-						(const u8 *)"缺A相", (const u8 *)"缺B相", (const u8 *)"缺C相", (const u8 *)"模块", 
+						(const u8 *)"缺A相", (const u8 *)"缺B相", (const u8 *)"缺C相", (const u8 *)"整流模块", (const u8 *)"光伏模块", (const u8 *)"DCDC模块", 
 						(const u8 *)"门禁", (const u8 *)"水浸", (const u8 *)"烟雾", (const u8 *)"防雷", (const u8 *)"风机", (const u8 *)"空调", 
 						(const u8 *)"市电输入", (const u8 *)"油机输入", (const u8 *)"防雷开关", (const u8 *)"电池熔丝", (const u8 *)"熔丝(1)",(const u8 *)"熔丝(2)", 
 						(const u8 *)"电池反接", (const u8 *)"传感器", (const u8 *)"MOS", (const u8 *)"锂电熔丝", 
@@ -131,7 +131,7 @@ const u8 *ALarmList[] = {(const u8 *)"无", (const u8 *)"输出电压", (const u8 *)"
 						(const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", 
 						(const u8 *)"Volt C", (const u8 *)"Curr A", (const u8 *)"Curr B", (const u8 *)"Curr C", (const u8 *)"ACFreq", 
 						(const u8 *)"Lack A", (const u8 *)"Lack B", (const u8 *)"Lack C", (const u8 *)"BranchFuse", (const u8 *)"Branch", 
-						(const u8 *)"Module", (const u8 *)"Batt Temp", (const u8 *)"LLVD", (const u8 *)"BLVD", (const u8 *)"BattSupply",
+						(const u8 *)"RecModule", (const u8 *)"PhoModule", (const u8 *)"DcdcModule", (const u8 *)"Batt Temp", (const u8 *)"LLVD", (const u8 *)"BLVD", (const u8 *)"BattSupply",
 						(const u8 *)"Door", (const u8 *)"Water", (const u8 *)"Smog", (const u8 *)"SPD", (const u8 *)"FAN", (const u8 *)"A/C", 
 						(const u8 *)"ACInput", (const u8 *)"GD Input", (const u8 *)"SPD SW", (const u8 *)"Batt Fuse", (const u8 *)"LoadFuse(1)", 
 						(const u8 *)"LoadFuse(2)", (const u8 *)" ",NULL};

@@ -230,7 +230,9 @@ enum AlarmType
 	OWR_PHB, // B相缺相 11
 	OWR_PHC, // C相缺相 12
 
-	MODULE,		// 模块       15
+	RECMODULE,		// 模块       15
+	PHOMODULE,
+	DCDCMODULE,
 
 	DOOR_OPEN,		// 门禁           20  //28
 	WATER_INVASION, // 水侵      21  //26
