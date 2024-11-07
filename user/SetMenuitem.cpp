@@ -1731,12 +1731,15 @@ void GetBat(Screen *pCurrentScreen)
 		{
 			if(arr_temp[j]!=0)
 			{
-				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j];		//单体电压最低
+				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j]/100;		//单体电压最低
 				break;
 			}			
 		}
 		
-		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15];		//单体电压最高 
+		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15]/100;		//单体电压最高 
+		
+		(*(u16 *)&pdisDisPlayData[19])=AD_Quan_Data[array_address[0]-1].Mono_Tempt_Min;
+		(*(u16 *)&pdisDisPlayData[21])=AD_Quan_Data[array_address[0]-1].Mono_Tempt_Max;
 		
 
 	}

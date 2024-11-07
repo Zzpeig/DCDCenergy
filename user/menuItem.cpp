@@ -575,8 +575,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35
 			SetScreenItem(NULL, (u8 *)"电池实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[13], NULL, SCREEN_TWO_BYTE); // 36 37
 			
-			SetScreenItem(NULL, (u8 *)"电压 %F.2V-%F.2V", (u8 *)"CellVol %F.2V-%F.2V", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"单体温度     %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					// 10  11
+			SetScreenItem(NULL, (u8 *)"单体电压  %F.1V-%F.1V", (u8 *)"CellVol %F.1V-%F.1V", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"单体温度  %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					// 10  11
 			
 			SetScreenItem(NULL);				  // 结束
 			SetScreenItemSelectFirst(pBDCDCMenu); // 设置为选择翻页
