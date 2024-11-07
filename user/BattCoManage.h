@@ -24,6 +24,7 @@ public:
 	void Batt_Co();
 	bool SetDisCharge();
 	void SetCharge();
+	void SetStandby();
 	void DealDisCharge();
 	void DealCharge();
 	//void Deal_ImpCap();

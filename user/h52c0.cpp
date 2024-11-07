@@ -676,6 +676,7 @@ void h52c0::InitPara(void)
 		{
 			gCoBattPara.gCoBattId[i].Batt_Mode = 0;
 			gCoBattPara.gCoBattId[i].Batt_CAP = 1000;
+			gCoBattPara.gCoBattId[i].BattEle = 1000;
 			gCoBattPara.gCoBattId[i].Charge_Count = 1;
 			gCoBattPara.gCoBattId[i].Charge_priority = 1;
 			gCoBattPara.gCoBattId[i].DisCAP_Count = 10;			// 放电容量系数
@@ -710,8 +711,8 @@ void h52c0::InitPara(void)
 //		gCoBattPara.Nuclear_onff = 0;
 //		gCoBattPara.Nuclear_T = 90 * 24;
 //		gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
-		gCoBattPara.TurnDCharge_BusV = 51500;
-		gCoBattPara.TurnCharge_BusV = 52500;
+		// gCoBattPara.TurnDCharge_BusV = 51500;
+		// gCoBattPara.TurnCharge_BusV = 52500;
 //		gCoBattPara.Nu_BusV = 54000;
 //		gCoBattPara.gs16_FailI = -500;
 		_flag = 0xA5B9;

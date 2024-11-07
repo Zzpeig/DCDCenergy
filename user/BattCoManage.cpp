@@ -5,6 +5,7 @@
 Co_BattPara gCoBattPara;
 DCDC_Para gDCDC_para[DCDC_NUM];
 battco gbattco;
+u8 SaveICflag[DCDC_NUM]={0};
 
 u8 BattStatusFlag[DCDC_NUM] = {0};	   // 电池状态  1：充满电   0：不满电
 s8 BattNuFlag[DCDC_NUM] = {0};		   // 核容完成标志位  -1:电流小导致核容失败   0:未核容过  	1:核容中   2:核容完成
@@ -35,7 +36,7 @@ u8 gu8_SetDischargeNum[DCDC_NUM] = {0};										 // 设置放电模式次数
 u8 gu8_SetChargeNum[DCDC_NUM] = {0};										 // 设置充电模式次数
 u8 gu8_StatuFlag[DCDC_NUM] = {0};											 // 上电获取状态过一次
 u16 gu16_E2Ptime = 360;														 // 写入EEPROM倒计时
-s16 gs16_SOCtmp[DCDC_NUM] = {0, 0, 0};										 // 电池剩余电量
+s16 gs16_SOCtmp[DCDC_NUM] = {0};										     // 电池剩余电量
 u8 gu8_GetINum[DCDC_NUM] = {0};												 // 获取电池电流次数 超过10次就不发送
 u8 gu8_Itime[DCDC_NUM] = {60, 60, 60, 60, 60, 60, 60, 60};					 // 核容时小电流计时一分钟
 u16 gu16_BACAP[DCDC_NUM] = {0};												 // 核容时放电容量
@@ -960,13 +961,13 @@ void battco::Deal_PriSwit(u8 Dtype)
 					DisChargePri_Now = 1;
 				}
 
-				if (Act_Flag == 1)
-				{
-					if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
-					{
-						gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
-					}
-				}
+				// if (Act_Flag == 1)
+				// {
+				// 	if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
+				// 	{
+				// 		gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
+				// 	}
+				// }
 			}
 		}
 
@@ -977,7 +978,7 @@ void battco::Deal_PriSwit(u8 Dtype)
 			{
 				break;
 			}
-			if (i == DCDC_NUM - 1 && gCoBattPara.gCoBattId[i].DisCharge_priority != DisChargePri_Now) // 若当前优先级下的DCDC没有该放电优先级
+			if (j_num == pModule->m_batdcCount - 1 && gCoBattPara.gCoBattId[i].DisCharge_priority != DisChargePri_Now) // 若当前优先级下的DCDC没有该放电优先级
 			{
 				DisChargePri_Now++;
 				if (DisChargePri_Now > DisMinPri)
@@ -985,13 +986,13 @@ void battco::Deal_PriSwit(u8 Dtype)
 					DisChargePri_Now = 1;
 				}
 
-				if (Act_Flag == 1)
-				{
-					if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
-					{
-						gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
-					}
-				}
+				// if (Act_Flag == 1)
+				// {
+				// 	if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
+				// 	{
+				// 		gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
+				// 	}
+				// }
 			}
 		}
 	}
@@ -1038,7 +1039,7 @@ void battco::Deal_PriSwit(u8 Dtype)
 			{
 				break;
 			}
-			if (i == DCDC_NUM - 1 && gCoBattPara.gCoBattId[i].Charge_priority != ChargePri_Now) // 若当前优先级下的DCDC没有该充电优先级
+			if (j_num == pModule->m_batdcCount - 1 && gCoBattPara.gCoBattId[i].Charge_priority != ChargePri_Now) // 若当前优先级下的DCDC没有该充电优先级
 			{
 				ChargePri_Now++;
 				if (ChargePri_Now > CPrior_Num)
@@ -1146,6 +1147,8 @@ void battco::SOH_cal()
 					if(ChargeFUll[i] == 1)
 					{
 						Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - Current_DisCap[i];
+						gCoBattPara.gCoBattId[i].BattEle = Current_DisCap[i];
+						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);	
 						gCoBattPara.gCoBattId[i].Batt_SOH = (Current_DisCap[i] * 100) / (gCoBattPara.gCoBattId[i].Batt_CAP / 10);
 						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOH, 2);			
 					}
@@ -1616,6 +1619,15 @@ void battco::Batt_DisChargeCo()
 				}
 				else // （即除了优先级-1的电池），或共放模式，或该优先级下的电池一个放空另一个电池电压还没<截止电压+0.5V
 				{
+					if(((BattV[DCbuf[i]]*10)<=gDCDC_para[i].BatMin_V+200 || 
+					gCoBattPara.gCoBattId[i].Batt_SOC <= (gCoBattPara.gCoBattId[i].DisCAP_Count - 10) * 10|| 
+					1000 - gCoBattPara.gCoBattId[i].Batt_SOC <= (gCoBattPara.gCoBattId[i].Safe_CapCoe + 10) * 10)
+					&& SaveICflag[i]==0)//电池电压小于电池测下限电压+0.2V 则保存
+					{
+						SaveICflag[i]=1;
+						gu16_E2Ptime=0;        //保存I2C
+					}
+
 					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V || 
 					gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].DisCAP_Count * 10|| 
 					1000 - gCoBattPara.gCoBattId[i].Batt_SOC <= gCoBattPara.gCoBattId[i].Safe_CapCoe * 10) // 电池电压小于电池测下限电压
@@ -1623,12 +1635,6 @@ void battco::Batt_DisChargeCo()
 
 						gCoBattPara.gCoBattId[i].Batt_SOC = 0;
 						gs16_SOCtmp[i] = 0;
-
-						if(gCoBattPara.gCoBattId[i].DisCharge_priority == DisMinPri && DCDConoff[DCbuf[i]]==0)
-						{
-							pgh52c0->writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
-						}
-
 						if (DCDConoff[DCbuf[i]] != 1)
 						{
 							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ONOFF);
@@ -1827,6 +1833,53 @@ void battco::SetCharge()
 	}
 }
 
+void battco::SetStandby()
+{
+	u8 *pModuleWRANNING = (u8 *)pModuledata->GetDataAddr(WRANNING);
+	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
+	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);			 // 电池电压
+	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);			 // 电池电流
+	u8 *plimitdat = ((u8 *)pModuledata->GetDataAddr(LIMIT_CURR_STATUS)); //
+	u16 I_tmp = 50;
+
+	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+	{
+		u8 i = Deal_OnlineFun(j_num);
+		if (i == 0xff)
+		{
+			continue;
+		}
+		if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // 小于电池测上限电压才设置充电
+		{
+			if(plimitdat[DCbuf[i]] != I_tmp)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
+				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+			}
+			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum[i] < 15) // 不是充电模式的话继续设置
+			{
+				pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
+				for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+				{
+					u8 i = Deal_OnlineFun(j_num);
+					gu8_SetChargeNum[i]++;
+				}
+				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+				break;
+			}
+
+			if (gCoBattPara.gCoBattId[i].DCMode == 0) // 如果是充电模式
+			{
+				if (plimitdat[DCbuf[i]] != 0 && gu8_StatuFlag[i] == 1) // 不等于放电状态的时候可以置15
+				{
+					gu8_SetChargeNum[i] = 15;
+				}
+			}
+		}
+	}
+
+}
+
 void battco::Batt_ChargeCo()
 {
 
@@ -1859,7 +1912,7 @@ void battco::Batt_ChargeCo()
 			}
 		}
 
-		if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV + 50 && Recover_Time == 0) // 母线电压>转充电电压(MINDV + 0.5V) && 维持5分钟  才能开机
+		if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV && Recover_Time == 0) // 母线电压>转充电电压(MINDV + 0.5V) && 维持5分钟  才能开机
 		{
 
 			if (DCDConoff[DCbuf[i]] != 0)
@@ -1912,9 +1965,16 @@ void battco::Batt_ChargeCo()
 				continue;
 			}
 			// 设置充电模式
-			if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV + 50) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
+			if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
 			{
-				this->SetCharge(); // 设置充电
+				if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode)
+				{
+					this->SetCharge(); // 设置充电
+				}
+				else if(SysCurState_para.cur_typeAndclr.st_type == Standby_mode)
+				{
+					this->SetStandby(); // 设置待机
+				}
 			}
 		}
 	}
@@ -1984,7 +2044,7 @@ void battco::Batt_CoPara()
 		{
 			continue;
 		}
-		gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_SOH * gCoBattPara.gCoBattId[i].Batt_CAP / 1000;
+		// gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_SOH * gCoBattPara.gCoBattId[i].Batt_CAP / 1000;
 		gs16_totalI += BUSI[DCbuf[i]] / 10;
 
 		// if (gCoBattPara.gCoBattId[i].BattEle != 0)
@@ -2152,7 +2212,7 @@ void battco::Batt_CoPara()
 		// 	Manual_Nu = 1;
 		// }
 
-		if (lu16p_BusV[DCbuf[i]] * 10 < gCoBattPara.TurnDCharge_BusV) // 母线电压<母排下限值则重置五分钟
+		if (lu16p_BusV[DCbuf[i]] * 10 < syspara_setting.MINDV) // 母线电压<母排下限值则重置五分钟
 		{
 			Recover_Time = syspara_setting.Delayed_boot*60;
 		}
@@ -2229,7 +2289,6 @@ void battco::Batt_Co()
 		}
 		else // 充电
 		{
-
 			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
 				u8 i = Deal_OnlineFun(j_num);
