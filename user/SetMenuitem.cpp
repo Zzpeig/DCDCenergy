@@ -99,22 +99,22 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 	pdisDisPlayData[3] = glimitflag;
 	pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 
-	u16 totalBatCur = 0; 
+	u32 totalBatCur = 0; 
 	u32 Remain_Cap = 0;
-	u32 total_soc = 0;
+	u16 total_soc = 0;
 	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
 
 	for(u8 i = 0; i < pModule->m_batdcCount; i++)
 	{
 		u8 i_num = gbattco.Deal_OnlineFun(i);
 		Remain_Cap += gCoBattPara.gCoBattId[i_num].Batt_SOC*gCoBattPara.gCoBattId[i_num].Batt_CAP;
-		totalBatCur += vAccpdata[Online_addr[i]];
+		totalBatCur += (u32)vAccpdata[Online_addr[i]];
 	}
 	//电池电流
-	*(u16 *)&pdisDisPlayData[5] = totalBatCur;
+	*(u32 *)&pdisDisPlayData[5] = totalBatCur;
 	//SOC
 	total_soc = Remain_Cap/gCoBattPara.Total_Bat_Cap;
-	*(u32 *)&pdisDisPlayData[9] = total_soc;
+	*(u16 *)&pdisDisPlayData[9] = total_soc;
 	//已放电量
 	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.Total_Bat_Cap - Remain_Cap/1000;
 }

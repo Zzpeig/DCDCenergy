@@ -1336,7 +1336,6 @@ u16 static_busV = 0;
 extern u8 changeflag;
 void battco::Set_UpLimitBus()
 {
-	static u16 preval = 0;
 	static u8 flag = 1;
 	u16 BusV = *(u16 *)&gpSysData[DCVOLTAGE]; // 母线电压
 	if (flag)
@@ -1344,7 +1343,7 @@ void battco::Set_UpLimitBus()
 		static_busV = BusV;
 		flag = 0;
 	}
-	u16 UplimitV = (static_busV + syspara_setting.Dis_Vol_Diff * 10) * 10; //1000
+	u16 UplimitV = (static_busV + syspara_setting.Dis_Vol_Diff * 10); //100
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
@@ -1352,25 +1351,30 @@ void battco::Set_UpLimitBus()
 		{
 			continue;
 		}
-		if (preval != gDCDC_para[i].BusMax_V || changeflag)
+		if (UplimitV != gDCDC_para[i].BusMax_V || changeflag)
 		{
-			preval = UplimitV;
 			if (gDCDC_para[i].BusMax_V != UplimitV)
 			{
 				if (UplimitV <= syspara_setting.MAXDV && UplimitV >= syspara_setting.MINDV)
 				{
-					pcanruleln->SetDCDC_Para(0, UplimitV, SET_MAX_V);
+					pcanruleln->SetDCDC_Para(0, UplimitV * 10, SET_MAX_V);
 					pcanruleln->GetDCDC_Para(0, SET_MAX_V);
+					changeflag = 0;
+					break;
 				}
 				else if (UplimitV > syspara_setting.MAXDV)
 				{
 					pcanruleln->SetDCDC_Para(0, syspara_setting.MAXDV * 10, SET_MAX_V);
 					pcanruleln->GetDCDC_Para(0, SET_MAX_V);
+					changeflag = 0;
+					break;
 				}
 				else if (UplimitV < syspara_setting.MINDV)
 				{
 					pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MAX_V);
 					pcanruleln->GetDCDC_Para(0, SET_MAX_V);
+					changeflag = 0;
+					break;
 				}
 			}
 		}
@@ -1851,7 +1855,7 @@ void battco::SetStandby()
 		}
 		if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // 小于电池测上限电压才设置充电
 		{
-			if(plimitdat[DCbuf[i]] != I_tmp)
+			if(gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp)
 			{
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
 				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
@@ -1895,24 +1899,24 @@ void battco::Batt_ChargeCo()
 			continue;
 		}
 
-		if (gDCDC_para[i].BusMin_V != syspara_setting.MINDV) // 需要铅酸先充，再到锂电充
+		if (gDCDC_para[i].BusMin_V != syspara_setting.MINDV * 10) // 需要铅酸先充，再到锂电充
 		{
 			/*  新版升级*/
-			if (gDCDC_para[i].BusMax_V < syspara_setting.MINDV) // 若母排上限<母排下限值，则母排上限与母排下限一致
+			if (gDCDC_para[i].BusMax_V < syspara_setting.MINDV * 10) // 若母排上限<母排下限值，则母排上限与母排下限一致
 			{
-				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV, SET_MAX_V);
+				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MAX_V);
 				pcanruleln->GetDCDC_Para(0, SET_MAX_V);
 				break;
 			}
 			else
 			{
-				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV, SET_MIN_V); // 设置母排下限值
+				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MIN_V); // 设置母排下限值
 				pcanruleln->GetDCDC_Para(0, SET_MIN_V);
 				break;
 			}
 		}
 
-		if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV && Recover_Time == 0) // 母线电压>转充电电压(MINDV + 0.5V) && 维持5分钟  才能开机
+		if (lu16p_BusV[DCbuf[i]] * 10 >= syspara_setting.MINDV * 10 && Recover_Time == 0) // 母线电压>母排下限 && 维持5分钟  才能开机
 		{
 
 			if (DCDConoff[DCbuf[i]] != 0)

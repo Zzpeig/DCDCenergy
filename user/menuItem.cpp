@@ -384,7 +384,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"母线电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
 			SetScreenItem(NULL, (u8 *)"电池电流    %F.2A", (u8 *)"BattCur   %F.2A", &pdisDisPlayData[5], 0, SCREEN_FOUR_BYTE); // 锂电电流
 			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
-			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &pdisDisPlayData[9], 0, SCREEN_FOUR_BYTE); //
+			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &pdisDisPlayData[9], 0, SCREEN_TWO_BYTE); //
 			SetScreenItem(NULL, (u8 *)"电池总容量  %F.1Ah", (u8 *)"BatTotalCap     %D Ah", &gCoBattPara.Total_Bat_Cap, 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"已放电量    %F.1Ah", (u8 *)"Disch Cap1  %F.1Ah", &pdisDisPlayData[13], 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"应放电量    %F.1Ah", (u8 *)"Disch Cap2  %F.1Ah", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);
