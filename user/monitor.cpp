@@ -59,9 +59,7 @@ u16 countdown = 120;
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
-	static u8 battdetectMod = 0;
 	u32 TaskTick = xTaskGetTickCount();
-	u8 batstatus = 3;
 	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
 	u8 *REConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);	
 	if (isfirstar == 0)
@@ -91,7 +89,7 @@ void Monitor::MonitorOnTick(void *prule)
 			{
 				if(REConoff[i] == 0)
 				{
-					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_OFF); // ¹Ø±ÕËùÓÐÕûÁ÷Ä£¿é
+					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_0FF); // ¹Ø±ÕËùÓÐÕûÁ÷Ä£¿é
 				}
 			}
 		}
@@ -339,8 +337,6 @@ void Monitor::SetVPara(void *prule) // ¸¡¾ù³äÎÂ¶È²¹³¢£¬´í·å´ïµ½·ÅµçÉî¶ÈÊ±¸ú×Ùµç³
 		tmpV = gSetequalV * 10 - tmpC * gtmpFactor16 / 100;
 		((CanRuleLn *)prule)->m_vequal = (u32)(tmpV);
 	}
-
-	u16 disbattC = gdisDeep * gSetBattC / 1000;
 }
 
 void Monitor::LimitI(void *prule)
