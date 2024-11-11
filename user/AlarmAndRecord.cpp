@@ -27,6 +27,8 @@ s8 Alarmcount = 0;
 
 u8 module_type[32] = {0};
 
+u8 module_type[32] = {0};
+
 void removeModule(u8 nb) // 从1号开始
 {
 	u8 i, beh[2] = {COMM_BROKEN, BROKEN};
@@ -710,6 +712,23 @@ void OnTickAlarm(void)
 					// 	}
 					// 	moduleBreakFlag |= tmp;
 					// }
+
+					// if ((moduleBreakFlag & tmp) == 0)
+					// {
+					// 	if (moduleType[i] == ACDC)
+					// 	{
+					// 		addAlarm(RECMODULE, i + 1, BROKEN);
+					// 	}
+					// 	else if(moduleType[i] == DCDC)
+					// 	{
+					// 		addAlarm(PHOMODULE, i + 1, BROKEN);
+					// 	}
+					// 	else if(moduleType[i] == BATTDCDC)
+					// 	{
+					// 		addAlarm(DCDCMODULE, i + 1, BROKEN);
+					// 	}
+					// 	moduleBreakFlag |= tmp;
+					// }
 				}
 				else
 				{
@@ -739,11 +758,22 @@ void OnTickAlarm(void)
 					{	
 						if(module_type[i] == ACDC)
 						{
+				{
+					if ((moduleCommBreakFlag & tmp) == 0)
+					{	
+						if(module_type[i] == ACDC)
+						{
 							addAlarm(RECMODULE, i + 1, COMM_BROKEN);
 						}
 						else if(module_type[i] == DCDC)
 						{
+						}
+						else if(module_type[i] == DCDC)
+						{
 							addAlarm(PHOMODULE, i + 1, COMM_BROKEN);
+						}
+						else if(module_type[i] == BATTDCDC)
+						{
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
@@ -767,7 +797,15 @@ void OnTickAlarm(void)
 						}
 						else if(moduleType[i] == DCDC)
 						{
+							module_type[i] = ACDC;
+						}
+						else if(moduleType[i] == DCDC)
+						{
 							minusAlarm(PHOMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
+							module_type[i] = DCDC;
+						}
+						else if(moduleType[i] == BATTDCDC)
+						{
 							module_type[i] = DCDC;
 						}
 						else if(moduleType[i] == BATTDCDC)
@@ -890,40 +928,56 @@ void OnTickAlarm(void)
 			// {
 			// 	minusAlarm(DCDCMODULE, i+1, MODULE_OFF);
 			// }
+			// if (((gu32_DCDCstatu[i] >> 12) & 0x03) == 2) // 关机
+			// {
+			// 	addAlarm(DCDCMODULE, i+1, MODULE_OFF);
+			// }
+			// else
+			// {
+			// 	minusAlarm(DCDCMODULE, i+1, MODULE_OFF);
+			// }
 
 			if ((gu32_DCDCstatu[i] >> 19) & 0x01) // 电池过流
 			{
 				addAlarm(BATTERY_SIDE, i+1, OVERCUR);
+				addAlarm(BATTERY_SIDE, i+1, OVERCUR);
 			}
 			else
 			{
+				minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
 				minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
 			}
 
 			if((gu32_DCDCstatu[i] >> 20) & 0x01) // 母线过流
 			{
 				addAlarm(BUS_SIDE, i+1, OVERCUR);
+				addAlarm(BUS_SIDE, i+1, OVERCUR);
 			}
 			else
 			{
+				minusAlarm(BUS_SIDE, i+1, OVERCUR);
 				minusAlarm(BUS_SIDE, i+1, OVERCUR);
 			}
 
 			if ((gu32_DCDCstatu[i] >> 21) & 0x01) // 电池短路
 			{
 				addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
+				addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
 			}
 			else
 			{
+				minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
 				minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
 			}
 
 			if ((gu32_DCDCstatu[i] >> 22) & 0x01) //母线短路
 			{
 				addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
+				addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
 			}
 			else
 			{
+				minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
 				minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
 			}
 
