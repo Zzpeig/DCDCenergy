@@ -27,8 +27,6 @@ s8 Alarmcount = 0;
 
 u8 module_type[32] = {0};
 
-u8 module_type[32] = {0};
-
 void removeModule(u8 nb) // 从1号开始
 {
 	u8 i, beh[2] = {COMM_BROKEN, BROKEN};
@@ -695,40 +693,6 @@ void OnTickAlarm(void)
 							addAlarm(DCDCMODULE, i + 1, BROKEN);
 						moduleBreakFlag |= tmp;
 					}
-
-					// if ((moduleBreakFlag & tmp) == 0)
-					// {
-					// 	if (moduleType[i] == ACDC)
-					// 	{
-					// 		addAlarm(RECMODULE, i + 1, BROKEN);
-					// 	}
-					// 	else if(moduleType[i] == DCDC)
-					// 	{
-					// 		addAlarm(PHOMODULE, i + 1, BROKEN);
-					// 	}
-					// 	else if(moduleType[i] == BATTDCDC)
-					// 	{
-					// 		addAlarm(DCDCMODULE, i + 1, BROKEN);
-					// 	}
-					// 	moduleBreakFlag |= tmp;
-					// }
-
-					// if ((moduleBreakFlag & tmp) == 0)
-					// {
-					// 	if (moduleType[i] == ACDC)
-					// 	{
-					// 		addAlarm(RECMODULE, i + 1, BROKEN);
-					// 	}
-					// 	else if(moduleType[i] == DCDC)
-					// 	{
-					// 		addAlarm(PHOMODULE, i + 1, BROKEN);
-					// 	}
-					// 	else if(moduleType[i] == BATTDCDC)
-					// 	{
-					// 		addAlarm(DCDCMODULE, i + 1, BROKEN);
-					// 	}
-					// 	moduleBreakFlag |= tmp;
-					// }
 				}
 				else
 				{
@@ -753,11 +717,6 @@ void OnTickAlarm(void)
 				}
 
 				if ((pModule->m_ModuleCommStatus & tmp) == 0) // 通信断开
-				{
-					if ((moduleCommBreakFlag & tmp) == 0)
-					{	
-						if(module_type[i] == ACDC)
-						{
 				{
 					if ((moduleCommBreakFlag & tmp) == 0)
 					{	
@@ -797,15 +756,7 @@ void OnTickAlarm(void)
 						}
 						else if(moduleType[i] == DCDC)
 						{
-							module_type[i] = ACDC;
-						}
-						else if(moduleType[i] == DCDC)
-						{
 							minusAlarm(PHOMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
-							module_type[i] = DCDC;
-						}
-						else if(moduleType[i] == BATTDCDC)
-						{
 							module_type[i] = DCDC;
 						}
 						else if(moduleType[i] == BATTDCDC)
