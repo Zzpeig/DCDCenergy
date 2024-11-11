@@ -314,7 +314,7 @@ enum AlarmBehavior
 	HIGH_VOLT,		// 高压
 	PROTECT,		// 保护
 	OVERCUR,		// 过流
-	MODULE_OFF,		// 模块关闭
+	SHORT_CIRCUIT,	// 短路
 	MAX_BEH
 };
 

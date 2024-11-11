@@ -25,6 +25,8 @@ extern u8 usart3ConnetTimeOut;
 u8 ctrl_bee = 0;
 s8 Alarmcount = 0;
 
+u8 module_type[32] = {0};
+
 void removeModule(u8 nb) // 从1号开始
 {
 	u8 i, beh[2] = {COMM_BROKEN, BROKEN};
@@ -691,6 +693,23 @@ void OnTickAlarm(void)
 							addAlarm(DCDCMODULE, i + 1, BROKEN);
 						moduleBreakFlag |= tmp;
 					}
+
+					// if ((moduleBreakFlag & tmp) == 0)
+					// {
+					// 	if (moduleType[i] == ACDC)
+					// 	{
+					// 		addAlarm(RECMODULE, i + 1, BROKEN);
+					// 	}
+					// 	else if(moduleType[i] == DCDC)
+					// 	{
+					// 		addAlarm(PHOMODULE, i + 1, BROKEN);
+					// 	}
+					// 	else if(moduleType[i] == BATTDCDC)
+					// 	{
+					// 		addAlarm(DCDCMODULE, i + 1, BROKEN);
+					// 	}
+					// 	moduleBreakFlag |= tmp;
+					// }
 				}
 				else
 				{
@@ -716,85 +735,46 @@ void OnTickAlarm(void)
 
 				if ((pModule->m_ModuleCommStatus & tmp) == 0) // 通信断开
 				{
-					if(moduleType[i] == ACDC)
-					{
-						if ((moduleCommBreakFlag & tmp) == 0)
+					if ((moduleCommBreakFlag & tmp) == 0)
+					{	
+						if(module_type[i] == ACDC)
+						{
 							addAlarm(RECMODULE, i + 1, COMM_BROKEN);
-						moduleCommBreakFlag |= tmp;
-					}
-					else if(moduleType[i] == DCDC)
-					{
-						if ((moduleCommBreakFlag & tmp) == 0)
+						}
+						else if(module_type[i] == DCDC)
+						{
 							addAlarm(PHOMODULE, i + 1, COMM_BROKEN);
-						moduleCommBreakFlag |= tmp;
-					}
-					else if(moduleType[i] == BATTDCDC)
-					{
-						if ((moduleCommBreakFlag & tmp) == 0)
+						}
+						else if(module_type[i] == BATTDCDC)
+						{
 							addAlarm(DCDCMODULE, i + 1, COMM_BROKEN);
-						moduleCommBreakFlag |= tmp;
+						}
 					}
+					module_type[i] = 0;
+					moduleCommBreakFlag |= tmp;
 				}
 				else // 通信连接上
 				{
-					
-
-					if(moduleType[i] == ACDC)
+					if ((moduleCommBreakFlag & tmp) != 0)
 					{
-						if ((moduleCommBreakFlag & tmp) != 0)
+						if (moduleType[i] == ACDC)
+						{
 							minusAlarm(RECMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
-						moduleCommBreakFlag &= ~tmp;
-					}
-					else if(moduleType[i] == DCDC)
-					{
-						if ((moduleCommBreakFlag & tmp) != 0)
+							module_type[i] = ACDC;
+						}
+						else if(moduleType[i] == DCDC)
+						{
 							minusAlarm(PHOMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
-						moduleCommBreakFlag &= ~tmp;
-					}
-					else if(moduleType[i] == BATTDCDC)
-					{
-						if ((moduleCommBreakFlag & tmp) != 0)
+							module_type[i] = DCDC;
+						}
+						else if(moduleType[i] == BATTDCDC)
+						{
 							minusAlarm(DCDCMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
-						moduleCommBreakFlag &= ~tmp;
+							module_type[i] = BATTDCDC;
+						}
 					}
+					moduleCommBreakFlag &= ~tmp;
 				}
-
-				//									//模块输出电压低告警
-				//									if(moduleUnderVol[i] ==1)
-				//									{
-				//										if((moduleOutputVolUnderFlag&tmp) == 0)
-				//										{
-				//											addAlarm(MODULE,i+1,LOW_VOLT);
-				//										}
-				//										moduleOutputVolUnderFlag|=tmp;
-				//									}
-				//									else
-				//									{
-				//										if((moduleOutputVolUnderFlag&tmp) != 0)
-				//										{
-				//											minusAlarm(MODULE,i+1,LOW_VOLT);
-				//										}
-				//										moduleOutputVolUnderFlag&=~tmp;
-				//									}
-				//
-				//									//模块输出电压高告警
-				//									if(moduleOverVol[i] ==1)
-				//									{
-				//										if((moduleOutputVolOverFlag&tmp) == 0)
-				//										{
-				//											addAlarm(MODULE,i+1,HIGH_VOLT);
-				//										}
-				//										moduleOutputVolOverFlag|=tmp;
-				//									}
-				//									else
-				//									{
-				//										if((moduleOutputVolOverFlag&tmp) != 0)
-				//										{
-				//											minusAlarm(MODULE,i+1,HIGH_VOLT);
-				//										}
-				//										moduleOutputVolOverFlag&=~tmp;
-				//									}
-
 				tmp <<= 1;
 			}
 		}
@@ -899,49 +879,49 @@ void OnTickAlarm(void)
 				minusAlarm(FLOW_EQUAL, i+1, BROKEN);
 			}
 
-			if (((gu32_DCDCstatu[i] >> 12) & 0x03) == 2) // 关机
-			{
-				addAlarm(DCDCMODULE, i+1, LOW_VOLT);
-			}
-			else
-			{
-				minusAlarm(DCDCMODULE, i+1, LOW_VOLT);
-			}
+			// if (((gu32_DCDCstatu[i] >> 12) & 0x03) == 2) // 关机
+			// {
+			// 	addAlarm(DCDCMODULE, i+1, MODULE_OFF);
+			// }
+			// else
+			// {
+			// 	minusAlarm(DCDCMODULE, i+1, MODULE_OFF);
+			// }
 
 			if ((gu32_DCDCstatu[i] >> 19) & 0x01) // 电池过流
 			{
-				addAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+				addAlarm(BATTERY_SIDE, i+1, OVERCUR);
 			}
 			else
 			{
-				minusAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+				minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
 			}
 
 			if((gu32_DCDCstatu[i] >> 20) & 0x01) // 母线过流
 			{
-				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				addAlarm(BUS_SIDE, i+1, OVERCUR);
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				minusAlarm(BUS_SIDE, i+1, OVERCUR);
 			}
 
 			if ((gu32_DCDCstatu[i] >> 21) & 0x01) // 电池短路
 			{
-				addAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+				addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
 			}
 			else
 			{
-				minusAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
+				minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
 			}
 
 			if ((gu32_DCDCstatu[i] >> 22) & 0x01) //母线短路
 			{
-				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
 			}
 
 			if((gu32_DCDCstatu[i] >> 29) & 0x01) //风扇故障

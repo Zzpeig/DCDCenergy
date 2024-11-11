@@ -145,8 +145,10 @@ const u8 *ALarmnbList[] = {(const u8 *)" ", (const u8 *)"1", (const u8 *)"2", (c
 
 };
 
-const u8 *BehaviorList[] = {(const u8 *)" ", (const u8 *)"过低", (const u8 *)"过高", (const u8 *)"异常", (const u8 *)"断开", (const u8 *)"下电", (const u8 *)"故障", (const u8 *)"通信故障", (const u8 *)"停电", (const u8 *)"供电", (const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", NULL,
-							(const u8 *)" ", (const u8 *)" Low", (const u8 *)" High", (const u8 *)" Abnormal", (const u8 *)" OFF", (const u8 *)" Down", (const u8 *)" Fault", (const u8 *)" COMMError", (const u8 *)" AC OFF", (const u8 *)" PowerSupply", (const u8 *)" LowVolt", (const u8 *)" HighVolt", (const u8 *)" Protect", NULL};
+const u8 *BehaviorList[] = {(const u8 *)" ", (const u8 *)"过低", (const u8 *)"过高", (const u8 *)"异常", (const u8 *)"断开", (const u8 *)"下电", (const u8 *)"故障", (const u8 *)"通信故障", 
+							(const u8 *)"停电", (const u8 *)"供电", (const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", (const u8 *)"过流", (const u8 *)"短路", NULL,
+							(const u8 *)" ", (const u8 *)" Low", (const u8 *)" High", (const u8 *)" Abnormal", (const u8 *)" OFF", (const u8 *)" Down", (const u8 *)" Fault", (const u8 *)" COMMError", 
+							(const u8 *)" AC OFF", (const u8 *)" PowerSupply", (const u8 *)" LowVolt", (const u8 *)" HighVolt", (const u8 *)" Protect", (const u8 *)"Overcur", (const u8 *)"Short_cir",NULL};
 
 void *AlarmMunklis[] = {ALarmList, ALarmnbList, BehaviorList};
 
