@@ -3027,7 +3027,7 @@ void LiBattOnlineJudge(void)
 			break;
 		}
 	}
-
+	
 	for (u8 i = 0; i < battID[1]; i++)
 	{
 		if (((OnlineLiBatt >> i) & 0x01) == 0) // 电池是否存在
@@ -3157,13 +3157,13 @@ void BMS_Task_manual()
 	}
 
 	//首页充放电状态显示
-	if (gs16_totalI < 0)
+	if (gs16_totalI < -2)
 	{
 		gcourrentWorkStatus = 3; // 放电
 	}
 	else 
 	{
-		if (gs16_totalI > 10)
+		if (gs16_totalI > 2)
 		{
 			gcourrentWorkStatus = 0; // 充电
 		}

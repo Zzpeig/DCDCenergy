@@ -72,7 +72,7 @@ extern "C"
 			{
 				continue;
 			}
-			if ((lu16p_BusV[DCbuf[i]] * 10 > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
+			if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
 			{
 				Recover_Time--;
 				break;

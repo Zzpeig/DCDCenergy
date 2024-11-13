@@ -31,7 +31,7 @@ void CAN_Task(void *pvParameters)
 			pcan1->SendData(&rbuf);
 			canRutern = _NONE_;
 		}
-		else if ((gmoduleTPdeay == 0) && ((genableTP == 1) || (gCoBattPara.DCDCgenableTP == 1))) // 使能防盗功能并且计时为0时，才触请求命令激活与绑定
+		else if ((gmoduleTPdeay == 0) && ((genableTP == 1) || (gmoduleTPdeay == 0 &&gCoBattPara.DCDCgenableTP == 1))) // 使能防盗功能并且计时为0时，才触请求命令激活与绑定
 		{
 			if (genableTP == 1) // 整流使能防盗
 			{
@@ -71,6 +71,7 @@ void CAN_Task(void *pvParameters)
 				}
 				else
 				{
+					DCDCpid->st_systemType = 2; // 整流模块
 					pcan1->SendData(&rbuf);
 				}
 			}
@@ -88,10 +89,11 @@ void CAN_Task(void *pvParameters)
 			}
 			else
 			{
+				DCDCpid->st_systemType = 2; // 整流模块
 				pcan1->SendData(&rbuf);
 			}
 		}
-		else if ((gmoduleTPdeay2 == 0) && (genableTP == 1))
+		else if ((gmoduleTPdeay2 == 0) && (genableTP == 1 || gCoBattPara.DCDCgenableTP==1))
 		{
 			gmoduleTPdeay2 = -1;
 
@@ -112,10 +114,13 @@ void CAN_Task(void *pvParameters)
 			else
 			{
 				pcanruleln->ModudleTP3(&rbuf, 0); // 查询模块序列号
+				DCDCpid->st_systemType = 2; // 整流模块
 				pcan1->SendData(&rbuf);
 				pcanruleln->ModudleTP3(&rbuf, 3); // 查询锁定延时时间
+				DCDCpid->st_systemType = 2; // 整流模块
 				pcan1->SendData(&rbuf);
 				pcanruleln->ModudleTP3(&rbuf, 4); // 查询模块绑定状态
+				DCDCpid->st_systemType = 2; // 整流模块
 				pcan1->SendData(&rbuf);
 			}
 		}

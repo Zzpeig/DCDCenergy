@@ -339,6 +339,10 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 				u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(ONOFF));
 				pv8dat[testaddr] = 0; // 开机
+				pv8dat=((u8 *)pdatabase->GetDataAddr(PHASEPOSITION));
+				pv8dat[testaddr]=0;
+				gmoduleTPdeay=5;
+				gdcdcmoduleTPdeay=5;
 			}
 			return _NONE_;
 		}
@@ -1491,8 +1495,8 @@ bool CanRuleLn::SendCmd(PCanBuf pCanbuf, DATABASE *pdatabase) // 模块地址从1开始
 	u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(MODULETYPE)); // 将模块类型暂存OTHERS项中
 	if (m_setAddr > 0)
 		m_prol = pv8dat[m_setAddr - 1];
-	else
-		m_prol = ACDC;
+//	else
+//		m_prol = ACDC;
 	if (m_isCmd == 0)
 		return false;
 	if (m_isCmd < 0)
@@ -1538,6 +1542,10 @@ void CanRuleLn::OnTick(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 void CanRuleLn::SetModuleOnOff(u8 sn, u8 act)
 {
+	if(sn == 0)
+	{
+		m_prol = ACDC;
+	}
 	m_setAddr = sn;
 	m_setCmd = SET_ONOFF;
 	m_isCmd = 1;

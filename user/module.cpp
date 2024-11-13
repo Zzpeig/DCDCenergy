@@ -413,6 +413,13 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
 				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
 				((CanRuleLn *)pruleCtrl)->m_setData = 2; // иа╣ф
+				
+				if(genableTP==1)
+				{
+					  memset(gmoduleSN,0x20,16);
+					  gmoduleSN[16]='\0';
+					  gmoduleTPdeay2=5;
+				}
 			}
 		}
 	}

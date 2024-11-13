@@ -68,7 +68,7 @@ void Monitor::MonitorOnTick(void *prule)
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
 	}
 
-	if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode || SysCurState_para.cur_typeAndclr.st_type == 0)
+	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
 	{
 		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 		{
@@ -76,7 +76,8 @@ void Monitor::MonitorOnTick(void *prule)
 			{
 				if(REConoff[i] == 1)
 				{
-					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_0N); // 打开所有整流模块
+					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
+					break;
 				}
 			}
 		}
@@ -89,7 +90,8 @@ void Monitor::MonitorOnTick(void *prule)
 			{
 				if(REConoff[i] == 0)
 				{
-					((CanRuleLn *)prule)->SetModuleOnOff(i, MODULE_0FF); // 关闭所有整流模块
+					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
+					break;
 				}
 			}
 		}

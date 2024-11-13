@@ -375,7 +375,7 @@ u8 setMenu(Item **ppItem)
 		for(int i = 0; i < pModule->m_batdcCount; i++)
 		{
 			u8 i_num = gbattco.Deal_OnlineFun(i);
-			Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 10;
+			Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
 		}
 		*((u16 *)&pdisDisPlayData[15]) = Batt_Discharge_Cap;
 
@@ -461,7 +461,7 @@ u8 setMenu(Item **ppItem)
 	{
 		pSMRMenu = pdisPlayItem;
 		pdisDisPlayData[13] = 0; // 开关机电动标志，由第6条菜单触发
-		for (u8 i = 0; i < 12; i++)
+		for (u8 i = 0; i < 31; i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}
@@ -542,7 +542,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"温度     %F.2℃", (u8 *)"Temp     %F.2℃", &pdisDisPlayData[10], 0, SCREEN_TWO_BYTE);					// 10  11
 			// SetScreenItem(NULL, (u8 *)"累充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[22], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
 			// SetScreenItem(NULL, (u8 *)"累放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[26], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
-			if (genableTP == 1)																												// 启用防盗功能时，才显才解绑口令
+			if (gCoBattPara.DCDCgenableTP == 1)																												// 启用防盗功能时，才显才解绑口令
 			{
 				SetScreenItem(NULL, (u8 *)"M/SN:%l", NULL, MSNList, NULL, NONE_DO);
 				SetScreenItem(NULL, (u8 *)"解绑状态:%l", (u8 *)"UnbindStatus:%l", ModuletPList, &pdisDisPlayData[31], NONE_DO);
@@ -601,9 +601,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_E), NEXT_SCREEN);				//	26 27 28 29
-			
 			SetScreenItem(NULL);				  // 结束
-			SetScreenItemSelectFirst(pBDCDCMenu); // 设置为选择翻页
 			return 1;
 		}
 		else
@@ -622,9 +620,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_I), NEXT_SCREEN);				//	26 27 28 29
-			
 			SetScreenItem(NULL);				  // 结束
-			SetScreenItemSelectFirst(pBDCDCMenu); // 设置为选择翻页
 			return 1;
 		}
 		else
@@ -755,8 +751,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"放电限流系数 %F.1", NULL, (u8 *)&pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 7 8
 			SetScreenItem(NULL, (u8 *)"充电优先级   %D", NULL, (u8 *)&pdisDisPlayData[3], NULL, MODIFI_PARA);						 // 3
 			SetScreenItem(NULL, (u8 *)"放电优先级   %D", NULL, (u8 *)&pdisDisPlayData[4], NULL, MODIFI_PARA);						 // 4
-			SetScreenItem(NULL, (u8 *)"电池侧上限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
-			SetScreenItem(NULL, (u8 *)"电池侧下限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
+			SetScreenItem(NULL, (u8 *)"电池侧下限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
+			SetScreenItem(NULL, (u8 *)"电池侧上限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
 			SetScreenItem(NULL, (u8 *)"放电深度系数 %D%", NULL, (u8 *)&pdisDisPlayData[11], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 11  12
 			SetScreenItem(NULL, (u8 *)"安全容量系数 %D%", NULL, (u8 *)&pdisDisPlayData[9], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 9  10
 			SetScreenItem(NULL); // 结束
@@ -814,8 +810,8 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pSYSPARA, (u8 *)"充电模式   %l", NULL, DcdcModelist, &pdisDisPlayData[0], MODIFI_PARA); // 0
 			SetScreenItem(NULL, (u8 *)"放电模式 %l", NULL, DcdcModelist1, &pdisDisPlayData[1], MODIFI_PARA);			  // 1
-			SetScreenItem(NULL, (u8 *)"延时开机 %D分钟", NULL, &pdisDisPlayData[2], NULL, MODIFI_PARA);		  // 2
-			SetScreenItem(NULL, (u8 *)"放电压差 %F.1", NULL, &pdisDisPlayData[3], NULL, MODIFI_PARA);			  // 3 4
+			SetScreenItem(NULL, (u8 *)"延时开机 %D分钟", NULL, &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_ONE_BYTE);		  // 2
+			SetScreenItem(NULL, (u8 *)"放电压差 %F.1V", NULL, &pdisDisPlayData[3], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 3 4
 			SetScreenItem(NULL, (u8 *)"MAXDV %F.2V", NULL, &pdisDisPlayData[5], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 5 6
 			SetScreenItem(NULL, (u8 *)"MINDV %F.2V", NULL, &pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 7 8
 			SetScreenItem(NULL); // 结束

@@ -151,7 +151,7 @@ u8 battGroud = 1;
 
 ChEnable chenble = {1, 1, 1, 1, 1, 1, 1, 1};
 u8 monitor_addr = 1;
-u8 gcheckBatt = 0;	  // 电池在线检测位
+
 u8 gbootBattCap = 30; // 85%
 u8 branch[8] = {0, 0, 0, 0, 0, 0, 0, 0};
 u8 range[4] = {2, 0, 0, 0};

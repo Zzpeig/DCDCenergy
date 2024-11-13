@@ -726,13 +726,7 @@ void OnTickAlarm(void)
 						}
 						else if(module_type[i] == DCDC)
 						{
-						}
-						else if(module_type[i] == DCDC)
-						{
 							addAlarm(PHOMODULE, i + 1, COMM_BROKEN);
-						}
-						else if(module_type[i] == BATTDCDC)
-						{
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
@@ -743,28 +737,28 @@ void OnTickAlarm(void)
 				}
 				else // 通信连接上
 				{
-					for (u8 j = 0; j < ModuleOnlineMessage[2]; j++)
-					{
-						module_type[i] = moduleType[i];
-					}
+					module_type[i] = moduleType[i];
 					if ((moduleCommBreakFlag & tmp) != 0)
 					{
 						if (moduleType[i] == ACDC)
 						{
 							minusAlarm(RECMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
 							module_type[i] = ACDC;
+							moduleCommBreakFlag &= ~tmp;
 						}
 						else if(moduleType[i] == DCDC)
 						{
 							minusAlarm(PHOMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
 							module_type[i] = DCDC;
+							moduleCommBreakFlag &= ~tmp;
 						}
 						else if(moduleType[i] == BATTDCDC)
 						{
 							minusAlarm(DCDCMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
 							module_type[i] = BATTDCDC;
+							moduleCommBreakFlag &= ~tmp;
 						}
-						moduleCommBreakFlag &= ~tmp;
+						
 					}
 				}
 				tmp <<= 1;

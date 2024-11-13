@@ -99,24 +99,28 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 	pdisDisPlayData[3] = glimitflag;
 	pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 
-	u32 totalBatCur = 0; 
+	s32 totalBatCur = 0; 
 	u32 Remain_Cap = 0;
 	u16 total_soc = 0;
-	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
+	s16 *vpdata = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);
 
+	
+	
+	
+	
 	for(u8 i = 0; i < pModule->m_batdcCount; i++)
 	{
 		u8 i_num = gbattco.Deal_OnlineFun(i);
 		Remain_Cap += gCoBattPara.gCoBattId[i_num].Batt_SOC*gCoBattPara.gCoBattId[i_num].Batt_CAP;
-		totalBatCur += (u32)vAccpdata[Online_addr[i]];
+		totalBatCur += vpdata[Online_addr[i]];
 	}
 	//电池电流
-	*(u32 *)&pdisDisPlayData[5] = totalBatCur;
+	*(s32 *)&pdisDisPlayData[5] = totalBatCur;
 	//SOC
 	total_soc = Remain_Cap/gCoBattPara.Total_Bat_Cap;
 	*(u16 *)&pdisDisPlayData[9] = total_soc;
 	//已放电量
-	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.Total_Bat_Cap - Remain_Cap/1000;
+	*(u16 *)&pdisDisPlayData[13] = (gCoBattPara.Total_Bat_Cap * 1000 - Remain_Cap)/1000;
 }
 
 extern u8 ChargeCoe;
@@ -1228,7 +1232,6 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 
 	u16 I_tmp = 0;
 	u16 Avr_tmp = 0; // 均流值
-
 	// 消除由于第一行产生意外产生的确认标志
 	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &DCDC_List) && (genterflag == 1))
 	{
@@ -1257,10 +1260,11 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 		CheckParaBoundary((u16 *)&pdisDisPlayData[1], 0, 10000);
 		if (genterflag == 1)
 		{
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];	
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
-			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 0;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];
 			gCoBattPara.gCoBattId[Addr_tmp].BattEle = *(u16 *)&pdisDisPlayData[1];
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
+			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 1000;
+			
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH, 2);
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattCAP, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP, 2);
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].BattEle, 2);
@@ -1403,12 +1407,12 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 				// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI);
 				// }
 			}
-			else if (gCoBattPara.DisCharge_Mode == 1 || gCoBattPara.DisCharge_Mode == 3) // 手动共放，手动优先放
-			{
-				Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
-				Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI);
-			}
+//			else if (gCoBattPara.DisCharge_Mode == 1 || gCoBattPara.DisCharge_Mode == 3) // 手动共放，手动优先放
+//			{
+//				Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10;
+//				Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+//				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI);
+//			}
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisCAPCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCAP_Count, 1);
 		}
 	}
@@ -1669,6 +1673,7 @@ void SetBattCoMenu(Screen *pCurrentScreen)
 }
 */
 extern u8 array_address[2];
+extern u32 OnlineLiBatt;
 void GetBat(Screen *pCurrentScreen)
 {
 	u16 arr_temp[16] = {0};
@@ -1684,6 +1689,9 @@ void GetBat(Screen *pCurrentScreen)
 	{
 		array_address[0] = array_address[1];
 	}
+	
+	if(OnlineLiBatt == 0)
+		battHasComm = 0;
 
 	if(battHasComm==0)
 		 array_address[1]=pModule->m_batdcCount;	//电池无通讯，采用DCDC数
@@ -1863,7 +1871,7 @@ void SetSysPara(Screen *pCurrentScreen)
 		genterflag = 0;
 	}
 	// 延时开机
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&pdisDisPlayData[2]&& genterflag == 1)
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[2]&& genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[2], 0, 60);
 		if (genterflag == 1)
@@ -1875,7 +1883,7 @@ void SetSysPara(Screen *pCurrentScreen)
 		}
 	}
 	// 放电压差
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&pdisDisPlayData[3] && genterflag == 1)
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[3] && genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[3], 1, 50); // 0.5
 		if (genterflag == 1)

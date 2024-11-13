@@ -767,7 +767,7 @@ extern u16 ipPort;
 extern u16 recoverbat;
 
 extern u8 delayPassWord;
-extern u8 gcheckBatt;
+
 extern u8 UpdateFlag;
 
 extern u8 gmSN[17];

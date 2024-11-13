@@ -679,7 +679,8 @@ void h52c0::InitPara(void)
 			gCoBattPara.gCoBattId[i].BattEle = 1000;
 			gCoBattPara.gCoBattId[i].Charge_Count = 1;
 			gCoBattPara.gCoBattId[i].Charge_priority = 1;
-			gCoBattPara.gCoBattId[i].DisCAP_Count = 10;			// 放电容量系数
+			gCoBattPara.gCoBattId[i].DisCAP_Count = 100;			// 放电容量系数
+			gCoBattPara.gCoBattId[i].Safe_CapCoe = 20;			// 安全容量系数
 			gCoBattPara.gCoBattId[i].DisCharge_cutoffV = 43200; // 截止电压
 			gCoBattPara.gCoBattId[i].DisCharge_Count = 10;
 			//gCoBattPara.gCoBattId[i].NuDisCharge_Count = 10;
