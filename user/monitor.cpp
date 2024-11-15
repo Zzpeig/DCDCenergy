@@ -56,6 +56,7 @@ void Monitor::Init()
 }
 
 u16 countdown = 120;
+extern u8 standby_flag;
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
@@ -68,7 +69,7 @@ void Monitor::MonitorOnTick(void *prule)
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
 	}
 
-	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1)
 	{
 		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 		{

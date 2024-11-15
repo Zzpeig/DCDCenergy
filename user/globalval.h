@@ -487,6 +487,8 @@ typedef struct
 	u16 Dis_Vol_Diff; // discharge voltage difference
 	u16 MAXDV;
 	u16 MINDV;
+	u8 DisCAP_Coe;	   // 放电容量系数
+	u8 SafeCap_Coe;	   // 安全容量系数
 }SysPara;
 
 typedef struct
