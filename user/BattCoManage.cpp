@@ -43,6 +43,7 @@ u16 gu16_BACAP[DCDC_NUM] = {0};												 // 核容时放电容量
 u8 DCDC_List[2] = {1, DCDC_NUM};											 // 列表
 u8 Save_Flag = 0;															 // 修改过参数标志位
 s16 gs16_totalI = 0;														 // 母线总电流
+s16 gs16_totalBatI = 0;
 u8 ShutDownFlag = 0;														 // 模块自动转放电，认为停电进入放电控制逻辑
 u8 BattLowVFlag[DCDC_NUM] = {0};											 // 双向DCDC电池欠压
 u16 Downtime = 1800;														 // 停电恢复判断下拉间隔时间
@@ -95,7 +96,7 @@ bool battco::SetDisCharge()
 	u16 Prilimit = 0;
 	u16 LowPrilimit = 0;
 	// 超放电限流值处理
-	if (gCoBattPara.DisCharge_Mode == 2 || gCoBattPara.DisCharge_Mode == 3)
+	if (gCoBattPara.DisCharge_Mode == 1)
 	{
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
@@ -147,7 +148,7 @@ bool battco::SetDisCharge()
 			OverLimt_Flag = 0;
 		}
 	}
-	if (gCoBattPara.DisCharge_Mode == 0 || gCoBattPara.DisCharge_Mode == 1) // 手动/自动共放模式
+	if (gCoBattPara.DisCharge_Mode == 0) // 手动/自动共放模式
 	{
 
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -177,7 +178,7 @@ bool battco::SetDisCharge()
 			}
 		}
 	}
-	else if (gCoBattPara.DisCharge_Mode == 2 || gCoBattPara.DisCharge_Mode == 3) // 优先放电模式
+	else if (gCoBattPara.DisCharge_Mode == 1) // 优先放电模式
 	{
 
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -218,12 +219,6 @@ bool battco::SetDisCharge()
 
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
 					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-				}
-
-				if (gDCDC_para[i].BusMax_V != Pb_V)
-				{
-					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, Pb_V, SET_MAX_V);
-					pcanruleln->GetDCDC_Para(0, SET_MAX_V);
 				}
 
 				if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMin_V + gCoBattPara.gCoBattId[i].Batt_LowDiffer && DCDConoff[DCbuf[i]] != 0) // 关机就开机  后续增加压差指令！！！
@@ -996,7 +991,7 @@ void battco::Batt_DisChargeCo()
 					}
 				}
 
-				if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && (gCoBattPara.DisCharge_Mode == 2 || gCoBattPara.DisCharge_Mode == 3)) // 该优先级下的电池  并且小于放电优先级才Change
+				if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && (gCoBattPara.DisCharge_Mode == 1)) // 该优先级下的电池  并且小于放电优先级才Change
 				{
 					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V + 500 && DisChargePri_Now < DisMinPri) // 低于下限电压+0.5V开启下一优先级    最低优先级要放空了才能切换下一优先级
 					{
@@ -1380,6 +1375,7 @@ void battco::Batt_CoPara()
 	gs16_totalI = 0;
 	u16 lu16_TmpData = 0;
 	u16 totalcap_tmp = 0;
+	s16 totalbatI_tmp = 0;
 	
 	memset(Online_addr, 0xFE, sizeof(Online_addr));
 	SOH_cal();
@@ -1420,6 +1416,8 @@ void battco::Batt_CoPara()
 		}
 		// gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_SOH * gCoBattPara.gCoBattId[i].Batt_CAP / 1000;
 		gs16_totalI += BUSI[DCbuf[i]] / 100;
+		totalbatI_tmp += BattI[DCbuf[i]];
+		gs16_totalBatI = totalbatI_tmp;
 		totalcap_tmp += gCoBattPara.gCoBattId[i].Batt_CAP;
 		if(j_num == pModule->m_batdcCount - 1)
 		{
@@ -1493,7 +1491,7 @@ void battco::Batt_CoPara()
 			pcanruleln->GetDCDC_Para(0, SET_BATTLOWDIFFER);
 		}
 
-		if (gCoBattPara.DisCharge_Mode == 0 || gCoBattPara.DisCharge_Mode == 2) // 自动共放，自动优先级放电模式
+		if (gCoBattPara.DisCharge_Mode == 0 || gCoBattPara.DisCharge_Mode == 1) // 自动共放，自动优先级放电模式
 		{
 			lu16_TmpData = gCoBattPara.gCoBattId[i].BattEle;
 			lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);

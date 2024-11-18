@@ -553,7 +553,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(WRANNING));
 					if ((tmpdat & 0xF4F9FFFF) != 0) // 嗤御少
 					{
-						pv8dat[testaddr] = 1; // 御少	
+						pv8dat[testaddr] |= 0x01; // 御少	
 						for(u8 i=0;i<DCDC_NUM;i++)
 						{
 							if(DCbuf[i]==testaddr )
@@ -564,7 +564,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					}
 					else
 					{
-						pv8dat[testaddr] = 0; // 涙御少
+						pv8dat[testaddr] &= 0xFE; // 涙御少
 						for(u8 i=0;i<DCDC_NUM;i++)
 						{
 							if(DCbuf[i]==testaddr && Alarm_Flag[i] == 1)

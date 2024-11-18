@@ -88,6 +88,7 @@ u8 CheckParaBoundary8(u8 *para, u8 l, u8 h)
 
 extern u8 char_error_flag;
 extern u32 Remain_Cap;
+extern s16 gs16_totalBatI;
 void SetDCDMenu(Screen *pCurrentScreen) // 首页
 {
 	pdisDisPlayData[0] = gcourrentWorkStatus;
@@ -99,19 +100,14 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 	pdisDisPlayData[3] = glimitflag;
 	pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 
-	s32 totalBatCur = 0; 
-	// u32 Remain_Cap = 0;
-	// u16 total_soc = 0;
 	s16 *vpdata = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);
 
 	for(u8 i = 0; i < pModule->m_batdcCount; i++)
 	{
 		u8 i_num = gbattco.Deal_OnlineFun(i);
-		// Remain_Cap += gCoBattPara.gCoBattId[i_num].Batt_SOC*gCoBattPara.gCoBattId[i_num].Batt_CAP;
-		totalBatCur += vpdata[Online_addr[i]];
 	}
 	//电池电流
-	*(s32 *)&pdisDisPlayData[5] = totalBatCur;
+	*(s32 *)&pdisDisPlayData[5] = gs16_totalBatI;
 	//SOC
 	// total_soc = Remain_Cap/gCoBattPara.Total_Bat_Cap;
 	// *(u16 *)&pdisDisPlayData[9] = total_soc;
@@ -1625,14 +1621,7 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1) // 放电模式：自动共放，手动共放，自动优先放，手动优先放
 	{
-		if(pdisDisPlayData[1] == 0)
-		{
-			gCoBattPara.DisCharge_Mode = 0;
-		}
-		else
-		{
-			gCoBattPara.DisCharge_Mode = 2;
-		}
+		gCoBattPara.DisCharge_Mode = pdisDisPlayData[1];
 		DisChargePri_Now = 1; // 避免对共放有影响
 		pgh52c0->writeI2C2(COMGPARA_START + DisChargeMode, &gCoBattPara.DisCharge_Mode, 1);
 		genterflag = 0;

@@ -29,6 +29,7 @@ u32 powrlimitB; /*B相限流值**/
 u32 powrlimitC; /*C相限流值**/
 ;
 extern u8 char_error_flag;
+extern s16 gs16_totalBatI;
 
 Monitor::Monitor()
 {
@@ -385,8 +386,10 @@ void Monitor::LimitI(void *prule)
 		{
 			if (pv8dat[addr] == 0) // 查找开机的模块数
 			{
-				*((s16 *)&gpSysData[LOADCURR]) += (vpdata[addr] / 10); // 总模块电流 总电流单位取 0.1A
-
+				if(v8data[addr] != BATTDCDC)
+				{
+					*((s16 *)&gpSysData[LOADCURR]) += (vpdata[addr] / 10); // 总模块电流 总电流单位取 0.1A
+				}
 				if (v8data[addr] == ACDC) // 整流模块数量统计
 				{
 					msmrCount++;
@@ -457,7 +460,8 @@ void Monitor::LimitI(void *prule)
 	u16 battlimit;
 
 	// m_ploadI=(u16 *)&gpSysData[USER_CURR];  m_ploadI 与 gpSysData[USER_CURR]相绑定
-	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (*m_pbattI) - ((u16)(RealTimeBatcur / 10)); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+//	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (*m_pbattI) - ((u16)(RealTimeBatcur / 10)); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
 
 	if ((msmrCount > 0) || (mscrCount > 0)) // 模块数量大于0，即最小存在一个模块（整流模块 光伏模块）  市电停电不存在模块
 	{

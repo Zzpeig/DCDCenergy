@@ -262,7 +262,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		// 模块限流与故障
 		u8 *pv8 = (u8 *)pdata->GetDataAddr(WRANNING);
 
-		if (pv8[addr] == 0) // 无告警时显示限流状态，是否正常
+		if ((pv8[addr] & 0x01) == 0) // 无告警时显示限流状态，是否正常
 		{
 			m_prfreshdata[0] = plimitdat[addr];
 		}
