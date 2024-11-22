@@ -109,7 +109,7 @@ enum DCDCPARA_index
 typedef struct
 {
 	u8 Charge_Mode;		// 充电模式 共充  单充 0
-	u8 DisCharge_Mode;	// 放电模式 自动共放 手动共放 自动优先级放  手动优先级放电 1
+	u8 DisCharge_Mode;	// 放电模式 自动共放  自动优先级放 1
 	u8 Import_CapCount; // 重要负载预留容量 （比例）2
 	u16 TurnDCharge_BusV; // 母排下限值（转放电电压）4 5
 	u16 TurnCharge_BusV;  // （转充电电压）6 7
@@ -154,9 +154,9 @@ extern u16 Downtime;
 extern u8 ShutDownFlag;
 extern u16 BattLowDiffer[DCDC_NUM];
 extern u16 Recover_Time;
+extern u8 delayStart_Flag[DCDC_NUM];
 extern u8 gu16_DownTime;
 extern u8 DownFlag;
-extern u8 gu8_Act_AllowFlag;
 extern u8 Alarm_Flag[DCDC_NUM];
 extern u8 Soc_Delay[DCDC_NUM];
 extern u8 Overtime;

@@ -3,8 +3,8 @@
 
 #define USE_OPT 1 // 定议是否使用光伏
 
-u32 romveModuleMasklist;
 
+u32 romveModuleMasklist;
 u8 testaddr = 0;
 
 u32 TOT_ModulePower = 0; // 光伏与整流的电能累计值
@@ -1388,7 +1388,7 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 				{
 					if (prol == DCDC) // m_vfloat+=500;
 					{
-						plndat->st_cmdData = bswap_32(m_vfloat + 1000); // 浮充模式，光伏电压为浮充电压+1V qpz
+						plndat->st_cmdData = bswap_32(m_vfloat + 1500); // 浮充模式，光伏电压为浮充电压+1V qpz
 					}
 					else if(prol==ACDC)
 					{

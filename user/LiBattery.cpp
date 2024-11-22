@@ -44,7 +44,7 @@ u8 send_addr[33] = {0}; // 前32个为需要设置的地址，第33个为需要设置的个数 用于控
 
 // 计算收益和发电量
 
-u8 save_day_record_flag = 0; // 一天标志位
+u8 save_day_record_flag = 1; // 一天标志位
 u8 Day_Record_Flag = 1;
 
 //////////
@@ -109,6 +109,7 @@ extern u16 PowerIN_Timer;
 extern SysProfit gMOnCal;
 extern u8 saveDaySu;
 extern u8 saveMonSu;
+extern u16 Cur_BusV;
 //==================================光伏多余电量对电池充电==============================//
 
 // 置0 -> 退出光伏多余电量对电池充电
@@ -1409,6 +1410,7 @@ void *DuleWithDataBattery(u8 *pdat, u16 *plen)
  */
 u8 pre_mode_manual = 0, pre_clr_manual = 0, pre_stagger_mode = 0, pre_onlineBatNum = 0;
 extern u8 calAHFlag;
+extern u8 ModeSwitch_Flag;
 void calc_InDischarAH_manual()
 {
 	u32 inah_temp = 0;
@@ -1442,7 +1444,7 @@ void calc_InDischarAH_manual()
 	}
 	else
 	{
-		if (nextFlag == 0) // 未获取到模拟量信息不做判断
+		if (nextFlag == 0 && battHasComm == 1) // 未获取到模拟量信息不做判断
 		{
 			return;
 		}
@@ -1478,15 +1480,15 @@ void calc_InDischarAH_manual()
 			AHUsedOutFlag = 0;		  // 保证市电停电和切换错峰时可以正常计算总放
 			if (char_error_flag == 0) // 停电后不进行错峰转换
 			{
-
+				
 				pre_mode_manual = cur_mode;
 				pre_clr_manual = cur_clr;
 				pre_stagger_mode = ACRunMode;
+				ModeSwitch_Flag = 0;	
 				// 模式切换要重新赋值
 				SysCurState_para.cur_stagger = ACRunMode;													// 当前错峰模式
 				SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
 				SysCurState_para.cur_typeAndclr.st_clr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
-				; // 当前充放系数
 				CLR_Now = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
 				Fun_Clear_Pho_ChargeCur();
 			}
@@ -1650,9 +1652,9 @@ void get_send_addr(u8 type1, u8 in_numb)
  */
 u8 check_mos_manual()
 {
-	u8 bat_temp, rtr = 1, check_temp;
+	u8 bat_temp, rtr = 1;
 	bat_temp = battID[1];
-	check_temp = check_vbus_manual();
+	// check_temp = check_vbus_manual();
 	//	TypeAndClr temp = gsPeakTimeInteval[cur_b].st_tyclr[cur_s];
 
 	// Power_Monitoring_Para_Bat[i].State_BMS[2] & 0x0080;
@@ -1821,7 +1823,6 @@ u8 check_clr_manual()
 
 void Set_ChargeMos_BMS(u8 in_addr, u8 in_act) // 设置充电MOS管的开关
 {
-	u8 temp2;
 	//	TypeAndClr tyclr;
 	//	tyclr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s];
 	if (in_addr == 0)
@@ -2320,37 +2321,54 @@ void Fun_Clear_Pho_ChargeCur()
 s8 Fun_Get_AbleCharge_BatteryAdd()
 {
 	s8 setaddr = -1;
-	// u16 min_soc = AD_Quan_Data[0].SOC;
-	u16 min_soc = 10000;
-
-	for (u8 i = 0; i < battID[1]; i++)
+	if(battHasComm == 1)
 	{
-		// 电池组出现过压告警/保护 || SOC==100，清空充电电流
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&
-			((AD_Quan_Data[i].State_BMS[4] & 0x0001) != 0 ||	  // 单体过压告警
-			 (AD_Quan_Data[i].BMS_Protect_state & 0x0001) != 0 || // 单体过压保护
-			 AD_Quan_Data[i].SOC == 10000))
+		u16 min_soc = 10000;
+
+		for (u8 i = 0; i < battID[1]; i++)
 		{
-			if (Pho_ExcessPower_ChargeCur[i] != 0)
+			// 电池组出现过压告警/保护 || SOC==100，清空充电电流
+			if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&
+				((AD_Quan_Data[i].State_BMS[4] & 0x0001) != 0 ||	  // 单体过压告警
+				 (AD_Quan_Data[i].BMS_Protect_state & 0x0001) != 0 || // 单体过压保护
+				 AD_Quan_Data[i].SOC == 10000))
 			{
-				Pho_ExcessPower_ChargeCur[i] = 0;
+				if (Pho_ExcessPower_ChargeCur[i] != 0)
+				{
+					Pho_ExcessPower_ChargeCur[i] = 0;
+				}
+			}
+			// 挑选符合条件的电池
+			if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&		// 电池在线
+				(AD_Quan_Data[i].State_BMS[3] & 0x0010) == 0 &&			// 无断路器告警
+				AD_Quan_Data[i].SOC <= min_soc &&						// SOC最低
+				AD_Quan_Data[i].SOC < 10000 &&							// 电池未充满
+				(AD_Quan_Data[i].State_BMS[4] & 0x0001) == 0 &&			// 单体过压告警
+				(AD_Quan_Data[i].BMS_Protect_state & 0x0001) == 0 &&	// 单体过压保护
+				(Pho_ExcessPower_ChargeCur[i] < batt_cap * 20 / 100) && // 电池最大加12A
+				(Pho_ExcessPower_ChargeCur[i] >= 0))
+			{
+				min_soc = AD_Quan_Data[i].SOC;
+				setaddr = i + 1;
 			}
 		}
-		// 挑选符合条件的电池
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&		// 电池在线
-			(AD_Quan_Data[i].State_BMS[3] & 0x0010) == 0 &&			// 无断路器告警
-			AD_Quan_Data[i].SOC <= min_soc &&						// SOC最低
-			AD_Quan_Data[i].SOC < 10000 &&							// 电池未充满
-			(AD_Quan_Data[i].State_BMS[4] & 0x0001) == 0 &&			// 单体过压告警
-			(AD_Quan_Data[i].BMS_Protect_state & 0x0001) == 0 &&	// 单体过压保护
-			(Pho_ExcessPower_ChargeCur[i] < batt_cap * 20 / 100) && // 电池最大加12A
-			(Pho_ExcessPower_ChargeCur[i] >= 0))
-		{
-			min_soc = AD_Quan_Data[i].SOC;
-			setaddr = i + 1;
-		}
+		return setaddr;
 	}
-	return setaddr;
+	else
+	{
+		u8 i=0,j=0;
+		for (i = 0; i < pModule->m_batdcCount; i++)
+		{
+			j = gbattco.Deal_OnlineFun(i);
+			if (gCoBattPara.gCoBattId[j].Charge_priority == ChargePri_Now)
+			{
+				setaddr = j;
+				break;
+			}
+		}
+		
+		return setaddr;
+	}
 }
 
 /*设置平时 / 尖峰 / 高峰时段CLR_NOW   根据光伏情况 */
@@ -2425,7 +2443,7 @@ u16 Fun_Set_CLR_Now(void)
 			}
 
 			//================光伏稳定电压 < 系统电压 -> 光伏充足====================//
-			else if ((*(pMonitor->m_psysV)) > PHO_EXCESS_CHARGE_VOL) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
+			else if ((*(pMonitor->m_psysV)) > Cur_BusV + 50) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
 			{
 				// Battery_Record_Type = Sufficient_PV;
 				if (sec_now <= delay_check_time)
@@ -2439,6 +2457,9 @@ u16 Fun_Set_CLR_Now(void)
 					Pho_ExcessPower_Charge_Flag = INCREASE_CHARGE_CUR;
 					// Active_CLR = 20;		//保证充电模式
 					SysCurState_para.cur_typeAndclr.st_type = 1;
+					if(battHasComm == 0)
+						gCoBattPara.Charge_Mode = 1;
+					
 
 					Single_ChargeBat_Add = Fun_Get_AbleCharge_BatteryAdd(); // 获取充电电池地址
 
@@ -2448,11 +2469,17 @@ u16 Fun_Set_CLR_Now(void)
 					}
 					else
 					{
+						if(battHasComm == 0)
+							Single_ChargeBat_Add+=1;
+						
+						
 						if (Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] == 0) // 该地址电池第一次充，则先充1A，其余1A往上累加充
 							Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] = 2;  // 增加1A电流(BMS最低有效2A)
-						else if (model_check1 == 1)
+						else if (model_check1 == 1 || gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI/100 == Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1])
 						{
-							Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] += 1; // 增加1A电流
+							if((gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI < syspara_setting.UpLimit_Pho * (gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].BattEle /10 ))
+								&& gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI < 10000)
+							 Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] += 1; // 增加1A电流
 						}
 						HisRecord.push(Pho_ExcessPower_ChargeCur); // 入栈  将当前32组电池的充电电流信息都进行了保存（这算一次入栈）
 					}
@@ -2570,7 +2597,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	s8 readAddr = 0;
 	
 	
-	u8 position = 0,maxPage = 0,fullFlag = 0;
+	u8 position = 0,maxPage = 0,fullFlag = 0,dataLen = 0;
 	u16 desAdress = 0;
 	
 	if(type == GET_DAY)
@@ -2606,7 +2633,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 			*(curpage+1) = position;
 			
 			//控制当前页
-			if (*curpage >= position)
+			if (*curpage > position)
 				*curpage = 1; 				
 			if (*curpage <= 0)
 				*curpage = position; 
@@ -2636,13 +2663,41 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 			}
 			else
 			{
-				readAddr = readAddr * (-1);
+				readAddr = readAddr + 30;
 				pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
 			}
 		}
 	}else
 	{
-		memset(&Profit,0,sizeof(Profit));
+		if(fullFlag == 0)
+		{
+			//控制最大页数
+			*(curpage+1) = position;
+			
+			//控制当前页
+			if (*curpage > position)
+				*curpage = 1; 				
+			if (*curpage <= 0)
+				*curpage = position; 
+			memset(&Profit,0,sizeof(Profit));
+		}
+		else
+		{
+			//控制最大页数
+			*(curpage+1) = position;
+			
+			//控制当前页
+			if (*curpage > position)
+				*curpage = 1; 				
+			if (*curpage <= 0)
+				*curpage = position; 
+			
+			
+			
+			readAddr = position - *curpage;	
+			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+		}
+		
 	}
 	
 	return Profit;
@@ -2654,14 +2709,14 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 u8 save_day_record(u8 day, SysProfit profit)
 {
 
-	//pgh52c0->writeI2C(SYS_EarningsAndPower_DAY, (u8 *)&day, 1); // 保存已记录的天数
+	pgh52c0->writeI2C(SYS_EarningsAndPower_DAY, (u8 *)&day, 1); // 保存已记录的天数
 
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 0 + day * 36, (u8 *)&(profit.sy_year), 2); // 保存当时年
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 2 + day * 36, (u8 *)&(profit.sy_mon), 1);	// 保存当时月
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 3 + day * 36, (u8 *)&(profit.sy_day), 1);	// 保存当时日
 
 	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 4 + day * 36, (u8 *)&profit.sys_power, 12); // 保存日电量
-	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 20 + day * 36, (u8 *)&profit.sys_cost, 20); // 保存日收益
+	pgh52c0->writeI2C(SYS_EarningsAndPower_DAYSTAR + 16 + day * 36, (u8 *)&profit.sys_cost, 20); // 保存日收益
 	return 1;
 }
 
@@ -2671,19 +2726,23 @@ u8 save_day_record(u8 day, SysProfit profit)
 void save_mon_record(u8 mon, SysProfit profit)
 {
 
-	//pgh52c0->writeI2C(SYS_EarningsAndPower_MON, (u8 *)&mon, 1); // 保存已记录的月份数
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MON, (u8 *)&mon, 1); // 保存已记录的月份数
 
-	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 0 + mon * 35, (u8 *)&(profit.sy_year), 2); // 保存当时的年
-	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 2 + mon * 35, (u8 *)&(profit.sy_mon), 1);	// 保存当时的月
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 0 + mon * 36, (u8 *)&(profit.sy_year), 2); // 保存当时的年
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 2 + mon * 36, (u8 *)&(profit.sy_mon), 1);	// 保存当时的月
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 3 + mon * 36, (u8 *)&(profit.sy_day), 1);	// 保存当时日
 
-	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 3 + mon * 35, (u8 *)&(profit.sys_power), 16); // 保存月电量
-	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 19 + mon * 35, (u8 *)&(profit.sys_cost), 16); // 保存月收益
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 4 + mon * 36, (u8 *)&(profit.sys_power), 12); // 保存月电量
+	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 16 + mon * 36, (u8 *)&(profit.sys_cost), 20); // 保存月收益
 }
 
 void get_dayAndmonth_numb()
 {
 	pgh52c0->readI2C(SYS_EarningsAndPower_DAY, (u8 *)&locatFlag_day, 1); // 保存已记录的天数
-	//pgh52c0->readI2C(SYS_EarningsAndPower_MON, (u8 *)&dayFullFlag, 1); // 保存已记录的天数
+	pgh52c0->readI2C(SYS_EarningsAndPower_MON, (u8 *)&dayFullFlag, 1); // 保存已记录的天数
+	
+	pgh52c0->readI2C(SYS_EarningsAndPower_DAY, (u8 *)&locatFlag_day, 1); // 保存已记录的天数
+	pgh52c0->readI2C(SYS_EarningsAndPower_MON, (u8 *)&dayFullFlag, 1); // 保存已记录的天数
 }
 
 float DayPowerIn[2], DayCostIn[5]; // 尖峰  高峰  平时  低谷  深谷  上一天开始时的日收益
@@ -2697,7 +2756,7 @@ void GetUsedPower(void)
 	u8 i=0,k=0,j=0;
 	float avrgV[DCDC_NUM] = {0};
 	float charge_wh_temp = 0, dischar_wh_temp = 0;
-	float charge_ah_temp[DCDC_NUM] = {0}, dischar_ah_temp[DCDC_NUM] = {0};
+	static float charge_ah_temp[DCDC_NUM] = {0}, dischar_ah_temp[DCDC_NUM] = {0};
 	static float phoModule_total_energy = 0;
 	SysProfit Dayprofit;
 	
@@ -2755,7 +2814,7 @@ void GetUsedPower(void)
 			// 保存某天的收益和已存天数
 			Dayprofit.sy_year = gTimer.year;
 			Dayprofit.sy_mon = gTimer.mon;
-			Dayprofit.sy_day = gTimer.day;
+			Dayprofit.sy_day = gTimer.day;		
 			
 			gMOnCal.sy_year = gTimer.year;
 			gMOnCal.sy_mon = gTimer.mon;
@@ -2772,30 +2831,35 @@ void GetUsedPower(void)
 			for (u8 i = 0; i < 5; i++)
 			{
 				Dayprofit.sys_cost[i] = DayCost[i];
-				gMOnCal.sys_cost[i] = DayCost[i];
+				gMOnCal.sys_cost[i] += DayCost[i];
 			}
 			
 			
 			if((Is_Leap_Year(gTimer.year)==1 && gTimer.mon == 2 && gTimer.day == mon_table[1]+1)&& saveMonSu != gMOnCal.sy_mon)  //缺少完成标志
 			{
+				//闰年
 				save_mon_record(locatFlag_mon,gMOnCal);
-				memset(&gMOnCal,0,sizeof(gMOnCal));  	//清空数据
 				saveMonSu = gMOnCal.sy_mon;
+				memset(&gMOnCal,0,sizeof(gMOnCal));  	//清空数据
 				locatFlag_mon++;
+				pgh52c0->savePara(&locatFlag_mon);
 				
 				if (locatFlag_mon >= 12)
 				{
 					locatFlag_mon = 0;
 					monFullFlag = 1;
 				}
+				
 			}
 			else if(gTimer.day == mon_table[gTimer.mon-1])
 			{
 				save_mon_record(locatFlag_mon,gMOnCal);
-				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
 				saveMonSu = gMOnCal.sy_mon;
+				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
+				
 				
 				locatFlag_mon++;
+				pgh52c0->savePara(&locatFlag_mon);
 				if (locatFlag_mon >= 12)
 				{
 					locatFlag_mon = 0;
@@ -2815,7 +2879,7 @@ void GetUsedPower(void)
 				saveDaySu = Dayprofit.sy_day;
 			}
 			locatFlag_day++;
-			
+			pgh52c0->savePara(&locatFlag_day);
 			
 			if (locatFlag_day >= 30)
 			{
@@ -2837,37 +2901,36 @@ void GetUsedPower(void)
 		}
 	}
 
+	////////////   上面为 日 月记录保存    /////////////
 		
-
+	///////////    下面计算每分钟电量收益累加  /////////
 	if (get_inpower_flag == 1) // 每分钟统计一次 、 开机进来一次
 	{
 	
-		for (i = 0; i < pModule->m_batdcCount; i++)
+		for (i = 0; i < pModule->m_pmoduleaddr[2]; i++)
 		{
-			if (typedata[i] == BATTDCDC) 
+			if(typedata[i] == BATTDCDC)
 			{
 				for(k = 0; k < DCDC_NUM ; k++)
 				{
-					charge_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360;		//保存总放
-					dischar_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_DisChargeCAP / 360;		//保存总放
-					
-					if(DCbuf[k] == i)
+					if(gCoBattPara.gCoBattId[k].DCDC_ChargeCAP !=0 && DCbuf[k] == i)
 					{
+						charge_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP;		//保存总放
+						dischar_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_DisChargeCAP;		//保存总放
 						bfone_busV[k] = BattV[i];		//记录此时电池电压
+						break;
 					}
-					else
-						continue;
-				}			
+							
+				}
 			}
 			else
 				continue;
-		}
-				
-
+			}
+		
 		phoModule_total_energy = TOT_PhoPower; // 保存光伏模块发电量 一分钟后再用 TOT_PhoPower - phoModule_total_energy
-
 		get_inpower_flag = 0;
 	}
+		
 	if (oneminuteflag == 1)
 	{
 
@@ -2877,36 +2940,41 @@ void GetUsedPower(void)
 		get_inpower_flag = 1;
 
 
-		for (i = 0; i < pModule->m_batdcCount; i++)
+		for (i = 0; i < pModule->m_pmoduleaddr[2]; i++)
 		{
-			if (typedata[i] == BATTDCDC) 
+			if(typedata[i] == BATTDCDC)
 			{
 				for(k = 0; k < DCDC_NUM ; k++)
 				{
-					charge_ah_temp[k] = (gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360) - charge_ah_temp[k];		//计算前后总充差
-					dischar_ah_temp[k] = (gCoBattPara.gCoBattId[k].DCDC_DisChargeCAP / 360) - dischar_ah_temp[k]; //计算前后总放差
-					
-					if(DCbuf[k] == i)
-					{
-						avrgV[k] = (BattV[i] + bfone_busV[k])/(2*100);		//计算前后电池电压的平均值
-					}
-					else
-						continue;
-				}			
-			}
+					if(gCoBattPara.gCoBattId[k].DCDC_ChargeCAP !=0 && DCbuf[k] == i)
+					{	
+						charge_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP  - charge_ah_temp[k];		//计算前后总充差  当前 - 一分钟前
+						dischar_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_DisChargeCAP  - dischar_ah_temp[k]; //计算前后总放差
+						avrgV[k] = (BattV[i] + bfone_busV[k])/(2*100.0);		//计算前后电池电压的平均值		
+						break;
+					}	
+				}
+				
+			}	
 			else
 				continue;
 		}
 		
 		for(k = 0; k < DCDC_NUM ; k++)
 		{
-			charge_wh_temp += charge_ah_temp[k] * avrgV[k];
-			dischar_wh_temp += dischar_ah_temp[k] * avrgV[k];
+			charge_wh_temp += (charge_ah_temp[k] / 360.0 )* avrgV[k];
+			dischar_wh_temp += (dischar_ah_temp[k] / 360.0)* avrgV[k];
+			
+//			//保存最新值
+//			charge_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360;
+//			dischar_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360;
 		}
 		
 		//单位转换 wh->kwh
 		charge_wh_temp = charge_wh_temp / 1000;		
 		dischar_wh_temp = dischar_wh_temp / 1000;
+		
+		
 		
 		memset(&charge_ah_temp,0,sizeof(charge_ah_temp));
 		memset(&dischar_ah_temp,0,sizeof(dischar_ah_temp));
@@ -2936,54 +3004,54 @@ void GetUsedPower(void)
 		if (SysCurState_para.cur_stagger == DeepTroughMode)
 		{
 
-			TOT_DeepTrough_Power +=  charge_wh_temp; // 单位千瓦时 度
+			TOT_DeepTrough_Power +=  dischar_wh_temp; // 单位千瓦时 度
 			
-			TOT_DeepTrough_CharPower += dischar_wh_temp;
+			TOT_DeepTrough_CharPower += charge_wh_temp;
 
-			TOT_DeepTrough_Cost += (phoModule_kwh_oneMin - (TOT_DeepTrough_CharPower - TOT_DeepTrough_Power)) * DeepTroughTime_Price;
+			TOT_DeepTrough_Cost += (phoModule_kwh_oneMin - (charge_wh_temp - dischar_wh_temp)) * DeepTroughTime_Price;
 
 			TOT_Pho_Cost += phoModule_kwh_oneMin * DeepTroughTime_Price;
 		}
 		else if (SysCurState_para.cur_stagger == TroughMode)
 		{
 			
-			TOT_Trough_Power += charge_wh_temp; // 单位千瓦时 度
+			TOT_Trough_Power += dischar_wh_temp; // 单位千瓦时 度
 			
-			TOT_Trough_CharPower += dischar_wh_temp;
+			TOT_Trough_CharPower += charge_wh_temp;
 			
-			TOT_Trough_Cost += (phoModule_kwh_oneMin - (TOT_Trough_CharPower - TOT_Trough_Power)) * TroughTime_Price;
+			TOT_Trough_Cost += (phoModule_kwh_oneMin - (charge_wh_temp - dischar_wh_temp)) * TroughTime_Price;
 
 			TOT_Pho_Cost += phoModule_kwh_oneMin * TroughTime_Price;
 		}
 		else if (SysCurState_para.cur_stagger == PeakMode)
 		{
-			TOT_Peak_Power += charge_wh_temp; // 单位千瓦时 度
+			TOT_Peak_Power += dischar_wh_temp; // 单位千瓦时 度
 			
-			TOT_Peak_CharPower += dischar_wh_temp;
+			TOT_Peak_CharPower += charge_wh_temp;
 			
-			TOT_Peak_Cost += (phoModule_kwh_oneMin - (TOT_Peak_CharPower - TOT_Peak_Power)) * PeakTime_Price;
+			TOT_Peak_Cost += (phoModule_kwh_oneMin - (charge_wh_temp - dischar_wh_temp)) * PeakTime_Price;
 
 			TOT_Pho_Cost += phoModule_kwh_oneMin * PeakTime_Price;
 		}
 		else if (SysCurState_para.cur_stagger == NormalMode || SysCurState_para.cur_stagger == RUNNULL) // 模式为未定义时，电价为平时的电价
 		{
 
-			TOT_Normal_Power += charge_wh_temp;
+			TOT_Normal_Power += dischar_wh_temp;
 			
-			TOT_Normal_CharPower += dischar_wh_temp;
+			TOT_Normal_CharPower += charge_wh_temp;
 
-			TOT_Normal_Cost += (phoModule_kwh_oneMin - (TOT_Normal_CharPower - TOT_Normal_Power)) * OrdinaryTime_Price;
+			TOT_Normal_Cost += (phoModule_kwh_oneMin - (charge_wh_temp - dischar_wh_temp)) * OrdinaryTime_Price;
 
 			TOT_Pho_Cost += phoModule_kwh_oneMin * OrdinaryTime_Price;
 		}
 		else if (SysCurState_para.cur_stagger == SpikeMode)
 		{
 
-			TOT_Spike_Power += charge_wh_temp;
+			TOT_Spike_Power += dischar_wh_temp;
 			
-			TOT_Spike_CharPower += dischar_wh_temp;
+			TOT_Spike_CharPower += charge_wh_temp;
 
-			TOT_Spike_Cost += (phoModule_kwh_oneMin - (TOT_Spike_CharPower - TOT_Spike_Power)) * PinacleTime_Price;
+			TOT_Spike_Cost += (phoModule_kwh_oneMin - (charge_wh_temp - dischar_wh_temp)) * PinacleTime_Price;
 
 			TOT_Pho_Cost += phoModule_kwh_oneMin * PinacleTime_Price;
 		}
@@ -3144,9 +3212,10 @@ void updateLoadCur()
 }
 
 
+
+
 void BMS_Task_manual()
 {
-	u8 pass = 0;
 	u16 Safe_Dischar_Power = SafeDischargePower * 10; // qpz 此处是为了倍数兼容  原来2000 20%  现在200 20%
 	u16 Safe_Backchar_Power = RechargePower * 10;
 	u32 vTaskTick = xTaskGetTickCount();
@@ -3175,8 +3244,7 @@ void BMS_Task_manual()
 
 	// model_check1 = check_clr_manual();	// 检查光伏充电电流是否设置成功
 	calc_InDischarAH_manual();
-	if (pass == 1) //	错峰检查标志位
-	{
+	
 		
 		// 市电停电处理
 		if (((RealTimeBatcur / 100) < -5) && (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 3)) // 充电/不充不放 && 放电电流大于 5A
@@ -3241,8 +3309,7 @@ void BMS_Task_manual()
 		}
 
 		GetUsedPower();	 // 计算收益
-		// updateLoadCur(); // 更新负载电流
+
 
 		Fun_Set_CLR_Now(); // 光伏逻辑
-	}
 }

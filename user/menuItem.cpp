@@ -61,6 +61,7 @@ Item *pSetDIMenu = NULL;
 Item *pSetDOMenu = NULL;
 
 Item *pCalibrationVMenu = NULL;	  // 压校准设置页
+Item *pBattCalibrationMenu = NULL;
 
 Item *pTimeMenu = NULL;
 
@@ -192,7 +193,7 @@ void *DcdcModelist[] = {DcdcMode};
 
 // const u8 *DcdcMode1[] = {(const u8 *)"自动共放", (const u8 *)"手动共放", (const u8 *)"自动优先放电", (const u8 *)"手动优先放电", NULL,
 // 						 (const u8 *)"A_C_Dis", (const u8 *)"M_C_Dis", (const u8 *)"A_P_Dis", (const u8 *)"M_P_Dis", NULL};
-const u8 *DcdcMode1[] = {(const u8 *)"自动共放", (const u8 *)"自动优先放电", NULL,
+const u8 *DcdcMode1[] = {(const u8 *)"共放", (const u8 *)"优先放", NULL,
 						 (const u8 *)"A_C_Dis", (const u8 *)"A_P_Dis", NULL};
 void *DcdcModelist1[] = {DcdcMode1};
 
@@ -316,6 +317,7 @@ u8 _sn = 0;
 u16 passWord = 0000; // 监控设置页面密码
 u8 eleType = 0;		 // 切换总充总放页面
 u8 array_address[2]={0};
+u8 readPage = 0;
 void IintItemData(void)
 {
 	pdisPlayItem = (Item *)pvPortMalloc(sizeof(Item) * (20));
@@ -593,9 +595,9 @@ u8 setMenu(Item **ppItem)
 		pCumulElecMenu = pdisPlayItem;
 		if(pCumulElecMenu != NULL)
 		{
-			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量 %F.1Ah", (u8 *)"TotalCharge %F.1Ah", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"总放电量 %F.1Ah", (u8 *)"TotalDis %F.1Ah", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
-			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", (u8 *)"TotalDis %F.1Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量  %F.2kWh", (u8 *)"TotalCharge %F.2kWh", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(NULL, (u8 *)"总放电量  %F.2kWh", (u8 *)"TotalDis %F.2kWh", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(NULL, (u8 *)"光伏发电  %F.2kWh", (u8 *)"PhoTotalDis %F.2Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL);				  // 结束
@@ -613,7 +615,7 @@ u8 setMenu(Item **ppItem)
 		pProAnalyMenu = pdisPlayItem;
 		if(pProAnalyMenu != NULL)
 		{
-			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %D CNY", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
+			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %F.2 CNY", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
 			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_I), NEXT_SCREEN);				//	26 27 28 29
@@ -810,6 +812,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"MINDV %F.2V", NULL, &pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 7 8
 			SetScreenItem(NULL, (u8 *)"放电深度系数 %D%", NULL, (u8 *)&pdisDisPlayData[11], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 11  12
 			SetScreenItem(NULL, (u8 *)"安全容量系数 %D%", NULL, (u8 *)&pdisDisPlayData[9], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 9  10
+			SetScreenItem(NULL, (u8 *)"光伏上限电流 %F.2C", NULL,(u8 *)&pdisDisPlayData[13] ,NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 1
 			SetScreenItem(NULL); // 结束
 
 			return 1;
@@ -834,6 +837,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(pSysParaSetMenu, (u8 *)"时间设置 ", (u8 *)"TimeSet ", NULL, (u8 *)(&pTimeMenu), NEXT_SCREEN);
 			SetScreenItem(NULL, (u8 *)"语言/Language     %l", NULL, LANGList, &pdisDisPlayData[18], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"电压校准         ", (u8 *)"VoltCalibration    ", NULL, (u8 *)(&pCalibrationVMenu), NEXT_SCREEN); //
+			SetScreenItem(NULL, (u8 *)"电池电流校准     "   ,(u8 *)"BattCurrCalibration", NULL,(u8 *)(&pBattCalibrationMenu),NEXT_SCREEN);  
 			SetScreenItem(NULL, (u8 *)"通信地址      %D", (u8 *)"CommAddr      %D", &pdisDisPlayData[1], NULL, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"禁用蜂鸣器    %l", (u8 *)"DisableBuz    %l", OnOffLis, &pdisDisPlayData[6], MODIFI_PARA);
@@ -843,6 +847,53 @@ u8 setMenu(Item **ppItem)
 			return 1;
 		}
 		else
+			return 0;
+	}
+	else if(ppItem==&pCalibrationVMenu)//电压校准界面
+	{
+		pdisDisPlayData[0]=0;//进入设校准界面，设置为低点
+		*((u16 *)(&pdisDisPlayData[1]))=5000;//设置初始校准值
+		pCalibrationVMenu=pdisPlayItem;
+		if(pCalibrationVMenu!=NULL)
+		{
+			SetScreenItem(pCalibrationVMenu ,(u8 *)"校准电压: %F.2V",(u8 *)"Volt: %F.2V",&gpSysData[DCVOLTAGE],0,SCREEN_TWO_BYTE);
+			SetScreenItem(NULL,   (u8 *)"校准值: %F.2V",  (u8 *)"Valu: %F.2V",&pdisDisPlayData[1],NULL,MODIFI_PARA|SCREEN_TWO_BYTE);
+			SetScreenItem(NULL);//结束
+			return 1;
+		}
+		else 
+			return 0;
+	}
+	else if(ppItem==&pBattCalibrationMenu)//电池电流校准
+	{
+		pBattCalibrationMenu=pdisPlayItem;
+		pdisDisPlayData[0]=0;	
+		*(u16 *)&pdisDisPlayData[1]=gk[0];
+		pdisDisPlayData[3]=0;
+		pdisDisPlayData[4]=0;
+		pdisDisPlayData[5]=0;
+		pdisDisPlayData[6]=0;
+		pdisDisPlayData[7]=0;
+		pdisDisPlayData[8]=0;
+		pdisDisPlayData[9]=0;
+		pdisDisPlayData[10]=0;
+		pdisDisPlayData[11]=0;
+		pdisDisPlayData[12]=0;
+					
+		if(pBattCalibrationMenu!=NULL)
+		{
+			SetScreenItem(pBattCalibrationMenu ,(u8 *)"%l",       NULL,         UserList, &pdisDisPlayData[3],MODIFI_PARA);
+			SetScreenItem(NULL,   (u8 *)"分流器量程: %l",    (u8 *)"BranchRange: %l",RangeList,&pdisDisPlayData[4],MODIFI_PARA);
+			SetScreenItem(NULL   ,(u8 *)"校准电流:  %F.1A",  (u8 *)"Curr:        %F.1A",&pdisDisPlayData[5],0,SCREEN_TWO_BYTE);//
+			SetScreenItem(NULL,   (u8 *)"模块电流:  %F.1A",  (u8 *)"RefCurr:     %F.1A",        &gpSysData[LOADCURR],0,SCREEN_TWO_BYTE);
+			SetScreenItem(NULL,   (u8 *)"增益:  %F.2",       (u8 *)"Gain:        %F.2",&pdisDisPlayData[1],NULL,MODIFI_PARA|SCREEN_TWO_BYTE);
+			SetScreenItem(NULL,   (u8 *)"零点:  %l",         (u8 *)"Zero:        %l",OnOffLis,&pdisDisPlayData[0],MODIFI_PARA);	
+			SetScreenItem(NULL,   (u8 *)"%F.3V/%F.3V",            NULL,          &pdisDisPlayData[7],NULL,SCREEN_TWO_BYTE|NONE_DO);	
+			SetScreenItem(NULL,   (u8 *)"实测电流:  %F.1A",  (u8 *)"RealCurr:    %F.1A", &pdisDisPlayData[11],NULL,MODIFI_PARA|SCREEN_TWO_BYTE);								
+			SetScreenItem(NULL);//结束
+			return 1;
+		}
+		else 
 			return 0;
 	}
 	else if (ppItem == &pFactorySettingMenu) // 清除记录菜单
@@ -861,8 +912,8 @@ u8 setMenu(Item **ppItem)
 
 			SetScreenItem(pFactorySettingMenu, (u8 *)"恢复出厂设置     %l", (u8 *)"Factory Reset   %l", OnOffLis, &pdisDisPlayData[0], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"清除告警记录     %l", (u8 *)"ClearAlarms     %l", OnOffLis, &pdisDisPlayData[1], MODIFI_PARA); // 1
-			SetScreenItem(NULL, (u8 *)"电量信息清除     %l", (u8 *)"ClearPowerInfo  %l", OnOffLis, &pdisDisPlayData[4], MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"收益信息清除     %l", (u8 *)"ClearProfitInfo  %l", OnOffLis, &pdisDisPlayData[2], MODIFI_PARA);
+			//SetScreenItem(NULL, (u8 *)"清除电量信息     %l", (u8 *)"ClearPowerInfo  %l", OnOffLis, &pdisDisPlayData[4], MODIFI_PARA);
+			SetScreenItem(NULL, (u8 *)"清除收益电量     %l", (u8 *)"ClearProfitPower  %l", OnOffLis, &pdisDisPlayData[2], MODIFI_PARA);
 
 			SetScreenItem(NULL); // 结束
 			return 1;
@@ -874,6 +925,7 @@ u8 setMenu(Item **ppItem)
 	else if (ppItem == &p30days_consum_E) // 近30日统计界面
 	{
 		p30days_consum_E = pdisPlayItem;
+		readPage = 0;
 
 		pdisDisPlayData[0] = 1;
 
@@ -881,9 +933,9 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(p30days_consum_E, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
 			SetScreenItem(NULL, (u8 *)"日期 %d年%D月%D日", NULL, &pdisDisPlayData[2], NULL, NONE_DO);						 // 0
-			SetScreenItem(NULL, (u8 *)"电池总充 %F.1Ah", NULL, (u16 *)&pdisDisPlayData[7], NULL, SCREEN_TWO_BYTE); // 1  2
-			SetScreenItem(NULL, (u8 *)"电池总放 %F.1Ah", NULL, (u8 *)&pdisDisPlayData[9], NULL, SCREEN_TWO_BYTE);	 // 5 6
-			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", NULL, (u8 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);	 // 7 8
+			SetScreenItem(NULL, (u8 *)"电池总充: %F.2 kWh", NULL, (u8 *)&pdisDisPlayData[7], NULL, SCREEN_FOUR_BYTE); // 1  2
+			SetScreenItem(NULL, (u8 *)"电池总放: %F.2 kWh", NULL, (u8 *)&pdisDisPlayData[11], NULL, SCREEN_FOUR_BYTE);	 // 5 6
+			SetScreenItem(NULL, (u8 *)"光伏发电: %F.2 kWh", NULL, (u8 *)&pdisDisPlayData[15], NULL, SCREEN_FOUR_BYTE);	 // 7 8
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(p30days_consum_E);//设置为选择翻页
 			return 1;
@@ -896,16 +948,17 @@ u8 setMenu(Item **ppItem)
 	else if (ppItem == &p12mons_consum_E) // 近12月统计界面
 	{
 		p12mons_consum_E = pdisPlayItem;
+		readPage = 0;
 
 		pdisDisPlayData[0] = 1;
 
 		if (p12mons_consum_E != NULL)
 		{
 			SetScreenItem(p12mons_consum_E, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
-			SetScreenItem(NULL, (u8 *)"月份 %d年%D月", NULL, &pdisDisPlayData[2],NULL , NONE_DO);						 // 0
-			SetScreenItem(NULL, (u8 *)"电池总充 %F.1Ah", NULL, (u16 *)&pdisDisPlayData[5], NULL, SCREEN_FOUR_BYTE); // 1  2
-			SetScreenItem(NULL, (u8 *)"电池总放 %F.1Ah", NULL, (u8 *)&pdisDisPlayData[9], NULL, SCREEN_FOUR_BYTE);	 // 5 6
-			SetScreenItem(NULL, (u8 *)"光伏发电 %F.1Kwh", NULL, (u8 *)&pdisDisPlayData[13], NULL, SCREEN_FOUR_BYTE);	 // 7 8
+			SetScreenItem(NULL, (u8 *)"日期 %d年%D月", NULL, &pdisDisPlayData[2],NULL , NONE_DO);						 // 0
+			SetScreenItem(NULL, (u8 *)"电池总充: %F.2 kWh", NULL, (u16 *)&pdisDisPlayData[5], NULL, SCREEN_FOUR_BYTE); // 1  2
+			SetScreenItem(NULL, (u8 *)"电池总放: %F.2 kWh", NULL, (u8 *)&pdisDisPlayData[9], NULL, SCREEN_FOUR_BYTE);	 // 5 6
+			SetScreenItem(NULL, (u8 *)"光伏发电: %F.2 kWh", NULL, (u8 *)&pdisDisPlayData[13], NULL, SCREEN_FOUR_BYTE);	 // 7 8
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(p12mons_consum_E);//设置为选择翻页
 			return 1;
@@ -918,6 +971,7 @@ u8 setMenu(Item **ppItem)
 	//收益累计页
 	else if (ppItem == &p30days_consum_I) // 近30日统计界面
 	{
+		readPage = 0;
 		p30days_consum_I = pdisPlayItem;
 
 		pdisDisPlayData[0] = 1;
@@ -926,11 +980,11 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(p30days_consum_I, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
 			SetScreenItem(NULL, (u8 *)"日期 %d年%D月%D日", NULL, &pdisDisPlayData[2], NULL, NONE_DO);						 // 0
-			SetScreenItem(NULL, (u8 *)"尖峰 %F.2元", (u8 *)"Spike price %F.2元", &pdisDisPlayData[6], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"高峰 %F.2元", (u8 *)"Peak price %F.2元", &pdisDisPlayData[10], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"平段 %F.2元", (u8 *)"Normal price %F.2元", &pdisDisPlayData[14], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"低谷 %F.2元", (u8 *)"Trough price %F.2元", &pdisDisPlayData[18], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"深谷 %F.2元", (u8 *)"DeepTrough price %F.2元", &pdisDisPlayData[22], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"尖峰: %F.2元", (u8 *)"Spike price %F.2元", &pdisDisPlayData[6], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"高峰: %F.2元", (u8 *)"Peak price %F.2元", &pdisDisPlayData[10], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"平段: %F.2元", (u8 *)"Normal price %F.2元", &pdisDisPlayData[14], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"低谷: %F.2元", (u8 *)"Trough price %F.2元", &pdisDisPlayData[18], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"深谷: %F.2元", (u8 *)"DeepTrough price %F.2元", &pdisDisPlayData[22], NULL, SCREEN_FOUR_BYTE);
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(p30days_consum_E);//设置为选择翻页
 			return 1;
@@ -943,18 +997,18 @@ u8 setMenu(Item **ppItem)
 	else if (ppItem == &p12mons_consum_I) // 近12月统计界面
 	{
 		p12mons_consum_I = pdisPlayItem;
-
+		readPage = 0;
 		pdisDisPlayData[0] = 1;
 
 		if (p12mons_consum_I != NULL)
 		{
 			SetScreenItem(p12mons_consum_I, (u8 *)"当前 %O/$O", NULL, &pdisDisPlayData[0], NULL, MODIFI_PARA);								 // 19
 			SetScreenItem(NULL, (u8 *)"月份 %d年%D月", NULL, &pdisDisPlayData[2],NULL , NONE_DO);						 // 0
-			SetScreenItem(NULL, (u8 *)"尖峰 %F.2元", (u8 *)"Spike price %F.2元", &pdisDisPlayData[5], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"高峰 %F.2元", (u8 *)"Peak price %F.2元", &pdisDisPlayData[9], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"平段 %F.2元", (u8 *)"Normal price %F.2元", &pdisDisPlayData[13], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"低谷 %F.2元", (u8 *)"Trough price %F.2元", &pdisDisPlayData[17], NULL, SCREEN_FOUR_BYTE);
-			SetScreenItem(NULL, (u8 *)"深谷 %F.2元", (u8 *)"DeepTrough price %F.2元", &pdisDisPlayData[21], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"尖峰: %F.2元", (u8 *)"Spike price %F.2元", &pdisDisPlayData[5], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"高峰: %F.2元", (u8 *)"Peak price %F.2元", &pdisDisPlayData[9], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"平段: %F.2元", (u8 *)"Normal price %F.2元", &pdisDisPlayData[13], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"低谷: %F.2元", (u8 *)"Trough price %F.2元", &pdisDisPlayData[17], NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"深谷: %F.2元", (u8 *)"DeepTrough price %F.2元", &pdisDisPlayData[21], NULL, SCREEN_FOUR_BYTE);
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(p12mons_consum_E);//设置为选择翻页
 			return 1;
@@ -1075,6 +1129,10 @@ void OnTickSetPara(Screen *pCurrentScreen)
 	else if (CurrentPpItem == &pCalibrationVMenu) // 校准电池电压界面动作
 	{
 		SetCalibrationBattV(pCurrentScreen); // 校准电压
+	}
+	else if(CurrentPpItem==&pBattCalibrationMenu)//校准电池电流界面动作
+	{
+		SetBttCalibration(pCurrentScreen);
 	}
 	else if (CurrentPpItem == &pALARMMenu)
 	{

@@ -655,7 +655,7 @@ void h52c0::InitPara(void)
 	}
 	
 	// 获取下一日收益写入起始地址和满存标志
-	get_dayAndmonth_numb(); 
+	//get_dayAndmonth_numb(); 
 
 	readI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
 	if (_flag == 0xA5B9)
@@ -702,11 +702,12 @@ void h52c0::InitPara(void)
 
 //			gCoBattPara.gCoBattId[i].Lim_Status = 0;
 //			gCoBattPara.gCoBattId[i].DisLim_Status = 0;
-			gCoBattPara.gCoBattId[i].Batt_LowDiffer = 2000; // 2V  原200=2V，但为了兼容母排下限值倍数时1000  这里多乘了10
+			// gCoBattPara.gCoBattId[i].Batt_LowDiffer = 2000; // 2V  原200=2V，但为了兼容母排下限值倍数时1000  这里多乘了10
 		}
 		gCoBattPara.Charge_Mode = 0;
 		gCoBattPara.DisCharge_Mode = 0;
 		gCoBattPara.Import_CapCount = 20;
+		gCoBattPara.DCDCgenableTP = 0;
 //		gCoBattPara.Import_V = 44000;
 //		gCoBattPara.Normal_V = 55000;
 //		gCoBattPara.Nuclear_onff = 0;

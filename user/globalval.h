@@ -45,10 +45,14 @@
 #define ALARM_DATA_STAR ALARM_DATA_LEN + 2	  // 0x0804//第一条告警
 																							// 0x0804 + 12 * 2000 = 0x5DC0
 
+//SYS_EarningsAndPower_DAY    2     30天数据      2     12月数据
 
 #define SYS_EarningsAndPower_DAY 0x6000			// 收益记录起始地址
 #define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)  0x6002
-#define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_DAYSTAR + 36 * 30 + 2 //月记录数据开始 一个日记录占用36个字节 30天  0x643c
+//#define SYS_EarningsAndPower_MON SYS_EarningsAndPower_DAYSTAR + 36 * 30			// 收益记录起始地址
+//#define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_MON + 2 //月记录数据开始(已保存月份用两字节保存) 一个日记录占用36个字节 30天  0x643c
+#define SYS_EarningsAndPower_MON 0x7000			// 收益记录起始地址
+#define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_MON + 2 //月记录数据开始(已保存月份用两字节保存) 一个日记录占用36个字节 30天  0x643c
 
 
 // 电池共管21K
@@ -489,6 +493,7 @@ typedef struct
 	u16 MINDV;
 	u8 DisCAP_Coe;	   // 放电容量系数
 	u8 SafeCap_Coe;	   // 安全容量系数
+	u8 UpLimit_Pho;
 }SysPara;
 
 typedef struct

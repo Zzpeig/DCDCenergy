@@ -3,8 +3,7 @@
 
 u16 gtimeCount100ms = 0;
 u32 gtimeCount1s = 0;
-extern u8 Delayboot_Flag;
-extern u16 Delayboot_Time;
+extern u16 Delayboot_Time[DCDC_NUM];
 extern u16 countdown;
 
 #ifdef __cplusplus
@@ -63,21 +62,26 @@ extern "C"
 			{
 				Soc_Delay[i]--;
 			}
+
+			if(Delayboot_Time[DCbuf[i]] != 0 && delayStart_Flag[DCbuf[i]] == 1)
+			{
+				Delayboot_Time[DCbuf[i]] -= 1;
+			}
 		}
 
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = gbattco.Deal_OnlineFun(j_num);
-			if (i == 0xFF)
-			{
-				continue;
-			}
-			if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
-			{
-				Recover_Time--;
-				break;
-			}
-		}
+		// for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		// {
+		// 	u8 i = gbattco.Deal_OnlineFun(j_num);
+		// 	if (i == 0xFF)
+		// 	{
+		// 		continue;
+		// 	}
+		// 	if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
+		// 	{
+		// 		Recover_Time--;
+		// 		break;
+		// 	}
+		// }
 
 		if (Downtime > 0 && gAcFlag == 0 && SysCurState_para.cur_typeAndclr.st_type != Discharge_mode) // 无铅酸 无核容、无市电、非尖高峰的时候再--
 		{
@@ -96,53 +100,6 @@ extern "C"
 				gu16_E2Ptime = 360;
 			}
 		}
-//		if (gCoBattPara.Nuclear_onff == 1 && ShutDownFlag == 0 && gchargeStatus != 1 && pModule->m_batdcCount > 0) // 打开开关核容,有市电，周期才计数, 不是CL状态
-//		{
-//			if (Act_Flag == 0 && Manual_Nu == 0)
-//			{
-//				gCoBattPara.Nu_Time--; // 核容周期
-//			}
-
-//			if (gCoBattPara.Nu_Time < 1)
-//			{
-//				// gCoBattPara.Nu_Time=1;
-//				Act_Flag = 1;
-//			}
-//			else if (gCoBattPara.Nu_Time > 1)
-//			{
-//				Act_Flag = 0;
-//				gu8_Act_AllowFlag = 0;
-//			}
-//		}
-//		else if (gCoBattPara.Nuclear_onff == 0)
-//		{
-//			Act_Flag = 0;
-//			gCoBattPara.Nu_Time = gCoBattPara.Nuclear_T * 3600;
-//		}
-
-//		if (Act_Flag == 1)
-//		{
-//			if (gCoBattPara.DisCharge_Mode != 2 && gCoBattPara.DisCharge_Mode != 3) // 共放
-//			{
-//				for (u8 i = 0; i < DCDC_NUM; i++)
-//				{
-//					if (gu8_Itime[i] > 0)
-//					{
-//						gu8_Itime[i]--;
-//					}
-//				}
-//			}
-//			else // 优先级放电
-//			{
-//				for (u8 i = 0; i < DCDC_NUM; i++)
-//				{
-//					if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && gu8_Itime[i] > 0)
-//					{
-//						gu8_Itime[i]--;
-//					}
-//				}
-//			}
-//		}
 	}
 	void TIMER1_IRQHandler(void)
 	{
@@ -159,10 +116,6 @@ extern "C"
 				Swtmr1_Callback(NULL);
 				gtimeCount1s++;
 				countdown--;
-				if(Delayboot_Flag)
-				{
-					Delayboot_Time--;
-				}
 			}
 			Swtmr2_Callback(NULL);
 		}

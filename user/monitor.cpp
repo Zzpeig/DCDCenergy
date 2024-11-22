@@ -58,6 +58,7 @@ void Monitor::Init()
 
 u16 countdown = 120;
 extern u8 standby_flag;
+u8 RecStatus_Flag = 0; //0 开机 1关机
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
@@ -79,6 +80,7 @@ void Monitor::MonitorOnTick(void *prule)
 				if(REConoff[i] == 1)
 				{
 					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
+					RecStatus_Flag = 0;
 					break;
 				}
 			}
@@ -93,6 +95,7 @@ void Monitor::MonitorOnTick(void *prule)
 				if(REConoff[i] == 0)
 				{
 					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
+					RecStatus_Flag = 1;
 					break;
 				}
 			}
@@ -103,7 +106,7 @@ void Monitor::MonitorOnTick(void *prule)
 
 	SetVPara(prule);
 
-	LimitI(prule); // 限流
+	//LimitI(prule); // 限流
 
 	//Sleep(prule); // 休眠
 
@@ -348,6 +351,8 @@ void Monitor::LimitI(void *prule)
 	u8 msmrCount = 0;			   // 整流模块数量
 	u8 mscrCount = 0;			   // 光伏模块数量
 	u8 phaddrcount[3] = {0, 0, 0}; // 记录各相位模块的数目
+	m_stopEualI = (gSetEndBRI * gSetBattC / I10);
+	m_starEualI = (gSetStartBRI * gSetBattC / I10);
 
 	if (setPowerLimitFlag == 1) // 设置单相限流
 	{

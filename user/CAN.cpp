@@ -3,7 +3,7 @@
 #define CAN_ID_1 0
 #define CAN_ID_2 1
 
-#define CAN1_TX_BUF_SIZE 2
+#define CAN1_TX_BUF_SIZE 30
 #define CAN1_RX_BUF_SIZE 64
 
 #define CAN2_TX_BUF_SIZE 3
