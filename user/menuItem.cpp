@@ -469,6 +469,7 @@ u8 setMenu(Item **ppItem)
 			pdisDisPlayData[i] = 0;
 		}
 		pdisDisPlayData[1] = 2;
+		pdisDisPlayData[30]=glockDelayTime;
 		if (pSMRMenu != NULL)
 		{
 
@@ -804,7 +805,7 @@ u8 setMenu(Item **ppItem)
 
 		if (pSYSPARA != NULL)
 		{
-			SetScreenItem(pSYSPARA, (u8 *)"充电模式   %l", NULL, DcdcModelist, &pdisDisPlayData[0], MODIFI_PARA | SCREEN_ONE_BYTE); // 0
+			SetScreenItem(pSYSPARA, (u8 *)"充电模式 %l", NULL, DcdcModelist, &pdisDisPlayData[0], MODIFI_PARA | SCREEN_ONE_BYTE); // 0
 			SetScreenItem(NULL, (u8 *)"放电模式 %l", NULL, DcdcModelist1, &pdisDisPlayData[1], MODIFI_PARA | SCREEN_ONE_BYTE);			  // 1
 			SetScreenItem(NULL, (u8 *)"延时开机 %D分钟", NULL, &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_ONE_BYTE);		  // 2
 			SetScreenItem(NULL, (u8 *)"放电压差 %F.1V", NULL, &pdisDisPlayData[3], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 3 4

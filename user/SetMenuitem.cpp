@@ -964,7 +964,7 @@ void SetOter(Screen *pCurrentScreen) // 工厂设置
 	else if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[8]) && (genterflag == 1))
 	{
 		gCoBattPara.DCDCgenableTP = pdisDisPlayData[8];
-		pgh52c0->savePara(&gCoBattPara.DCDCgenableTP);
+		pgh52c0->writeI2C2(COMGPARA_START + DCDCgenableTP, (u8 *)&gCoBattPara.DCDCgenableTP, 1);
 		genterflag = 0; //
 	}
 	if (pCurrentScreen->m_EnterStatus != 3)
@@ -975,6 +975,7 @@ void SetOter(Screen *pCurrentScreen) // 工厂设置
 		(*(u16 *)&pdisDisPlayData[4]) = gdiverter;
 		pdisDisPlayData[6] = gbeeEnable;
 		pdisDisPlayData[7] = genableTP;
+		pdisDisPlayData[8] = gCoBattPara.DCDCgenableTP;
 	}
 }
 

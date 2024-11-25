@@ -185,9 +185,10 @@ void Swtmr1_Callback(void *parameter)
 		AHUTimeOut++;
 	}
 
-	// 收益 (gTimer.hour == 0 && gTimer.min == 0 && gTimer.sec == 1)
-	if (((gTimer.hour == 23 && gTimer.min == 0 && gTimer.sec == 0)||
-			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 0)) && (save_day_record_flag == 0)) // 新一天
+	 //收益 if(gTimer.hour == 0 && gTimer.min == 0 && gTimer.sec == 1)
+//	if (((gTimer.hour == 23 && gTimer.min == 0 && gTimer.sec == 0)||
+//			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 0)) && (save_day_record_flag == 0)) // 新一天
+	if(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 1)
 	{
 		save_day_record_flag = 1;
 		InDischarAH = 0;

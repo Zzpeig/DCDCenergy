@@ -210,7 +210,7 @@ float TOT_Trough_CharPower = 0;
 float TOT_DeepTrough_CharPower = 0;
 u8 saveDaySu = 0;								//记录上次成功保存收益电量的日
 u8 saveMonSu = 0;								//记录上次成功保存收益电量的月
-u8 ACoff_before = 0;
+u16 Total_SOC = 1000;
 u8 EndParaData = 0xFF;
 
 u8 *userName = NULL;

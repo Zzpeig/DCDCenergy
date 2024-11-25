@@ -58,6 +58,8 @@ void Monitor::Init()
 
 u16 countdown = 120;
 extern u8 standby_flag;
+extern u8 Charge_flag;
+extern u8 rec_module_flag;
 u8 RecStatus_Flag = 0; //0 开机 1关机
 void Monitor::MonitorOnTick(void *prule)
 {
@@ -71,32 +73,35 @@ void Monitor::MonitorOnTick(void *prule)
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
 	}
 
-	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1)
+	if(pModule->m_batdcCount > 0 && rec_module_flag)
 	{
-		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
+		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1)
 		{
-			if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 			{
-				if(REConoff[i] == 1)
+				if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
 				{
-					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
-					RecStatus_Flag = 0;
-					break;
+					if(REConoff[i] == 1)
+					{
+						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
+						RecStatus_Flag = 0;
+						break;
+					}
 				}
 			}
 		}
-	}
-	else
-	{
-		for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
+		else
 		{
-			if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 			{
-				if(REConoff[i] == 0)
+				if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
 				{
-					((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
-					RecStatus_Flag = 1;
-					break;
+					if(REConoff[i] == 0)
+					{
+						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
+						RecStatus_Flag = 1;
+						break;
+					}
 				}
 			}
 		}
