@@ -374,13 +374,13 @@ u8 setMenu(Item **ppItem)
 		// }
 		
 		//应放电量
-		u16 Batt_Discharge_Cap = 0;
-		for(int i = 0; i < pModule->m_batdcCount; i++)
-		{
-			u8 i_num = gbattco.Deal_OnlineFun(i);
-			Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
-		}
-		*((u16 *)&pdisDisPlayData[15]) = Batt_Discharge_Cap;
+		// u16 Batt_Discharge_Cap = 0;
+		// for(int i = 0; i < pModule->m_batdcCount; i++)
+		// {
+		// 	u8 i_num = gbattco.Deal_OnlineFun(i);
+		// 	Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
+		// }
+		*((u16 *)&pdisDisPlayData[15]) = gCoBattPara.Total_Bat_Cap * syspara_setting.DisCAP_Coe / 100;
 
 		pDCDMenu = pdisPlayItem;
 		if (pDCDMenu != NULL)
@@ -598,7 +598,7 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pCumulElecMenu, (u8 *)"总充电量  %F.2kWh", (u8 *)"TotalCharge %F.2kWh", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
 			SetScreenItem(NULL, (u8 *)"总放电量  %F.2kWh", (u8 *)"TotalDis %F.2kWh", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
-			SetScreenItem(NULL, (u8 *)"光伏发电  %F.2kWh", (u8 *)"PhoTotalDis %F.2Kwh", &PhModule_Total_OutELectricity, 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(NULL, (u8 *)"光伏发电  %F.2kWh", (u8 *)"PhoTotalDis %F.2Kwh", &pdisDisPlayData[8], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_E), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL);				  // 结束

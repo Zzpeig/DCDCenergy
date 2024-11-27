@@ -1415,21 +1415,21 @@ void battco::Batt_ChargeCo()
 			}
 		}
 
-		// if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV) // 母线电压>母排下限 && 维持5分钟  才能开机
-		// {
+		if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV) // 母线电压>母排下限 && 维持5分钟  才能开机
+		{
 
-		// 	if (DCDConoff[DCbuf[i]] != 0)
-		// 	{
-		// 		pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-		// 		pcanruleln->GetDCDC_Para(0, GET_STATUS);
-		// 	}
+			if (DCDConoff[DCbuf[i]] != 0)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+				pcanruleln->GetDCDC_Para(0, GET_STATUS);
+			}
 
-		// 	if (BattLowVFlag[i] == 1) // 双向DCDC电池欠压
-		// 	{
-		// 		pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ACT_BATT);
-		// 		pcanruleln->GetDCDC_Para(0, GET_STATUS);
-		// 	}
-		// }
+			if (BattLowVFlag[i] == 1) // 双向DCDC电池欠压
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ACT_BATT);
+				pcanruleln->GetDCDC_Para(0, GET_STATUS);
+			}
+		}
 	}
 	/*
 	if (*(s16 *)&gpSysData[TOTAL_BATTI] < (-20) && gCoBattPara.pb_onff == 1) // 有铅酸&&铅酸放电，锂电不能设置充电，若电压低于下限会将设置充电模式又自动转放电模式，次数大于15次后（后续增加电池侧下限压差指令）

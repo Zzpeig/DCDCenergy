@@ -1680,6 +1680,8 @@ void GetElectriAccu(Screen *pCurrentScreen)
 	*(s32 *)&pdisDisPlayData[0] = totalCharge * 100;
 	//总放
 	*(s32 *)&pdisDisPlayData[4] = totalDischarge * 100;
+	//光伏
+	*(u32 *)&pdisDisPlayData[8] = PhModule_Total_OutELectricity * 100;
 }
 
 void GetIncomeAnalyse(Screen *pCurrentScreen)
@@ -1888,6 +1890,6 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 		*(u16 *)&pdisDisPlayData[7] = syspara_setting.MINDV;
 		pdisDisPlayData[9] = syspara_setting.SafeCap_Coe;             // 安全容量系数
 		*(u16 *)&pdisDisPlayData[11] = syspara_setting.DisCAP_Coe;  // 放电容量系数
-		pdisDisPlayData[13] = syspara_setting.UpLimit_Pho;             // 光伏充电电流上限
+		*(u16 *)&pdisDisPlayData[13] = syspara_setting.UpLimit_Pho;             // 光伏充电电流上限
 	}
 }

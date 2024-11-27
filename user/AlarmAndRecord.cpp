@@ -1019,63 +1019,63 @@ void OnTickAlarm(void)
 //		}
 //	}
 
-	{ // 锂电告警 qpz
-		Process_BMS_AlarmAndProtection();
-	}
+	// { // 锂电告警 qpz
+	// 	Process_BMS_AlarmAndProtection();
+	// }
 
-	if ((gWarnbit & 0x007fffE0) != 0) // 检查输入告警
-		outAlarm[0] = 1;
-	else
-		outAlarm[0] = 0;
+	// if ((gWarnbit & 0x007fffE0) != 0) // 检查输入告警
+	// 	outAlarm[0] = 1;
+	// else
+	// 	outAlarm[0] = 0;
 
-	if ((gWarnbit & 0x00000017) != 0) // 检查输出告警
-		outAlarm[1] = 1;
-	else
-		outAlarm[1] = 0;
+	// if ((gWarnbit & 0x00000017) != 0) // 检查输出告警
+	// 	outAlarm[1] = 1;
+	// else
+	// 	outAlarm[1] = 0;
 
-	if (((moduleBreakFlag & romveModuleMasklist) | (moduleCommBreakFlag & romveModuleMasklist)) != 0) // 模块告警
-	{
-		outAlarm[2] = 1;
-	}
-	else
-	{
-		outAlarm[2] = 0;
-	}
+	// if (((moduleBreakFlag & romveModuleMasklist) | (moduleCommBreakFlag & romveModuleMasklist)) != 0) // 模块告警
+	// {
+	// 	outAlarm[2] = 1;
+	// }
+	// else
+	// {
+	// 	outAlarm[2] = 0;
+	// }
 
-	if ((gWarnbit & 0xE0000000) != 0) // 熔丝告警
-		outAlarm[3] = 1;
-	else
-		outAlarm[3] = 0;
+	// if ((gWarnbit & 0xE0000000) != 0) // 熔丝告警
+	// 	outAlarm[3] = 1;
+	// else
+	// 	outAlarm[3] = 0;
 
-	if ((gWarnbit & 0x0f800000) != 0) // 环境
-		outAlarm[4] = 1;
-	else
-		outAlarm[4] = 0;
+	// if ((gWarnbit & 0x0f800000) != 0) // 环境
+	// 	outAlarm[4] = 1;
+	// else
+	// 	outAlarm[4] = 0;
 
-	if ((outAlarm[0] + outAlarm[1] + outAlarm[2] + outAlarm[3] + outAlarm[4]) > 0) // 共公告警
-	{
-		outAlarm[5] = 1;
-	}
-	else
-	{
-		outAlarm[5] = 0;
-	}
-	if (locdDownFlag != 0) // 负载下电
-	{
-		outAlarm[10] = 1;
-	}
-	else
-	{
-		outAlarm[10] = 0;
-	}
-	if ((gWarnbit & 0x00000008) != 0) // 电池下电
-	{
-		outAlarm[11] = 1;
-	}
-	else
-	{
-		outAlarm[11] = 0;
-	}
+	// if ((outAlarm[0] + outAlarm[1] + outAlarm[2] + outAlarm[3] + outAlarm[4]) > 0) // 共公告警
+	// {
+	// 	outAlarm[5] = 1;
+	// }
+	// else
+	// {
+	// 	outAlarm[5] = 0;
+	// }
+	// if (locdDownFlag != 0) // 负载下电
+	// {
+	// 	outAlarm[10] = 1;
+	// }
+	// else
+	// {
+	// 	outAlarm[10] = 0;
+	// }
+	// if ((gWarnbit & 0x00000008) != 0) // 电池下电
+	// {
+	// 	outAlarm[11] = 1;
+	// }
+	// else
+	// {
+	// 	outAlarm[11] = 0;
+	// }
 
 	for (u8 i = 0; i < 9; i++)
 	{

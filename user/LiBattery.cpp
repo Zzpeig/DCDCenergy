@@ -2889,7 +2889,7 @@ void GetUsedPower(void)
 
 			DayPowerIn[0] = TOT_Spike_Power + TOT_Peak_Power + TOT_Normal_Power + TOT_Trough_Power + TOT_DeepTrough_Power;
 			DayPowerIn[1] = TOT_Spike_CharPower + TOT_Peak_CharPower + TOT_Normal_CharPower + TOT_Trough_CharPower+ TOT_DeepTrough_CharPower;
-			DayPower[2] = PhModule_Total_OutELectricity; 
+			PhoPowerIn = PhModule_Total_OutELectricity; 
 			
 			DayCostIn[0] = TOT_Spike_Cost;
 			DayCostIn[1] = TOT_Peak_Cost;

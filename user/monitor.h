@@ -77,6 +77,7 @@ public:
 
    void getBattDischageSOC(u32 tick);
    void LimitI(void *prule);
+   void Module_Cur(void *prule);
    void Sleep(void *prule);
    void SetVPara(void *prule);
 };

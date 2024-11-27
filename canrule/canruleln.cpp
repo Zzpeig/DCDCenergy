@@ -1472,7 +1472,7 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 					return false; 
 				}
 			}
-			else if(m_cmd==SET_MAX_V ||m_cmd==SET_MIN_V||m_cmd==SET_BATT_MAXV||m_cmd==SET_BATT_MINV||m_cmd==SET_SHAREI||m_cmd==GET_DCMODE||m_cmd==GET_CHARGE_CAP||m_cmd==GET_DISCHARGE_CAP)
+			else if(m_cmd==SET_MAX_V ||m_cmd==SET_MIN_V||m_cmd==SET_BATT_MAXV||m_cmd==SET_BATT_MINV||m_cmd==SET_SHAREI||m_cmd==GET_DCMODE||m_cmd==GET_CHARGE_CAP||m_cmd==GET_DISCHARGE_CAP || m_cmd==GET_BATT_I)
 			{
 				if(prol!=BATTDCDC)
 				{

@@ -112,7 +112,7 @@ void Monitor::MonitorOnTick(void *prule)
 	SetVPara(prule);
 
 	//LimitI(prule); // ÏÞÁ÷
-
+	Module_Cur(prule);
 	//Sleep(prule); // ÐÝÃß
 
 	//ChargeConversion();			  // ³äµçÄ£Ê½×ª»»  ÉèÖÃ¸¡³ä¾ù³äµçÑ¹
@@ -349,6 +349,46 @@ void Monitor::SetVPara(void *prule) // ¸¡¾ù³äÎÂ¶È²¹³¢£¬´í·å´ïµ½·ÅµçÉî¶ÈÊ±¸ú×Ùµç³
 		tmpV = gSetequalV * 10 - tmpC * gtmpFactor16 / 100;
 		((CanRuleLn *)prule)->m_vequal = (u32)(tmpV);
 	}
+}
+
+void Monitor::Module_Cur(void *prule)
+{
+	u8 msmrCount = 0;			   // ÕûÁ÷Ä£¿éÊýÁ¿
+	u8 mscrCount = 0;			   // ¹â·üÄ£¿éÊýÁ¿
+
+	u32 oklist = ((CanRuleLn *)prule)->m_ModuleAddrlistOK;
+	u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
+	u8 *pv8dat = (u8 *)pModuledata->GetDataAddr(ONOFF);
+	u8 *v8data = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
+
+	*((s16 *)&gpSysData[LOADCURR]) = 0;
+	*((s16 *)&gpSysData[RECT_CURR]) = 0;
+	*((s16 *)&gpSysData[SOLAR_CURR]) = 0;
+	for (u8 addr = 0; addr < 32; addr++) // Í³¼ÆÄ£¿éÀàÐÍ¼°ÊýÁ¿
+	{
+		if ((((u32)1 << addr) & oklist) != 0) // ²éÕÒÓÐÐ§µÄÄ£¿é
+		{
+			if (pv8dat[addr] == 0) // ²éÕÒ¿ª»úµÄÄ£¿éÊý
+			{
+				if(v8data[addr] != BATTDCDC)
+				{
+					*((s16 *)&gpSysData[LOADCURR]) += (vpdata[addr] / 10); // ×ÜÄ£¿éµçÁ÷ ×ÜµçÁ÷µ¥Î»È¡ 0.1A
+				}
+				if (v8data[addr] == ACDC) // ÕûÁ÷Ä£¿éÊýÁ¿Í³¼Æ
+				{
+					msmrCount++;
+					*((s16 *)&gpSysData[RECT_CURR]) += (vpdata[addr] / 10); // ÕûÁ÷µçÁ÷
+				}
+
+				if (v8data[addr] == DCDC) // Í³¼Æ¹â·üÊýÁ¿Í³¼Æ
+				{
+					mscrCount++;
+					*((s16 *)&gpSysData[SOLAR_CURR]) += vpdata[addr];
+				}
+			}
+		}
+	}
+	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz£º¸ºÔØµçÁ÷ = Ä£¿éÊä³öµçÁ÷ - Ç¦ËáµçÁ÷ - ï®µçµçÁ÷
 }
 
 void Monitor::LimitI(void *prule)
