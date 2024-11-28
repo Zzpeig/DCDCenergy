@@ -1798,13 +1798,15 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 	// 延时开机
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[2]&& genterflag == 1)
 	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[2], 0, 60);
-		if (genterflag == 1)
+		if(pdisDisPlayData[2] <= 60 && pdisDisPlayData[2] >= 0)
 		{
-			genterflag = 0;
-			syspara_setting.Delayed_boot = pdisDisPlayData[2];
-			Delayboot_Flag = 1;
-			pgh52c0->savePara(&syspara_setting.Delayed_boot);
+			if (genterflag == 1)
+			{
+				genterflag = 0;
+				syspara_setting.Delayed_boot = pdisDisPlayData[2];
+				Delayboot_Flag = 1;
+				pgh52c0->savePara(&syspara_setting.Delayed_boot);
+			}
 		}
 	}
 	// 放电压差

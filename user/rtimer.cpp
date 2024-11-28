@@ -62,26 +62,21 @@ extern "C"
 			{
 				Soc_Delay[i]--;
 			}
-
-			if(Delayboot_Time[DCbuf[i]] != 0 && delayStart_Flag[DCbuf[i]] == 1)
-			{
-				Delayboot_Time[DCbuf[i]] -= 1;
-			}
 		}
 
-		// for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		// {
-		// 	u8 i = gbattco.Deal_OnlineFun(j_num);
-		// 	if (i == 0xFF)
-		// 	{
-		// 		continue;
-		// 	}
-		// 	if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
-		// 	{
-		// 		Recover_Time--;
-		// 		break;
-		// 	}
-		// }
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = gbattco.Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+			if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
+			{
+				Recover_Time--;
+				break;
+			}
+		}
 
 		if (Downtime > 0 && gAcFlag == 0 && SysCurState_para.cur_typeAndclr.st_type != Discharge_mode) // 无铅酸 无核容、无市电、非尖高峰的时候再--
 		{

@@ -589,7 +589,7 @@ u8 setMenu(Item **ppItem)
 	}
 	else if (ppItem == &pCumulElecMenu) // 电量累计界面
 	{
-		for(int i=0;i<8;i++)
+		for(int i=0;i<16;i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}
@@ -609,7 +609,7 @@ u8 setMenu(Item **ppItem)
 	}
 	else if (ppItem == &pProAnalyMenu) // 收益分析界面
 	{
-		for(int i=0;i<4;i++)
+		for(int i=0;i<12;i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}
@@ -925,6 +925,10 @@ u8 setMenu(Item **ppItem)
 	//电量累计页
 	else if (ppItem == &p30days_consum_E) // 近30日统计界面
 	{
+		for (u8 i = 0; i < 18; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		p30days_consum_E = pdisPlayItem;
 		readPage = 0;
 
@@ -948,6 +952,10 @@ u8 setMenu(Item **ppItem)
 	}
 	else if (ppItem == &p12mons_consum_E) // 近12月统计界面
 	{
+		for (u8 i = 0; i < 16; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		p12mons_consum_E = pdisPlayItem;
 		readPage = 0;
 
@@ -972,6 +980,10 @@ u8 setMenu(Item **ppItem)
 	//收益累计页
 	else if (ppItem == &p30days_consum_I) // 近30日统计界面
 	{
+		for (u8 i = 0; i < 29; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		readPage = 0;
 		p30days_consum_I = pdisPlayItem;
 
@@ -997,6 +1009,10 @@ u8 setMenu(Item **ppItem)
 	}
 	else if (ppItem == &p12mons_consum_I) // 近12月统计界面
 	{
+		for (u8 i = 0; i < 28; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		p12mons_consum_I = pdisPlayItem;
 		readPage = 0;
 		pdisDisPlayData[0] = 1;

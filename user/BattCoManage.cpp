@@ -172,23 +172,14 @@ bool battco::SetDisCharge()
 					ModeSwitch_Flag = 1;
 				}
 
-				if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
+				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
 				{
-					delayStart_Flag[DCbuf[i]] = 1;
-					if(Delayboot_Time[DCbuf[i]] == 0)
-					{
-						delayStart_Flag[DCbuf[i]] = 0;
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-						pcanruleln->GetDCDC_Para(0, GET_STATUS);
-					}
+					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+					pcanruleln->GetDCDC_Para(0, GET_STATUS);
 				}
 				else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
 				{
 					gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-					if(Delayboot_Time[DCbuf[i]] != syspara_setting.Delayed_boot * 60)
-					{
-						Delayboot_Time[DCbuf[i]] = syspara_setting.Delayed_boot * 60;
-					}
 				}
 			}
 		}
@@ -219,23 +210,14 @@ bool battco::SetDisCharge()
 						Cur_BusV = UplimitV;
 						ModeSwitch_Flag = 1;
 					}
-					if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
-						delayStart_Flag[DCbuf[i]] = 1;
-						if(Delayboot_Time[DCbuf[i]] == 0)
-						{
-							delayStart_Flag[DCbuf[i]] = 0;
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-							pcanruleln->GetDCDC_Para(0, GET_STATUS);
-						}
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+						pcanruleln->GetDCDC_Para(0, GET_STATUS);
 					}
 					else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
 					{
 						gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-						if(Delayboot_Time[DCbuf[i]] != syspara_setting.Delayed_boot * 60)
-						{
-							Delayboot_Time[DCbuf[i]] = syspara_setting.Delayed_boot * 60;
-						}
 					}
 				}
 			}
@@ -254,6 +236,12 @@ bool battco::SetDisCharge()
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 					}
+
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					{
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+						pcanruleln->GetDCDC_Para(0, GET_STATUS);
+					}
 				}
 
 				if (gCoBattPara.gCoBattId[i].DisCharge_priority <= DisChargePri_Now + Pri_Num)
@@ -267,23 +255,14 @@ bool battco::SetDisCharge()
 						break;
 					}
 
-					if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
-						delayStart_Flag[DCbuf[i]] = 1;
-						if (Delayboot_Time[DCbuf[i]] == 0)
-						{
-							delayStart_Flag[DCbuf[i]] = 0;
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-							pcanruleln->GetDCDC_Para(0, GET_STATUS);
-						}
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+						pcanruleln->GetDCDC_Para(0, GET_STATUS);
 					}
 					else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
 					{
 						gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-						if(Delayboot_Time[DCbuf[i]] != syspara_setting.Delayed_boot * 60)
-						{
-							Delayboot_Time[DCbuf[i]] = syspara_setting.Delayed_boot * 60;
-						}
 					}
 				}
 			}
@@ -314,7 +293,6 @@ void battco::DealDisCharge()
 			if(Total_SOC != (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap))
 			{
 				Total_SOC = (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap);
-				pgh52c0->savePara(&Total_SOC);
 			}
 		}
 		if (DisCAPinit_flag[i] == 1 && CAPinit_flag[i] == 1) // 监控初次上电要先读取放电电量才能再计算SOC，
@@ -1415,9 +1393,8 @@ void battco::Batt_ChargeCo()
 			}
 		}
 
-		if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV) // 母线电压>母排下限 && 维持5分钟  才能开机
+		if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && Recover_Time==0) // 母线电压>母排下限 && 维持5分钟  才能开机
 		{
-
 			if (DCDConoff[DCbuf[i]] != 0)
 			{
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
@@ -1526,15 +1503,12 @@ void battco::Batt_CoPara()
 	u16 lu16_TmpData = 0;
 	u16 totalcap_tmp = 0;
 	s16 totalbatI_tmp = 0;
-
-	//延时开机变量初始化
-	if(syspara_setting.Delayed_boot != 0 && Delayboot_Flag == 1)
-	{
-		Delayboot_Flag = 0;
-		u16 delay_time = syspara_setting.Delayed_boot * 60;
-		memset(Delayboot_Time, delay_time, sizeof(Delayboot_Time));
-	}
 	
+	if(Delayboot_Flag || Recover_Time == 0)
+	{
+		Recover_Time = syspara_setting.Delayed_boot*60;
+		Delayboot_Flag = 0;
+	}
 	memset(Online_addr, 0xFE, sizeof(Online_addr));
 
 	for (dcdc_addr = 0; dcdc_addr < pModule->m_pmoduleaddr[2]; dcdc_addr++) // 在获取模块数中找到双向DCDC
@@ -1703,7 +1677,7 @@ void battco::Batt_Co()
 		Batt_CoPara(); // 电池共管参数设置
 		SOH_cal();
 		// 整流模块掉线不能用gAcFlag=0判断停电,用DCDC模块低于下限值判断停电，高于上限值判断来电
-		if (ShutDownFlag == 1 || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0)) // 放电
+		if (gAcFlag == 0 || ShutDownFlag == 1 || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0)) // 放电
 		{
 			memset(Soc_Delay, 30, sizeof(Soc_Delay));
 			memset(Change_FLAG, 0, sizeof(Change_FLAG));
@@ -1756,10 +1730,10 @@ void battco::Batt_Co()
 		}
 	}
 	// 每隔六分写入EEPROM中
-	if (gu16_E2Ptime == 0)
-	{
-		gu16_E2Ptime = 360;
+	// if (gu16_E2Ptime == 0)
+	// {
+	// 	gu16_E2Ptime = 360;
 
-		pgh52c0->writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
-	}
+	// 	pgh52c0->writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
+	// }
 }

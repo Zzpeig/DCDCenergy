@@ -27,6 +27,8 @@ s8 Alarmcount = 0;
 
 u8 module_type[32] = {0};
 
+u32 DcdcAlarmFlag[DCDC_NUM] = {0};
+
 void removeModule(u8 nb) // 从1号开始
 {
 	u8 i, beh[2] = {COMM_BROKEN, BROKEN};
@@ -766,103 +768,186 @@ void OnTickAlarm(void)
 		}
 	}
 
+	u32 dcdc_tmp = 1;
 	//DCDC模块告警
 	{
-		for (u8 i = 0; i < DCDC_NUM; i++) // 在获取模块数中找到双向DCDC
+		for (u8 i = 0; i < pModule->m_batdcCount; i++) // 在获取模块数中找到双向DCDC
 		{
-
-			if (DCbuf[i] == 0xff)
+			if (gu32_DCDCstatu[i] & dcdc_tmp) // 断路器跳匝
 			{
-				continue;
+				if(!(DcdcAlarmFlag[i] & dcdc_tmp))
+				{
+					addAlarm(RELAY, i+1, BREAK);
+					DcdcAlarmFlag[i] |= dcdc_tmp;
+				}
+			}
+			else
+			{
+				if(DcdcAlarmFlag[i] & dcdc_tmp)
+				{
+					minusAlarm(RELAY, i+1, BREAK);
+					DcdcAlarmFlag[i] &= ~dcdc_tmp;
+				}
+			}
+			if ((gu32_DCDCstatu[i] >> 1) & dcdc_tmp) // 母线过压
+			{
+				if(!((DcdcAlarmFlag[i] >> 1) & dcdc_tmp))
+				{
+					addAlarm(BUS_SIDE, i+1, HIGH_VOLT);
+					DcdcAlarmFlag[i] |= (dcdc_tmp << 1);
+				}
+			}
+			else
+			{
+				if((DcdcAlarmFlag[i] >> 1) & dcdc_tmp)
+				{
+					minusAlarm(BUS_SIDE, i+1, HIGH_VOLT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 1);
+				}
+				
 			}
 			
-			if (gu32_DCDCstatu[i] & 0x01) // 断路器跳匝
+			if (gu32_DCDCstatu[i] >> 2 & dcdc_tmp) // 母线欠压
 			{
-				addAlarm(RELAY, i+1, BREAK);
+				if(!((DcdcAlarmFlag[i] >> 2) & dcdc_tmp))
+				{
+					addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 2;
+				}
+				
 			}
 			else
 			{
-				minusAlarm(RELAY, i+1, BREAK);
+				if((DcdcAlarmFlag[i] >> 2) & dcdc_tmp)
+				{
+					minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 2);
+				}
+				
 			}
-			if ((gu32_DCDCstatu[i] >> 1) & 0x01) // 母线过压
+
+			if ((gu32_DCDCstatu[i] >> 3) & dcdc_tmp) // 电池过压
 			{
-				addAlarm(BUS_SIDE, i+1, HIGH_VOLT);
+				if(!((DcdcAlarmFlag[i] >> 3) & dcdc_tmp))
+				{
+					addAlarm(BATTERY_REVERSE, i+1, HIGH_VOLT);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 3;
+				}
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, HIGH_VOLT);
+				if((DcdcAlarmFlag[i] >> 3) & dcdc_tmp)
+				{
+					minusAlarm(BATTERY_REVERSE, i+1, HIGH_VOLT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 3);
+				}
+				
 			}
 			
-			if (gu32_DCDCstatu[i] >> 2 & 0x01) // 母线欠压
+			if (gu32_DCDCstatu[i] >> 4 & dcdc_tmp) // 电池欠压
 			{
-				addAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				if(!((DcdcAlarmFlag[i] >> 4) & dcdc_tmp))
+				{
+					addAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 4;
+				}
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, LOW_VOLT);
+				if((DcdcAlarmFlag[i] >> 4) & dcdc_tmp)
+				{
+					minusAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 4);
+				}
 			}
 
-			if ((gu32_DCDCstatu[i] >> 3) & 0x01) // 电池过压
+			if (gu32_DCDCstatu[i] >> 5 & 0x00000003) // 风扇故障
 			{
-				addAlarm(BATTERY_REVERSE, i, HIGH_VOLT);
+				if(!((DcdcAlarmFlag[i] >> 5) & dcdc_tmp))
+				{
+					addAlarm(MODULE_FAN, i+1, BROKEN);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 5;
+				}
+				
 			}
 			else
 			{
-				minusAlarm(BATTERY_REVERSE, i, HIGH_VOLT);
-			}
-			
-			if (gu32_DCDCstatu[i] >> 4 & 0x01) // 电池欠压
-			{
-				addAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
-			}
-			else
-			{
-				minusAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+				if((DcdcAlarmFlag[i] >> 5) & dcdc_tmp)
+				{
+					minusAlarm(MODULE_FAN, i+1, BROKEN);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 5);
+				}
+				
 			}
 
-			if (gu32_DCDCstatu[i] >> 5 & 0x03) // 风扇故障
+			if ((gu32_DCDCstatu[i] >> 7) & 0x0000000B) // 温度异常
 			{
-				addAlarm(MODULE_FAN, i+1, BROKEN);
+				if(!((DcdcAlarmFlag[i] >> 7) & dcdc_tmp))
+				{
+					addAlarm(MODULE_TEMP, i+1, UNNOMAL);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 7;
+				}
+				
 			}
 			else
 			{
-				minusAlarm(MODULE_FAN, i+1, BROKEN);
+				if((DcdcAlarmFlag[i] >> 7) & dcdc_tmp)
+				{
+					minusAlarm(MODULE_TEMP, i+1, UNNOMAL);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 7);
+				}
+				
 			}
 
-			if ((gu32_DCDCstatu[i] >> 7) & 0x0B) // 温度异常
+			if (gu32_DCDCstatu[i] >> 9 & dcdc_tmp) // 电池反接告警
 			{
-				addAlarm(MODULE_TEMP, i+1, UNNOMAL);
+				if(!((DcdcAlarmFlag[i] >> 9) & dcdc_tmp))
+				{
+					addAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+					DcdcAlarmFlag[i] != dcdc_tmp << 9;
+				}
 			}
 			else
 			{
-				minusAlarm(MODULE_TEMP, i+1, UNNOMAL);
+				if((DcdcAlarmFlag[i] >> 9) & dcdc_tmp)
+				{
+					minusAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 9);
+				}
 			}
 
-			if (gu32_DCDCstatu[i] >> 9 & 0x01) // 电池反接告警
+			if ((gu32_DCDCstatu[i] >> 12) & dcdc_tmp) // DC-E2 故障
 			{
-				addAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+				if(!((DcdcAlarmFlag[i] >> 12) & dcdc_tmp))
+				{
+					addAlarm(DC_E2, i+1, BROKEN);
+					DcdcAlarmFlag[i] != dcdc_tmp << 12;
+				}
 			}
 			else
 			{
-				minusAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
+				if((DcdcAlarmFlag[i] >> 12) & dcdc_tmp)
+				{
+					minusAlarm(DC_E2, i+1, BROKEN);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 12);
+				}
 			}
 
-			if ((gu32_DCDCstatu[i] >> 12) & 0x01) // DC-E2 故障
+			if ((gu32_DCDCstatu[i] >> 15) & dcdc_tmp) // 均流故障
 			{
-				addAlarm(DC_E2, i+1, BROKEN);
+				if(!((DcdcAlarmFlag[i] >> 15) & dcdc_tmp))
+				{
+					addAlarm(FLOW_EQUAL, i+1, BROKEN);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 15;
+				}
 			}
 			else
 			{
-				minusAlarm(DC_E2, i+1, BROKEN);
-			}
-
-			if ((gu32_DCDCstatu[i] >> 15) & 0x01) // 均流故障
-			{
-				addAlarm(FLOW_EQUAL, i+1, BROKEN);
-			}
-			else
-			{
-				minusAlarm(FLOW_EQUAL, i+1, BROKEN);
+				if((DcdcAlarmFlag[i] >> 15) & dcdc_tmp)
+				{
+					minusAlarm(FLOW_EQUAL, i+1, BROKEN);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 15);
+				}
 			}
 
 			// if (((gu32_DCDCstatu[i] >> 12) & 0x03) == 2) // 关机
@@ -882,57 +967,89 @@ void OnTickAlarm(void)
 			// 	minusAlarm(DCDCMODULE, i+1, MODULE_OFF);
 			// }
 
-			if ((gu32_DCDCstatu[i] >> 19) & 0x01) // 电池过流
+			if ((gu32_DCDCstatu[i] >> 19) & dcdc_tmp) // 电池过流
 			{
-				addAlarm(BATTERY_SIDE, i+1, OVERCUR);
-				addAlarm(BATTERY_SIDE, i+1, OVERCUR);
+				if(!((DcdcAlarmFlag[i] >> 19) & dcdc_tmp))
+				{
+					addAlarm(BATTERY_SIDE, i+1, OVERCUR);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 19;
+				}
 			}
 			else
 			{
-				minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
-				minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
+				if((DcdcAlarmFlag[i] >> 19) & dcdc_tmp)
+				{
+					minusAlarm(BATTERY_SIDE, i+1, OVERCUR);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 19);
+				}
 			}
 
-			if((gu32_DCDCstatu[i] >> 20) & 0x01) // 母线过流
+			if((gu32_DCDCstatu[i] >> 20) & dcdc_tmp) // 母线过流
 			{
-				addAlarm(BUS_SIDE, i+1, OVERCUR);
-				addAlarm(BUS_SIDE, i+1, OVERCUR);
+				if(!((DcdcAlarmFlag[i] >> 20) & dcdc_tmp))
+				{
+					addAlarm(BUS_SIDE, i+1, OVERCUR);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 20;
+				}
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, OVERCUR);
-				minusAlarm(BUS_SIDE, i+1, OVERCUR);
+				if((DcdcAlarmFlag[i] >> 20) & dcdc_tmp)
+				{
+					minusAlarm(BUS_SIDE, i+1, OVERCUR);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 20);
+				}
 			}
 
-			if ((gu32_DCDCstatu[i] >> 21) & 0x01) // 电池短路
+			if ((gu32_DCDCstatu[i] >> 21) & dcdc_tmp) // 电池短路
 			{
-				addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
-				addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
+				if(!((DcdcAlarmFlag[i] >> 21) & dcdc_tmp))
+				{
+					addAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 21;
+				}
 			}
 			else
 			{
-				minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
-				minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
+				if((DcdcAlarmFlag[i] >> 21) & dcdc_tmp)
+				{
+					minusAlarm(BATTERY_SIDE, i+1, SHORT_CIRCUIT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 21);
+				}
 			}
 
-			if ((gu32_DCDCstatu[i] >> 22) & 0x01) //母线短路
+			if ((gu32_DCDCstatu[i] >> 22) & dcdc_tmp) //母线短路
 			{
-				addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
-				addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
+				if(!((DcdcAlarmFlag[i] >> 22) & dcdc_tmp))
+				{
+					addAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 22;
+				}
 			}
 			else
 			{
-				minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
-				minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
+				if((DcdcAlarmFlag[i] >> 22) & dcdc_tmp)
+				{
+					minusAlarm(BUS_SIDE, i+1, SHORT_CIRCUIT);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 22);
+				}
 			}
 
-			if((gu32_DCDCstatu[i] >> 29) & 0x01) //风扇故障
+			if((gu32_DCDCstatu[i] >> 29) & dcdc_tmp) //风扇故障
 			{
-				addAlarm(MODULE_FAN, i+1, BROKEN);
+				if(!((DcdcAlarmFlag[i] >> 29) & dcdc_tmp))
+				{
+					addAlarm(MODULE_FAN, i+1, BROKEN);
+					DcdcAlarmFlag[i] |= dcdc_tmp << 29;
+				}
 			}
 			else
 			{
-				minusAlarm(MODULE_FAN, i+1, BROKEN);
+				if((DcdcAlarmFlag[i] >> 29) & dcdc_tmp)
+				{
+					minusAlarm(MODULE_FAN, i+1, BROKEN);
+					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 29);
+				}
 			}
 		}
 	}
