@@ -92,16 +92,29 @@ void Monitor::MonitorOnTick(void *prule)
 		}
 		else
 		{
-			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
+			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
-				if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+				u8 i = gbattco.Deal_OnlineFun(j_num);
+				if (i == 0xff)
 				{
-					if(REConoff[i] == 0)
+					continue;
+				}
+
+				if (gCoBattPara.gCoBattId[i].DCMode == 1) //切换到放电的时候才关闭整流
+				{
+					for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 					{
-						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
-						RecStatus_Flag = 1;
-						break;
+						if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+						{
+							if(REConoff[i] == 0)
+							{
+								((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
+								RecStatus_Flag = 1;
+								break;
+							}
+						}
 					}
+					break;
 				}
 			}
 		}

@@ -2443,7 +2443,7 @@ u16 Fun_Set_CLR_Now(void)
 			}
 
 			//================光伏稳定电压 < 系统电压 -> 光伏充足====================//
-			else if ((*(pMonitor->m_psysV)) > Cur_BusV + 50) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
+			else if ((*(pMonitor->m_psysV)) > Cur_BusV + 50 && Cur_BusV > 0) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
 			{
 				// Battery_Record_Type = Sufficient_PV;
 				if (sec_now <= delay_check_time)

@@ -56,8 +56,7 @@ u8 Pri_Num = 0;											   // ÔÚ³¬ÏÞÁ÷ÖµÊ±Í¬Ê±¿ªÆôÁ½¸öÓÅÏÈ¼¶µç³Ø   ¿ªÆô£º£¨µ±Ç
 u8 Overtime = 0;										   // ³¬ÏÞÁ÷ÑÓÊ±
 u8 ShutDown_Delay = 60;									   // ÔÚ³äµçÂß¼­ÏÂ1·ÖÖÓ»¹ÊÇ·ÅµçÄ£Ê½ ÔòÈÏÎªÍ£µç	   µÚÈýÖØ±£ÕÏ
 
-u16 Delayboot_Time[DCDC_NUM] = {0};
-u8 delayStart_Flag[DCDC_NUM] = {0};
+u8 delayStart_Flag = 0;
 u8 ChargeFUll[DCDC_NUM] = {0};
 u32 Current_DisCap[DCDC_NUM] = {0};
 
@@ -69,8 +68,12 @@ extern u8 RecStatus_Flag;
 extern u16 Total_SOC;
 u32 Remain_Cap = 0;
 
+u8 Recover_flag = 1;
+
 u8 standby_flag = 0;
 u8 Charge_flag = 0;
+
+extern u8 Pho_ExcessPower_Charge_Flag;
 // ÕÒµ½ÔÚÏßµÄÄ£¿é¶ÔÓ¦Âß¼­µØÖ·
 u8 battco::Deal_OnlineFun(u8 num)
 {
@@ -166,7 +169,7 @@ bool battco::SetDisCharge()
 			if(gCoBattPara.gCoBattId[i].DCMode == 1)
 			{
 				Charge_num++;
-				if(ModeSwitch_Flag == 0 && RecStatus_Flag == 1 && Charge_num == pModule->m_batdcCount)
+				if(ModeSwitch_Flag == 0 && RecStatus_Flag == 1 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
 				{
 					Cur_BusV = UplimitV;
 					ModeSwitch_Flag = 1;
@@ -205,7 +208,7 @@ bool battco::SetDisCharge()
 
 				if(gCoBattPara.gCoBattId[i].DCMode == 1)
 				{
-					if(ModeSwitch_Flag == 0 && RecStatus_Flag == 1)
+					if(ModeSwitch_Flag == 0 && RecStatus_Flag == 1 && Pho_ExcessPower_Charge_Flag == 0)
 					{
 						Cur_BusV = UplimitV;
 						ModeSwitch_Flag = 1;
@@ -279,7 +282,7 @@ void battco::DealDisCharge()
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); // µç³ØµçÑ¹
 	s32 CAPdiffer[DCDC_NUM] = {0};
 	s32 ls32_ChargeDiffer[DCDC_NUM] = {0};
-	Remain_Cap = 0;
+	
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
@@ -287,14 +290,7 @@ void battco::DealDisCharge()
 		{
 			continue;
 		}
-		Remain_Cap += gCoBattPara.gCoBattId[i].Batt_SOC*gCoBattPara.gCoBattId[i].Batt_CAP;
-		if(j_num == pModule->m_batdcCount - 1)
-		{
-			if(Total_SOC != (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap))
-			{
-				Total_SOC = (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap);
-			}
-		}
+		
 		if (DisCAPinit_flag[i] == 1 && CAPinit_flag[i] == 1) // ¼à¿Ø³õ´ÎÉÏµçÒªÏÈ¶ÁÈ¡·ÅµçµçÁ¿²ÅÄÜÔÙ¼ÆËãSOC£¬
 		{
 
@@ -403,6 +399,21 @@ void battco::DealDisCharge()
 			{
 				gCoBattPara.gCoBattId[i].Batt_SOC = 0;
 				gs16_SOCtmp[i] = 0;
+
+				//µç³Ø·Å¿Õ£¬¼ÆËãSOH
+				if(ChargeFUll[i] == 1)
+				{
+					Current_DisCap[i] = (gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - Current_DisCap[i]) / 36;
+					gCoBattPara.gCoBattId[i].BattEle = Current_DisCap[i];
+					pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);        
+					gCoBattPara.gCoBattId[i].Batt_SOH = (Current_DisCap[i] * 100) / (gCoBattPara.gCoBattId[i].Batt_CAP / 10);
+					// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOH, 2);                        
+				}
+				
+				if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)
+				{
+					gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
+				}
 			}
 		}
 	}
@@ -438,22 +449,12 @@ void battco::DealCharge()
 			}
 		}
 	}
-	Remain_Cap = 0;
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
 		if (i == 0xff)
 		{
 			continue;
-		}
-		Remain_Cap += gCoBattPara.gCoBattId[i].Batt_SOC*gCoBattPara.gCoBattId[i].Batt_CAP;
-		if(j_num == pModule->m_batdcCount - 1)
-		{
-			if(Total_SOC != (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap))
-			{
-				Total_SOC = (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap);
-				pgh52c0->savePara(&Total_SOC);
-			}
 		}
 		
 		if (CAPinit_flag[i] == 1 && DisCAPinit_flag[i] == 1) // ¼à¿Ø³õ´ÎÉÏµçÒªÏÈ¶ÁÈ¡³äµçµçÁ¿²ÅÄÜÔÙ¼ÆËãSOC
@@ -473,14 +474,7 @@ void battco::DealCharge()
 			if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100 && Soc_Delay[i] == 0)
 			{
 				gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
-				// if (NuFinshFlag[i] == 1)
-				// {
-					gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
-				// }
-				// else
-				// {
-				// 	gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].Batt_CAP;
-				// }
+				gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
 			}
 
 			if (gCoBattPara.gCoBattId[i].Batt_SOC < 0)
@@ -755,74 +749,6 @@ void battco::Deal_PriSwit(u8 Dtype)
 	}
 }
 
-void battco::SOH_cal()
-{
-	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // µç³ØµçÁ÷
-	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); // µç³ØµçÑ¹
-	//·Åµç
-	if (ShutDownFlag == 1 || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0)) // ·Åµç
-	{
-		for(u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xff)
-			{
-				continue;
-			}
-			if((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V)
-			{
-				// DischargeVent[i] = 1;
-				if(ChargeFUll[i] == 1)
-				{
-					Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - Current_DisCap[i];
-					gCoBattPara.gCoBattId[i].BattEle = Current_DisCap[i];
-					pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);        
-					gCoBattPara.gCoBattId[i].Batt_SOH = (Current_DisCap[i] * 100) / (gCoBattPara.gCoBattId[i].Batt_CAP / 10);
-					// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOH, 2);                        
-				}
-				
-				if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)
-				{
-					gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
-				}
-			}
-			else
-			{
-				// DischargeVent[i] = 0;
-			}
-		}
-	}
-	//³äµç
-	else
-	{
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xFF)
-			{
-				continue;
-			}
-
-			// if(DischargeVent[i] == 1)
-			// {
-					
-			// }
-			if (BattStatusFlag[i] == 1) // ´óÓÚµÈÓÚµç³ØÉÏÏÞ²¢ÇÒÐ¡ÓÚ1A³äµçµçÁ÷ÔòÂúµç
-			{
-				if(ChargeFUll[i] == 0)
-				{
-					Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
-					ChargeFUll[i] = 1;
-				}
-			}
-			else
-			{
-				ChargeFUll[i] = 0;
-			}
-		}
-	}
-}
-
 bool stable_busV(u16* return_busV)
 {
 	static u16 pre_busv = 0;
@@ -910,8 +836,6 @@ void battco::Set_UpLimitBus()
 
 void battco::Batt_DisChargeCo()
 {
-
-	u8 *pModuleWRANNING = (u8 *)pModuledata->GetDataAddr(WRANNING);
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); // µç³ØµçÑ¹
 	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
 	u16 *lu16p_BusV = ((u16 *)pModuledata->GetDataAddr(VOLTAGE)); // Ä¸ÏßµçÑ¹
@@ -1064,11 +988,6 @@ void battco::Batt_DisChargeCo()
 		}
 
 		this->Deal_PriSwit(1); // ÅÐ¶ÏÊÇ·ñÐèÒªÇÐ»»ÏÂÒ»ÓÅÏÈ¼¶
-
-		// if (Act_Flag == 1 || Manual_Nu == 1)
-		// {
-		// 	this->Deal_NuJud(); // ºËÈÝ´¦Àí
-		// }
 	}
 }
 extern u8 Pho_ExcessPower_Charge_Flag;
@@ -1076,11 +995,8 @@ extern s8 Pho_ExcessPower_ChargeCur[32];
 extern u32 gtimeCount1s;
 void battco::SetCharge()
 {
-	u8 *pModuleWRANNING = (u8 *)pModuledata->GetDataAddr(WRANNING);
-	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);			 // µç³ØµçÑ¹
 	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);			 // µç³ØµçÁ÷
-	u8 *plimitdat = ((u8 *)pModuledata->GetDataAddr(LIMIT_CURR_STATUS)); //
 	u16 I_tmp = 0;
 	static u32 pre_sectime = 0;
 	static u16 pre_busv = 0;
@@ -1103,33 +1019,10 @@ void battco::SetCharge()
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
 					pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 				}
-				else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp <= 10000)
+				else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp <= 10000 && I_tmp != 0)
 				{
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
 					pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-				}
-
-				if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum[i] < 15) // ²»ÊÇ³äµçÄ£Ê½µÄ»°¼ÌÐøÉèÖÃ
-				{
-					if(RecStatus_Flag == 0)
-					{
-						pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
-						for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-						{
-							u8 i = Deal_OnlineFun(j_num);
-							gu8_SetChargeNum[i]++;
-						}
-						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-						break;
-					}
-				}
-
-				if (gCoBattPara.gCoBattId[i].DCMode == 0) // Èç¹ûÊÇ³äµçÄ£Ê½
-				{
-					if (plimitdat[DCbuf[i]] != 0 && gu8_StatuFlag[i] == 1) // ²»µÈÓÚ·Åµç×´Ì¬µÄÊ±ºò¿ÉÒÔÖÃ15
-					{
-						gu8_SetChargeNum[i] = 15;
-					}
 				}
 			}
 		}
@@ -1143,33 +1036,10 @@ void battco::SetCharge()
 			{
 				continue;
 			}
-			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum[i] < 15) // ²»ÊÇ³äµçÄ£Ê½µÄ»°¼ÌÐøÉèÖÃ
-			{
-				if(RecStatus_Flag == 0)
-				{
-					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // ¹ã²¥ÉèÖÃ³äµçÄ£Ê½£¬±ÜÃâ³öÏÖÔÚ³äµçÂß¼­ÏÂÓÐ·ÅµçÄ£Ê½
-					for (u8 k_num = 0; k_num < DCDC_NUM; k_num++)
-					{
-						gu8_SetChargeNum[k_num]++;
-					}
-					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-				}
-			}
-
 			if (gCoBattPara.gCoBattId[i].Charge_priority == ChargePri_Now) // ¸Ã³äµçÓÅÏÈ¼¶ÏÂµÄµç³Ø
 			{
 				if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // Ð¡ÓÚµç³Ø²âÉÏÏÞµçÑ¹²ÅÉèÖÃ³äµç
 				{
-					// ÉèÖÃ³äµçÏÞÁ÷Öµ
-					// if (NuFinshFlag[i] == 1)
-					// {
-					//I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].BattEle / 10 * 10;
-					// }
-					// else
-					// {
-					// 	I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].Batt_CAP / 10 * 10;
-					// }
-					
 					if (((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
 						(Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
 						(Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)))
@@ -1189,7 +1059,7 @@ void battco::SetCharge()
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
 						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 					}
-					else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp)
+					else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp != 0)
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
 						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
@@ -1197,7 +1067,7 @@ void battco::SetCharge()
 
 					if (gCoBattPara.gCoBattId[i].DCMode == 0)
 					{
-						if(ModeSwitch_Flag == 0 && RecStatus_Flag == 0)
+						if(ModeSwitch_Flag == 0 && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
 						{
 							if(gtimeCount1s - pre_sectime > 1)
 							{
@@ -1224,17 +1094,11 @@ void battco::SetCharge()
 								}
 							}
 						}
-						
-						if (plimitdat[DCbuf[i]] != 0 && gu8_StatuFlag[i] == 1) // ÔÚ³äµçÄ£Ê½ÏÂ²»µÈÓÚ·Åµç×´Ì¬µÄÊ±ºò¿ÉÒÔÖÃ15
-						{
-							gu8_SetChargeNum[i] = 15;
-						}
 					}
 				}
 
 				if (gCoBattPara.gCoBattId[i].Batt_SOC >= 800 && ALLE_FLag == 0) // ³äµ½80ÇÐÏÂÒ»¸öµç³Ø
 				{
-
 					Change_FLAG[i] = 1;
 				}
 
@@ -1265,32 +1129,29 @@ void battco::SetCharge()
 
 void battco::SetStandby()
 {
-	u8 *pModuleWRANNING = (u8 *)pModuledata->GetDataAddr(WRANNING);
-	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);			 // µç³ØµçÑ¹
-	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);			 // µç³ØµçÁ÷
-	u8 *plimitdat = ((u8 *)pModuledata->GetDataAddr(LIMIT_CURR_STATUS)); //
 	u16 I_tmp = 50;
 	static u32 pre_Sectime = 0;
 	static u16 pre_Busv = 0;
 	u16 cur_busv = 0;
 	u8 Charge_num = 0;
 
-	if(standby_flag)
-	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 + 3 || 
-		Total_SOC <= syspara_setting.SafeCap_Coe * 10 + 3)
-		{
-		}
-		else
-		{
-			if(standby_flag == 1)
-			{
-				standby_flag = 0;
-				return;
-			}
-		}
-	}
+	//²âÊÔÓÃ
+	// if(standby_flag)
+	// {
+	// 	if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 + 3 || 
+	// 	Total_SOC <= syspara_setting.SafeCap_Coe * 10 + 3)
+	// 	{
+	// 	}
+	// 	else
+	// 	{
+	// 		if(standby_flag == 1)
+	// 		{
+	// 			standby_flag = 0;
+	// 			return;
+	// 		}
+	// 	}
+	// }
 
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
@@ -1306,25 +1167,11 @@ void battco::SetStandby()
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
 				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 			}
-			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum[i] < 15) // ²»ÊÇ³äµçÄ£Ê½µÄ»°¼ÌÐøÉèÖÃ
-			{
-				if(RecStatus_Flag == 0)
-				{
-					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
-					for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-					{
-						u8 i = Deal_OnlineFun(j_num);
-						gu8_SetChargeNum[i]++;
-					}
-					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-					break;
-				}
-			}
 
 			if (gCoBattPara.gCoBattId[i].DCMode == 0) // Èç¹ûÊÇ³äµçÄ£Ê½
 			{
 				Charge_num++;
-				if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && RecStatus_Flag == 0)
+				if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
 				{
 					if(gtimeCount1s - pre_Sectime > 1)
 					{
@@ -1351,21 +1198,16 @@ void battco::SetStandby()
 						}
 					}
 				}
-				if (plimitdat[DCbuf[i]] != 0 && gu8_StatuFlag[i] == 1) // ²»µÈÓÚ·Åµç×´Ì¬µÄÊ±ºò¿ÉÒÔÖÃ15
-				{
-					gu8_SetChargeNum[i] = 15;
-				}
 			}
 		}
 	}
-
 }
 
 void battco::Batt_ChargeCo()
 {
-
 	u16 *lu16p_BusV = ((u16 *)pModuledata->GetDataAddr(VOLTAGE)); // Ä¸ÏßµçÑ¹
 	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
+	u8 *plimitdat = ((u8 *)pModuledata->GetDataAddr(LIMIT_CURR_STATUS));
 
 	// Òª±ÜÃâÒ»Ö±ÉèÖÃ£¡£¡£¡
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -1374,23 +1216,6 @@ void battco::Batt_ChargeCo()
 		if (i == 0xFF)
 		{
 			continue;
-		}
-
-		if (gDCDC_para[i].BusMin_V != syspara_setting.MINDV * 10) // ÐèÒªÇ¦ËáÏÈ³ä£¬ÔÙµ½ï®µç³ä
-		{
-			/*  ÐÂ°æÉý¼¶*/
-			if (gDCDC_para[i].BusMax_V < syspara_setting.MINDV * 10) // ÈôÄ¸ÅÅÉÏÏÞ<Ä¸ÅÅÏÂÏÞÖµ£¬ÔòÄ¸ÅÅÉÏÏÞÓëÄ¸ÅÅÏÂÏÞÒ»ÖÂ
-			{
-				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MAX_V);
-				pcanruleln->GetDCDC_Para(0, SET_MAX_V);
-				break;
-			}
-			else
-			{
-				pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MIN_V); // ÉèÖÃÄ¸ÅÅÏÂÏÞÖµ
-				pcanruleln->GetDCDC_Para(0, SET_MIN_V);
-				break;
-			}
 		}
 
 		if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && Recover_Time==0) // Ä¸ÏßµçÑ¹>Ä¸ÅÅÏÂÏÞ && Î¬³Ö5·ÖÖÓ  ²ÅÄÜ¿ª»ú
@@ -1408,32 +1233,12 @@ void battco::Batt_ChargeCo()
 			}
 		}
 	}
-	/*
-	if (*(s16 *)&gpSysData[TOTAL_BATTI] < (-20) && gCoBattPara.pb_onff == 1) // ÓÐÇ¦Ëá&&Ç¦Ëá·Åµç£¬ï®µç²»ÄÜÉèÖÃ³äµç£¬ÈôµçÑ¹µÍÓÚÏÂÏÞ»á½«ÉèÖÃ³äµçÄ£Ê½ÓÖ×Ô¶¯×ª·ÅµçÄ£Ê½£¬´ÎÊý´óÓÚ15´Îºó£¨ºóÐøÔö¼Óµç³Ø²àÏÂÏÞÑ¹²îÖ¸Áî£©
-	{
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xFF)
-			{
-				continue;
-			}
-			if (gCoBattPara.gCoBattId[i].Charge_LimitI != 50) // ³äµçÏÞÁ÷ÉèÖÃ³É0.5A
-			{
-				pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
-				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-				break;
-			}
-		}
 
-		// ³äµçÂß¼­ÏÂÇ¦Ëá²»¿ÉÄÜ·Åµç£¬Ö»ÄÜËµÃ÷Ã»×ªµ½·ÅµçÂß¼­
-		memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
-	}
-	else */
 	if (ShutDown_Delay == 0) // ÔÚ³äµçÂß¼­ÏÂ1·ÖÖÓ»¹ÊÇ·ÅµçÄ£Ê½ ÔòÈÏÎªÍ£µç	   µÚÈýÖØ±£ÕÏ
 	{
 		memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
 		ShutDown_Delay = 60;
+		return;
 	}
 	else
 	{
@@ -1444,6 +1249,42 @@ void battco::Batt_ChargeCo()
 			{
 				continue;
 			}
+
+			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum[i] < 15) // ²»ÊÇ³äµçÄ£Ê½µÄ»°¼ÌÐøÉèÖÃ
+			{
+				if(RecStatus_Flag == 0)
+				{
+					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // ¹ã²¥ÉèÖÃ³äµçÄ£Ê½£¬±ÜÃâ³öÏÖÔÚ³äµçÂß¼­ÏÂÓÐ·ÅµçÄ£Ê½
+					for (u8 k_num = 0; k_num < DCDC_NUM; k_num++)
+					{
+						gu8_SetChargeNum[k_num]++;
+					}
+					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+					return;
+				}
+			}
+			if (gCoBattPara.gCoBattId[i].DCMode == 0) // Èç¹ûÊÇ³äµçÄ£Ê½
+			{
+				if (plimitdat[DCbuf[i]] != 0 && gu8_StatuFlag[i] == 1) // ²»µÈÓÚ·Åµç×´Ì¬µÄÊ±ºò¿ÉÒÔÖÃ15
+				{
+					gu8_SetChargeNum[i] = 15;
+				}
+
+				//Èç¹ûÊÇ³äµçÄ£Ê½£¬ÅÐ¶ÏÊÇ·ñÂúµç
+				if (BattStatusFlag[i] == 1) // ´óÓÚµÈÓÚµç³ØÉÏÏÞ²¢ÇÒÐ¡ÓÚ1A³äµçµçÁ÷ÔòÂúµç
+				{
+					if(ChargeFUll[i] == 0)
+					{
+						Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+						ChargeFUll[i] = 1;
+					}
+				}
+				else
+				{
+					ChargeFUll[i] = 0;
+				}
+			}
+
 			// ÉèÖÃ³äµçÄ£Ê½
 			if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV) // Ä¸ÏßµçÑ¹¸ßÓÚ×ª³äµçµçÑ¹ ²ÅÄÜÉèÖÃ³äµçÄ£Ê½ ³äµçÏÞÁ÷Öµ   Ä¿µÄ£º±ÜÃâÔÚ¿ª»úµÄÇé¿öÏÂÄ¸ÏßµçÑ¹ÔÚÄ¸ÅÅÏÂÏÞÁÙ½çÖµÉè³äµçÓÖ·Åµç
 			{
@@ -1461,19 +1302,6 @@ void battco::Batt_ChargeCo()
 
 	// ¼ÆËãSOC
 	this->DealCharge();
-	// if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 || 
-	// Total_SOC <= syspara_setting.SafeCap_Coe * 10)
-	// {
-	// 	standby_flag = 1;
-	// 	return;
-	// }
-	// else
-	// {
-	// 	if(standby_flag == 1)
-	// 	{
-	// 		standby_flag = 0;
-	// 	}
-	// }
 
 	// ÇÐ»»ÓÅÏÈ¼¶
 	this->Deal_PriSwit(0);
@@ -1484,12 +1312,10 @@ u8 rec_module_flag = 0;
 extern u8 Delayboot_Flag;
 void battco::Batt_CoPara()
 {
-
 	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // µç³ØµçÁ÷
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); // µç³ØµçÑ¹
 	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
 	u8 *phyaddr = ((u8 *)pModuledata->GetDataAddr(PHASEPOSITION)); // Ä£¿éÎïÀíµØÖ·
-	u8 *DCDConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
 	s16 *BUSI = (s16 *)pModuledata->GetDataAddr(CURRENT);		  // Ä¸ÏßµçÁ÷
 	u16 *lu16p_BusV = ((u16 *)pModuledata->GetDataAddr(VOLTAGE)); // Ä¸ÏßµçÑ¹
 	u8 dcdc_addr = 0;
@@ -1503,12 +1329,15 @@ void battco::Batt_CoPara()
 	u16 lu16_TmpData = 0;
 	u16 totalcap_tmp = 0;
 	s16 totalbatI_tmp = 0;
+	s16 totalbusI_tmp = 0;
 	
-	if(Delayboot_Flag || Recover_Time == 0)
-	{
-		Recover_Time = syspara_setting.Delayed_boot*60;
-		Delayboot_Flag = 0;
-	}
+	Remain_Cap = 0;
+	// if(Delayboot_Flag || Recover_flag == 1)
+	// {
+	// 	Recover_Time = syspara_setting.Delayed_boot*60;
+	// 	Recover_flag = 0;
+	// 	Delayboot_Flag = 0;
+	// }
 	memset(Online_addr, 0xFE, sizeof(Online_addr));
 
 	for (dcdc_addr = 0; dcdc_addr < pModule->m_pmoduleaddr[2]; dcdc_addr++) // ÔÚ»ñÈ¡Ä£¿éÊýÖÐÕÒµ½Ë«ÏòDCDC
@@ -1544,16 +1373,22 @@ void battco::Batt_CoPara()
 		{
 			continue;
 		}
-		// gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_SOH * gCoBattPara.gCoBattId[i].Batt_CAP / 1000;
-		gs16_totalI += BUSI[DCbuf[i]] / 100;
+
+		Remain_Cap += gCoBattPara.gCoBattId[i].Batt_SOC*gCoBattPara.gCoBattId[i].Batt_CAP;
+		totalbusI_tmp += BUSI[DCbuf[i]] / 100;
 		totalbatI_tmp += BattI[DCbuf[i]];
-		gs16_totalBatI = totalbatI_tmp;
 		totalcap_tmp += gCoBattPara.gCoBattId[i].Batt_CAP;
 		if(j_num == pModule->m_batdcCount - 1)
 		{
+			gs16_totalI = totalbusI_tmp;
+			gs16_totalBatI = totalbatI_tmp;
 			if(gCoBattPara.Total_Bat_Cap != totalcap_tmp)
 			{
 				gCoBattPara.Total_Bat_Cap = totalcap_tmp;
+			}
+			if(Total_SOC != (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap))
+			{
+				Total_SOC = (u16)(Remain_Cap/gCoBattPara.Total_Bat_Cap);
 			}
 		}
 
@@ -1585,7 +1420,6 @@ void battco::Batt_CoPara()
 		if (gDCDC_para[i].BatMax_V != gCoBattPara.gCoBattId[i].Batt_EquChargeV) // µç³Ø²âÉÏÏÞµçÑ¹
 		{
 			pcanruleln->SetDCDC_Para(DCbuf[i] + 1, gCoBattPara.gCoBattId[i].Batt_EquChargeV, SET_BATT_MAXV);
-			gDCDC_para[i].BatMax_V = gCoBattPara.gCoBattId[i].Batt_EquChargeV;
 			pcanruleln->GetDCDC_Para(0, SET_BATT_MAXV);
 		}
 
@@ -1605,10 +1439,9 @@ void battco::Batt_CoPara()
 		{
 			lu16_TmpData = gCoBattPara.gCoBattId[i].BattEle;
 			lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);
-			if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp)
+			if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp && lu16_Datatmp != 0)
 			{
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, lu16_Datatmp, SET_SHAREI); // ÉèÖÃ¾ùÁ÷Öµ
-//					gCoBattPara.gCoBattId[i].DisEquI = lu16_Datatmp;
 				pcanruleln->GetDCDC_Para(0, SET_SHAREI);
 			}
 		}
@@ -1630,10 +1463,10 @@ void battco::Batt_CoPara()
 			}
 		}
 
-		// if (lu16p_BusV[DCbuf[i]] < syspara_setting.MINDV) // Ä¸ÏßµçÑ¹<Ä¸ÅÅÏÂÏÞÖµÔòÖØÖÃÎå·ÖÖÓ
-		// {
-		// 	Recover_Time = syspara_setting.Delayed_boot*60;
-		// }
+		if (lu16p_BusV[DCbuf[i]] < syspara_setting.MINDV) // Ä¸ÏßµçÑ¹<Ä¸ÅÅÏÂÏÞÖµÔòÖØÖÃÎå·ÖÖÓ
+		{
+			Recover_Time = syspara_setting.Delayed_boot*60;
+		}
 	}
 
 	//»Ø³ä
@@ -1675,9 +1508,8 @@ void battco::Batt_Co()
 	if (pModule->m_batdcCount > 0) // Ë«ÏòDCDCÔÚÏßÊý>0
 	{
 		Batt_CoPara(); // µç³Ø¹²¹Ü²ÎÊýÉèÖÃ
-		SOH_cal();
 		// ÕûÁ÷Ä£¿éµôÏß²»ÄÜÓÃgAcFlag=0ÅÐ¶ÏÍ£µç,ÓÃDCDCÄ£¿éµÍÓÚÏÂÏÞÖµÅÐ¶ÏÍ£µç£¬¸ßÓÚÉÏÏÞÖµÅÐ¶ÏÀ´µç
-		if (gAcFlag == 0 || ShutDownFlag == 1 || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0)) // ·Åµç
+		if (ShutDownFlag == 1 || ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0)) // ·Åµç
 		{
 			memset(Soc_Delay, 30, sizeof(Soc_Delay));
 			memset(Change_FLAG, 0, sizeof(Change_FLAG));
@@ -1730,10 +1562,10 @@ void battco::Batt_Co()
 		}
 	}
 	// Ã¿¸ôÁù·ÖÐ´ÈëEEPROMÖÐ
-	// if (gu16_E2Ptime == 0)
-	// {
-	// 	gu16_E2Ptime = 360;
-
-	// 	pgh52c0->writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
-	// }
+	if (gu16_E2Ptime == 0)
+	{
+		gu16_E2Ptime = 360;
+		// pgh52c0->writeI2C2(COMGPARA_START, (u8 *)&gCoBattPara, sizeof(gCoBattPara));
+		// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
+	}
 }

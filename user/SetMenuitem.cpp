@@ -1442,6 +1442,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			{
 				gCoBattPara.gCoBattId[Addr_tmp].Charge_priority = CPrior_Num;
 			}
+			ChargePri_Now = 1;
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + Chargepriority, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_priority, 1);
 			//pgh52c0->writeI2C2(COMGPARA_START + 12 + Addr_tmp * 36 + 7, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_priority, 1);
 			genterflag = 0;
@@ -1492,6 +1493,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			{
 				gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority = DisCPrior_Num;
 			}
+			DisChargePri_Now = 1;
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargepriority, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_priority, 1);
 			genterflag = 0;
 		}

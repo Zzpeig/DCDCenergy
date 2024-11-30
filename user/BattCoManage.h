@@ -29,7 +29,6 @@ public:
 	void DealCharge();
 	//void Deal_ImpCap();
 	void Set_UpLimitBus();
-	void SOH_cal();
 	void Deal_PriSwit(u8 Dtype); // 0:³äµç   1£º·Åµç
 	//void Deal_NuJud();
 	void Batt_CoPara();
@@ -154,7 +153,7 @@ extern u16 Downtime;
 extern u8 ShutDownFlag;
 extern u16 BattLowDiffer[DCDC_NUM];
 extern u16 Recover_Time;
-extern u8 delayStart_Flag[DCDC_NUM];
+extern u8 delayStart_Flag;
 extern u8 gu16_DownTime;
 extern u8 DownFlag;
 extern u8 Alarm_Flag[DCDC_NUM];

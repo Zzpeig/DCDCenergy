@@ -38,7 +38,7 @@ extern "C"
 				continue;
 			}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0) // Î¬³ÖÂúµç×´Ì¬30S
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0)
 			{
 				ShutDown_Delay--;
 				break;
