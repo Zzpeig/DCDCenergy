@@ -329,23 +329,6 @@ void battco::DealDisCharge()
 				ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36;
 			}
 
-			//					ls32_ChargeDiffer[i]=((gCoBattPara.gCoBattId[i].DCDC_ChargeCAP/36)-ChargeFirstEle[i]);
-			//					CAPdiffer[i]=((gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP/36)-DisChargeFirstEle[i]); //放电差
-			//					ls32_ChargeDiffer[i]=((gCoBattPara.gCoBattId[i].DCDC_ChargeCAP/36)-ChargeFirstEle[i])*1000;
-			//					CAPdiffer[i]=((gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP/36)-DisChargeFirstEle[i])*1000; //放电差
-
-			// if (NuFinshFlag[i] == 0)
-			// {
-			// 	if (CAPdiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].Batt_CAP || ls32_ChargeDiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].Batt_CAP) // SOC变化小于0.1%则退出   CAPdiffer[i]<gCoBattPara.gCoBattId[i].Batt_CAP/1000*1000     容量/1000=0.1%所需容量 再放大1000倍计算
-			// 	{
-			// 	}
-			// 	else
-			// 	{
-			// 		continue;
-			// 	}
-			// }
-			// else if (NuFinshFlag[i] == 1)
-			// {
 			gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_SOH * gCoBattPara.gCoBattId[i].Batt_CAP / 1000;
 			if (CAPdiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle || ls32_ChargeDiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle) // SOC变化小于0.1%则退出
 			{
@@ -358,36 +341,18 @@ void battco::DealDisCharge()
 			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP / 36; // 记录初次累计放电电量Ah 保存用于下次计算
 			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36;		// 记录当前累计充电电量Ah  保存此次电量
 
-			// if (NuFinshFlag[i] == 1) // 核容完成
-			// {
-			// 	// 用实际容量
-				gs16_SOCtmp[i] = gs16_SOCtmp[i] - CAPdiffer[i] + ls32_ChargeDiffer[i]; // 此时容量=剩余容量-放电差
-				if (gs16_SOCtmp[i] < 0)
-				{
-					gs16_SOCtmp[i] = 0; // 10=1AH
-					gCoBattPara.gCoBattId[i].Batt_SOC = 1;
-				}
-				else
-				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle;
-					pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
-				}
-			// }
-			// else
-			// {
-
-				// 用额定容量
-				// gs16_SOCtmp[i] = gs16_SOCtmp[i] - CAPdiffer[i] + ls32_ChargeDiffer[i]; // 此时容量=剩余容量-放电差
-				// if (gs16_SOCtmp[i] < 0)
-				// {
-				// 	gs16_SOCtmp[i] = 0; // 10=1AH
-				// 	gCoBattPara.gCoBattId[i].Batt_SOC = 1;
-				// }
-				// else
-				// {
-				// 	gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP;
-				// }
-			// }
+			// 用实际容量
+			gs16_SOCtmp[i] = gs16_SOCtmp[i] - CAPdiffer[i] + ls32_ChargeDiffer[i]; // 此时容量=剩余容量-放电差
+			if (gs16_SOCtmp[i] < 0)
+			{
+				gs16_SOCtmp[i] = 0; // 10=1AH
+				gCoBattPara.gCoBattId[i].Batt_SOC = 1;
+			}
+			else
+			{
+				gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle;
+				pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
+			}
 
 			if (gCoBattPara.gCoBattId[i].Batt_SOC < 1 && BattI[DCbuf[i]] <= (-100))
 			{
@@ -506,58 +471,28 @@ void battco::DealCharge()
 				ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36;
 			}
 
-			// if (NuFinshFlag[i] == 0)
-			// {
-			// 	if (CAPdiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].Batt_CAP || ls32_DischargeDiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].Batt_CAP) // SOC变化小于0.1%则退出   CAPdiffer[i]<gCoBattPara.gCoBattId[i].Batt_CAP/1000*1000     容量/1000=0.1%所需容量 再放大1000倍计算
-			// 	{
-			// 	}
-			// 	else
-			// 	{
-			// 		continue;
-			// 	}
-			// }
-			// else if (NuFinshFlag[i] == 1)
-			// {
+			if (CAPdiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle || ls32_DischargeDiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle) // SOC变化小于0.1%则退出
+			{
+			}
+			else
+			{
+				continue;
+			}
 
-				if (CAPdiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle || ls32_DischargeDiffer[i] * 1000 >= gCoBattPara.gCoBattId[i].BattEle) // SOC变化小于0.1%则退出
-				{
-				}
-				else
-				{
-					continue;
-				}
-			// }
 			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36; // 记录当前累计充电电量Ah  保存此次电量
 			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP / 36;
 
-			// if (NuFinshFlag[i] == 1) // 核容完成
-			// {
-			// 	// 用实际容量
-				gs16_SOCtmp[i] = gs16_SOCtmp[i] + CAPdiffer[i] - ls32_DischargeDiffer[i]; // 此时容量=剩余容量+充电差
-				if (gs16_SOCtmp[i] > gCoBattPara.gCoBattId[i].BattEle)
-				{
-					gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle; // 10=1AH
-					gCoBattPara.gCoBattId[i].Batt_SOC = 999;
-				}
-				else
-				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle;
-				}
-			// }
-			// else
-			// {
-				// 用额定容量
-				// gs16_SOCtmp[i] = gs16_SOCtmp[i] + CAPdiffer[i] - ls32_DischargeDiffer[i]; // 此时容量=剩余容量+充电差-放电差
-				// if (gs16_SOCtmp[i] > gCoBattPara.gCoBattId[i].Batt_CAP)
-				// {
-				// 	gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].Batt_CAP; // 10=1AH
-				// 	gCoBattPara.gCoBattId[i].Batt_SOC = 999;
-				// }
-				// else
-				// {
-				// 	gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP;
-				// }
-			// }
+		 	// 用实际容量
+			gs16_SOCtmp[i] = gs16_SOCtmp[i] + CAPdiffer[i] - ls32_DischargeDiffer[i]; // 此时容量=剩余容量+充电差
+			if (gs16_SOCtmp[i] > gCoBattPara.gCoBattId[i].BattEle)
+			{
+				gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle; // 10=1AH
+				gCoBattPara.gCoBattId[i].Batt_SOC = 999;
+			}
+			else
+			{
+				gCoBattPara.gCoBattId[i].Batt_SOC = (gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle;
+			}
 
 			if (gs16_SOCtmp[i] < 0) // 异常情况
 			{
@@ -573,14 +508,7 @@ void battco::DealCharge()
 			if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100)
 			{
 				gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
-				if (NuFinshFlag[i] == 1)
-				{
-					gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
-				}
-				else
-				{
-					gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].Batt_CAP;
-				}
+				gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
 			}
 
 			if (gCoBattPara.gCoBattId[i].Batt_SOC < 0)
@@ -658,14 +586,6 @@ void battco::Deal_PriSwit(u8 Dtype)
 				{
 					DisChargePri_Now = 1;
 				}
-
-				// if (Act_Flag == 1)
-				// {
-				// 	if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
-				// 	{
-				// 		gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
-				// 	}
-				// }
 			}
 		}
 
@@ -683,14 +603,6 @@ void battco::Deal_PriSwit(u8 Dtype)
 				{
 					DisChargePri_Now = 1;
 				}
-
-				// if (Act_Flag == 1)
-				// {
-				// 	if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now)
-				// 	{
-				// 		gu8_Itime[i] = 60; // 在切换下一优先级时重置小电流计时
-				// 	}
-				// }
 			}
 		}
 	}
