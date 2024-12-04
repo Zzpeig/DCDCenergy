@@ -21,7 +21,6 @@ void CAN_Task(void *pvParameters)
 	{												 /*-----------------------雷能协义------------------------------*/
 		while (pcan1->onRecvFrame(0, &rbuf) == true) // 历遍所有缓冲数据帧
 		{											 // 并将模块数据传到pModuledata中
-
 			canRutern = pcanruleln->DuleWithData(&rbuf, pModuledata);
 			if ((canRutern == SET_ADDR)||(canRutern==SET_MODULE_TP))
 				break;

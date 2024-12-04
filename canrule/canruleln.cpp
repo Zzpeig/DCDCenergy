@@ -267,9 +267,10 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 					break; // 当前节点的后前节点为空，则当前节点为最后点节，
 				}
 			}
+			
+			
 			if (pSn == NULL) // 第一次检测到模块
 			{
-				// pSn=(LeiNengSN *)pvPortMalloc (sizeof(LeiNengSN));//伸请内存
 				pSn = ApplySNList(); // 伸请内存 静态
 				if (pSn == NULL)
 					return MENERROR;
@@ -286,6 +287,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 				pSn = pSn->st_pNext;
 				// testpoint=9;
 			}
+			
 			if (pSn != NULL)
 			{
 				pSn->st_snH = plndat->st_cmdType; // 存入序列号高16位
@@ -1503,7 +1505,6 @@ bool CanRuleLn::SendCmd(PCanBuf pCanbuf, DATABASE *pdatabase) // 模块地址从1开始
 		return false;
 	if (m_setAddr > 0)
 	{
-
 		if ((((u32)1 << (m_setAddr - 1)) & m_ModuleAddrlistOK) == 0)
 			return false;
 	}
@@ -1542,9 +1543,24 @@ void CanRuleLn::OnTick(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 void CanRuleLn::SetModuleOnOff(u8 sn, u8 act)
 {
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 	if(sn == 0)
 	{
 		m_prol = ACDC;
+	}
+	else
+	{
+		if(moduletype[sn-1] == ACDC)
+		{
+			m_prol = ACDC;
+		}
+		else if (moduletype[sn-1] == DCDC)
+		{
+			m_prol = DCDC;
+		}else if(moduletype[sn-1] == BATTDCDC)
+		{
+			m_prol = BATTDCDC;
+		}
 	}
 	m_setAddr = sn;
 	m_setCmd = SET_ONOFF;

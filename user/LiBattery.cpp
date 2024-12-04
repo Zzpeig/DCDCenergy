@@ -1225,7 +1225,7 @@ void *DuleWithDataBattery(u8 *pdat, u16 *plen)
 					AD_Quan_Data[batt_rec_No - 1].State_BMS[i] = Done_u16_data[i]; // 读取BMS告警状态 每个占2个字节
 					if (AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0080 && AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0000)
 					{
-						int abc = 1;
+						u8 abc = 1;
 					}
 				}
 			}
@@ -2750,10 +2750,10 @@ float PhoPowerIn=0;
 
 u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0;
 u16 bfone_busV[DCDC_NUM] = {0};
-
+float ydtAvrgV[DCDC_NUM] = {0};		//用于将DCDC传的总充总放（AH->wh）进行单位换算
 void GetUsedPower(void)
 {
-	u8 i=0,k=0,j=0;
+	u8 i=0,k=0;
 	float avrgV[DCDC_NUM] = {0};
 	float charge_wh_temp = 0, dischar_wh_temp = 0;
 	static float charge_ah_temp[DCDC_NUM] = {0}, dischar_ah_temp[DCDC_NUM] = {0};
@@ -2964,10 +2964,7 @@ void GetUsedPower(void)
 		{
 			charge_wh_temp += (charge_ah_temp[k] / 360.0 )* avrgV[k];
 			dischar_wh_temp += (dischar_ah_temp[k] / 360.0)* avrgV[k];
-			
-//			//保存最新值
-//			charge_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360;
-//			dischar_ah_temp[k] = gCoBattPara.gCoBattId[k].DCDC_ChargeCAP / 360;
+			ydtAvrgV[k] = avrgV[k];
 		}
 		
 		//单位转换 wh->kwh

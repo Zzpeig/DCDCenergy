@@ -1,6 +1,7 @@
 #include "cydt1363.h"
 #include "Staggeredpeak.h"
 #include "LiBattery.h"
+#include "BattCoManage.h"
 
 CYDT1363 com1363;
 
@@ -461,7 +462,7 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 				{
 					if (m_cid1 == 0x40)
 					{
-						set4041F(); // 交流瓶
+						//set4041F(); // 交流瓶
 					}
 					else if (m_cid1 == 0x41)
 					{
@@ -485,13 +486,16 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					else if (m_cid1 == 0x4A)
 					{
 						set4A41F(); // 锂电池组
+					}else if (m_cid1 == 0x44)
+					{
+						set4441F();
 					}
 				}
 				else if (m_cid2 == 0x43) // 状态指令
 				{
 					if (m_cid1 == 0x40)
 					{
-						set4043F(); // 交流瓶
+						//set4043F(); // 交流瓶
 					}
 					else if (m_cid1 == 0x41)
 					{
@@ -507,18 +511,21 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0xE1)
 					{
-						setE143F(); // 系统
+						//setE143F(); // 系统
 					}
 					else if (m_cid1 == 0x4A)
 					{
 						set4A43F(); // 锂电池
+					}else if(m_cid1 == 0x44)
+					{
+						set4443F();
 					}
 				}
 				else if (m_cid2 == 0x44) // 告警指令
 				{
 					if (m_cid1 == 0x40)
 					{
-						set4044F(); // 交流瓶
+						//set4044F(); // 交流瓶
 					}
 					else if (m_cid1 == 0x41)
 					{
@@ -538,22 +545,29 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0xE2)
 					{
-						setE244F(); // 配电分路
+						//setE244F(); // 配电分路
 					}
 					else if (m_cid1 == 0x4A)
 					{
 						set4A44F(); // 锂电
+					}else if(m_cid1 == 0x44)
+					{
+						set4444F();
 					}
 				}
 				else if (m_cid2 == 0x45) // 遥控指令
 				{
 					if (m_cid1 == 0x41)
 					{
-						set4145F(); // 整流模块
+						//set4145F(); // 整流模块
 					}
 					else if (m_cid1 == 0x43)
 					{
 						set4345F(); // 光伏模块
+					}
+					else if(m_cid1 == 0x44)
+					{
+						set4445F();
 					}
 					else if (m_cid1 == 0xE1)
 					{
@@ -564,7 +578,7 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 				{
 					if (m_cid1 == 0x40)
 					{
-						set4046F(); // 交流瓶
+						//set4046F(); // 交流瓶
 					}
 					else if (m_cid1 == 0x41)
 					{
@@ -572,30 +586,38 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0x42)
 					{
-						set4246F(); // 直流瓶
+						//set4246F(); // 直流瓶
 					}
 					else if (m_cid1 == 0xE1)
 					{
 						setE146F(); // 系统
 					}
+					else if(m_cid1 == 0x44)
+					{
+						set4446F();
+					}
 					else if (m_cid1 == 0xE2)
 					{
-						setE246F(); // 配电分路
+						//setE246F(); // 配电分路
 					}
 				}
 				else if (m_cid2 == 0x48) // 设置参数
 				{
 					if (m_cid1 == 0x40)
 					{
-						set4048F(); // 交流瓶
+						//set4048F(); // 交流瓶
 					}
 					else if (m_cid1 == 0x41)
 					{
-						set4148F(); // 整流模块
+						//set4148F(); // 整流模块
 					}
 					else if (m_cid1 == 0x42)
 					{
-						set4248F(); // 直流瓶
+						//set4248F(); // 直流瓶
+					}
+					else if(m_cid1 == 0x44)
+					{
+						set4448F();
 					}
 					else if (m_cid1 == 0xE1)
 					{
@@ -603,7 +625,7 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0xE2)
 					{
-						setE248F(); // 直流瓶
+						//setE248F(); // 直流瓶
 					}
 				}
 				else if (m_cid2 == 0x4D) // 获取设备时间
@@ -630,11 +652,11 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0x42)
 					{
-						set42D2F();
+						//set42D2F();
 					}
 					else if (m_cid1 == 0x43)
 					{
-						set43D2F();
+						//set43D2F();
 					}
 				}
 				else if (m_cid2 == 0xD3) // 设置扩展参数
@@ -649,11 +671,11 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0x43)
 					{
-						set43D3F();
+						//set43D3F();
 					}
 					else if (m_cid1 == 0x42)
 					{
-						set42D3F();
+						//set42D3F();
 					}
 				}
 				else if (m_cid2 == 0xD4) // 获取告警记录
@@ -669,7 +691,7 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 					}
 					else if (m_cid1 == 0x4A)
 					{
-						set4AD5F();
+						//set4AD5F();
 					}
 				}
 				else if (m_cid2 == 0xD6) // 获取时刻表
@@ -736,28 +758,9 @@ void CYDT1363::set4041F(void)
 		ReturnVailData(6);
 		return;
 	} // 无效命令;
-	if (command_group == 0xff)
-		SetOneByteData(1); // 交流瓶数
-
-	SetOneByteData(1); // 输入路数
-
-	SetFourByteData((float)pgACmointor->st_Ua / 100);					  // A相电压
-	SetFourByteData((float)pgACmointor->st_Ub / 100, (1 - gSinglePhase)); // B相电压
-	SetFourByteData((float)pgACmointor->st_Uc / 100, (1 - gSinglePhase)); // C相电压
-	SetFourByteData((float)pgACmointor->st_Frq / 10);					  // 频率
-
-	SetOneByteData(4); // 自定义数
-	// SetFourByteData((float)pgACmointor->st_totalenergy/10);//市电电能
-	SetFourByteData((float)TOT_RecPower / 1000); // 市电电能
-
-	SetFourByteData(0, 0x20); // 油机电能
-	SetFourByteData(0, 0x20); // 输入功率
-	SetFourByteData(0, 0x20); // 燃料余量
-
-	SetFourByteData((float)pgACmointor->st_Ia / 100);					  // A相电流
-	SetFourByteData((float)pgACmointor->st_Ib / 100, (1 - gSinglePhase)); // B相电流
-	SetFourByteData((float)pgACmointor->st_Ic / 100, (1 - gSinglePhase)); // C相电流
-
+			
+	SetOneByteData(0,0x20); // dataflag
+	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
@@ -809,35 +812,21 @@ void CYDT1363::set4241F(void)
 
 	SetFourByteData((float)(*((s16 *)&gpSysData[DCVOLTAGE])) / 100); // 直流电压
 	SetFourByteData(((float)Load_Current) / 10);					 // 负载总电流
-	//	      SetFourByteData((float)(*((s16 *)&gpSysData[USER_CURR]))/10); //负载总电流
-	SetOneByteData(1); // 电池路数
-	//				SetFourByteData((float)(*((s16 *)&gpSysData[BATT_CURR1]))/10); //电池1电流
-	//				SetFourByteData((float)(*((s16 *)&gpSysData[BATT_CURR2]))/10); //电池2电流
-	SetFourByteData((float)(*((s16 *)&gpSysData[TOTAL_BATTI])) / 10); // 电池1电流
-	SetOneByteData(0);												  // 负载分路数0
-	SetOneByteData(13);												  // 自定P=12+Q Q=1
-	SetFourByteData((float)(*((s16 *)&gpSysData[DCVOLTAGE])) / 100);  // 备电电压
-
-	//				float bkTime=60*(float)(*(u16*)&gpSysData[BATT_SOC])/10000;
-	//				      bkTime=bkTime*gSetBattC;
-	//				      bkTime=bkTime/(float)(*((s16 *)&gpSysData[USER_CURR]))/10;
-	//
-	//				  if(bkTime>1440)bkTime=1440;
-
-	//				SetFourByteData(bkTime);//电池后备时间
-	SetFourByteData(0, 0x20); // 电池后备时间
-	//				SetFourByteData(((float)(*(u16*)&gpSysData[BATT_SOC]))/10000*gSetBattC);//电池剩余容量Ah
-	SetFourByteData(0, 0x20);										// 电池剩余容量Ah
-	SetFourByteData(1);												// 电池温度数Q
-	SetFourByteData((float)*((s16 *)(&gpSysData[ENV_TEMP])) / 100); // 电池温度
+	SetOneByteData(0); 					// 电池路数
+	SetOneByteData(0);					// 负载分路数0
+	SetOneByteData(12);										// 自定P=12+Q Q=0
+	SetFourByteData(0,0x20);  						// 备电电压
+	SetFourByteData(0,0x20); 							// 电池后备时间
+	SetFourByteData(0,0x20);							// 电池剩余容量Ah
+	SetFourByteData(0);										// 电池温度数Q
 	SetFourByteData((float)(*((s16 *)&gpSysData[LOADCURR])) / 10);	// 整流器电流（实际是光伏+整流）
-	SetFourByteData(0);												// 光伏电流
-	SetFourByteData(0, 0x20);										// 风机电流
-	SetFourByteData(0, 0x20);										// 燃料电池电流
-	SetFourByteData((float)TOT_PhoPower / 1000);					// 光伏发电量
-	SetFourByteData(0, 0x20);										// 风机发电量
-	SetFourByteData(0, 0x20);										// 燃料电池发电量
-	SetFourByteData(0, 0x20);										// 负载总用电量
+	SetFourByteData(0);														// 光伏电流
+	SetFourByteData(0, 0x20);											// 风机电流
+	SetFourByteData(0, 0x20);											// 燃料电池电流
+	SetFourByteData((float)TOT_PhoPower / 1000);	// 光伏发电量
+	SetFourByteData(0, 0x20);											// 风机发电量
+	SetFourByteData(0, 0x20);											// 燃料电池发电量
+	SetFourByteData(0, 0x20);											// 负载总用电量
 
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
@@ -857,7 +846,7 @@ void CYDT1363::set4341F(void)
 	tmplen = m_sdatlen; // 暂存模块数位置
 	SetOneByteData(0);	// 临时写入模块数
 
-	for (u8 i = 0; i < ModuleOnlineMessage[2]; i++) // 历编所有在线的整流模块
+	for (u8 i = 0; i < ModuleOnlineMessage[2]; i++) // 历编所有在线的光伏模块
 	{
 		if (moduletype[i] == DCDC)
 		{
@@ -879,6 +868,8 @@ extern u16 TOT_SOC;
 extern u16 TOT_SOH;
 u32 hisCharEnergy[8] = {0};
 u32 hisDisEnergy[8] = {0};
+u32 dcdc_hisCharEnergy[8] = {0};
+u32 dcdc_hisDisEnergy[8] = {0};
 void CYDT1363::setE141F(void)
 {
 	static u8 firstFlag = 1; // 第一次获取
@@ -891,40 +882,24 @@ void CYDT1363::setE141F(void)
 	SetFourByteData((float)(*((s16 *)&gpSysData[HUMIDITY])));		   // 相对湿度
 	SetFourByteData((float)pModule->m_smrCount * gMaxModuleCurr / 10); // 整流模块总容量
 	SetFourByteData((float)pModule->m_scrCount * gMaxModuleCurr / 10); // 光伏模块总容量
-
-	for (u8 i = 0; i < battID[1]; i++)
+	
+	SetFourByteData(gCoBattPara.Total_Bat_Cap); // 电池总容量
+	if(battHasComm == 1)
 	{
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-		{
-			onlineNum = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-			break;
-		}
-	}
-
-	if (ExistModuleType == 1)
-	{
-		SetFourByteData(gSetBattC + (batt_cap * battID[1])); // 电池总容量
+		SetFourByteData((float)Total_SOC / 100); // SOC
+		SetFourByteData(100);				   // SOH
 	}
 	else
 	{
-		SetFourByteData(batt_cap * battID[1]); // 电池总容量
+		SetFourByteData((float)TOT_SOC / 100); // SOC
+		SetFourByteData(0, 0x20);				   // SOH
 	}
-
-	//	   SetFourByteData((float)(*((s16 *)&gpSysData[BATT_SOC]))/100);//SOC
-	SetFourByteData((float)TOT_SOC / 100); // SOC
-	SetFourByteData(100);				   // SOH
+	
 	SetFourByteData(0, 0x20);			   // 电池连续放电时间 min
 	SetFourByteData(0, 0x20);			   // 市电连续供电时间 s
 	SetFourByteData(0, 0x20);			   // 油机连续供电时间 min
 	SetFourByteData(0, 0x20);			   // 光伏连续供电时间 min
-	//		 SetFourByteData(0,0x20);//尖峰累计用电量
-	//	   SetFourByteData(0,0x20);//高峰累计用电量
-	//	   SetFourByteData(0,0x20);//平时累计用电量
-	//	   SetFourByteData(0,0x20);//低谷累计用电量
-	//	   SetFourByteData(0,0x20);//尖峰累计电费
-	//	   SetFourByteData(0,0x20);//高峰累计电费
-	//	   SetFourByteData(0,0x20);//平时累计电费
-	//	   SetFourByteData(0,0x20);//低谷累计电费
+
 	SetFourByteData((float)(((int)(TOT_Spike_Power * 100 + 0.5) / 100.0) * 100) / 100);		 // 尖峰累计用电量
 	SetFourByteData((float)(((int)(TOT_Peak_Power * 100 + 0.5) / 100.0) * 100) / 100);		 // 高峰累计用电量
 	SetFourByteData((float)(((int)(TOT_Normal_Power * 100 + 0.5) / 100.0) * 100) / 100);	 // 平时累计用电量
@@ -940,61 +915,122 @@ void CYDT1363::setE141F(void)
 	tmp = (((int)(TOT_Spike_Cost * 100 + 0.5) / 100.0) * 100) + (((int)(TOT_Peak_Cost * 100 + 0.5) / 100.0) * 100) + (((int)(TOT_Normal_Cost * 100 + 0.5) / 100.0) * 100) + (((int)(TOT_Trough_Cost * 100 + 0.5) / 100.0) * 100) + (((int)(TOT_DeepTrough_Cost * 100 + 0.5) / 100.0) * 100);
 	SetFourByteData(tmp / 100); // 累计收益
 	SetFourByteData(0, 0x20);	// PUE
-	for (u8 i = 0; i < battID[1]; i++)
+	
+	if(battHasComm == 1)
 	{
-		char_range = AD_Quan_Data[i].Total_Charge_Wh - hisCharEnergy[i];
-		if (char_range >= 1500 && firstFlag != 1)
+		for (u8 i = 0; i < battID[1]; i++)
 		{
-			lu32_ChargeCal += hisCharEnergy[i];
-			if (AD_Quan_Data[i].Total_Charge_Wh != 0)
+			if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
+			{
+				onlineNum = Power_Monitoring_Para_Bat[i].BattOnlineNum;
+				break;
+			}
+		}
+		
+		for (u8 i = 0; i < battID[1]; i++)
+		{
+			if(i>7)break;
+			char_range = AD_Quan_Data[i].Total_Charge_Wh - hisCharEnergy[i];		//单位为wh
+			if (char_range >= 1500 && firstFlag != 1)		//防止两次跳变太大  1.5kwh
+			{
+				lu32_ChargeCal += hisCharEnergy[i];
+				if (AD_Quan_Data[i].Total_Charge_Wh != 0)
+				{
+					hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
+				}
+			}
+			else
 			{
 				hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
+				lu32_ChargeCal += hisCharEnergy[i];
 			}
-		}
-		else
-		{
-			hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
-			lu32_ChargeCal += hisCharEnergy[i];
-		}
 
-		dis_range = AD_Quan_Data[i].Total_Dischar_Wh - hisDisEnergy[i];
-		if (dis_range >= 1500 && firstFlag != 1)
-		{
-			lu32_DischargeCal += hisDisEnergy[i];
-			if (AD_Quan_Data[i].Total_Dischar_Wh != 0)
+			dis_range = AD_Quan_Data[i].Total_Dischar_Wh - hisDisEnergy[i];
+			if (dis_range >= 1500 && firstFlag != 1)
+			{
+				lu32_DischargeCal += hisDisEnergy[i];
+				if (AD_Quan_Data[i].Total_Dischar_Wh != 0)
+				{
+					hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
+				}
+			}
+			else
 			{
 				hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
+				lu32_DischargeCal += hisDisEnergy[i];
+			}
+
+			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
+			{
+				lu8_count++;
 			}
 		}
-		else
-		{
-			hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
-			lu32_DischargeCal += hisDisEnergy[i];
-		}
-
-		if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
-		{
-			lu8_count++;
-		}
 	}
-
-	// 累加总充和总放
-	//			for(u8 i=0;i<battID[1];i++)
-	//			{
-	//				if(AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
-	//				{
-	//					lu8_count++;
-	//					lu32_ChargeCal += AD_Quan_Data[i].Total_Charge_Wh;
-	//					lu32_DischargeCal += AD_Quan_Data[i].Total_Dischar_Wh;
-	//				}
-	//			}
-
-	// 不等于在线电池数，数据无效
-	if (lu8_count != onlineNum)
+	else
 	{
-		lu32_ChargeCal = 0;
-		lu32_DischargeCal = 0;
+		for (u8 i = 0; i < DCDC_NUM; i++)
+		{
+			if(i>7)break;
+			
+			char_range = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i] - dcdc_hisCharEnergy[i];		
+			
+			if(char_range >= 3000 && firstFlag != 1) //3kwh
+			{
+				lu32_ChargeCal += dcdc_hisCharEnergy[i] * ydtAvrgV[i];
+				if(gCoBattPara.gCoBattId[i].DCDC_ChargeCAP != 0)
+				{
+					dcdc_hisCharEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i];
+				}
+			}
+			else
+			{
+				dcdc_hisCharEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i];
+				lu32_ChargeCal += dcdc_hisCharEnergy[i];
+			}
+			
+			
+			dis_range = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - dcdc_hisDisEnergy[i];
+			
+			if(dis_range >= 3000 && firstFlag != 1)
+			{
+				lu32_DischargeCal += dcdc_hisDisEnergy[i] * ydtAvrgV[i];
+				if(gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP != 0)
+				{
+					dcdc_hisDisEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP * ydtAvrgV[i];
+				}
+			}
+			else
+			{
+				dcdc_hisDisEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i];
+				lu32_DischargeCal += dcdc_hisDisEnergy[i];
+			}
+			
+			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
+			{
+				lu8_count++;
+			}
+		}
 	}
+
+
+	if(battHasComm == 1)
+	{
+		// 不等于在线电池数，数据无效
+		if (lu8_count != onlineNum)
+		{
+			lu32_ChargeCal = 0;
+			lu32_DischargeCal = 0;
+		}
+	}
+	else
+	{
+		if (lu8_count != pModule->m_batdcCount)
+		{
+			lu32_ChargeCal = 0;
+			lu32_DischargeCal = 0;
+		}
+	}
+	
 
 	SetFourByteData(lu32_ChargeCal / 1000.0);	 // 总充累计 kwh
 	SetFourByteData(lu32_DischargeCal / 1000.0); // 总放累计 kwh
@@ -1042,6 +1078,8 @@ void CYDT1363::setE241F(void)
 void CYDT1363::set4A41F(void) // 获取锂电池组信息
 {
 	u8 command_group = 0;
+	u16 * v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
+	u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
 	if (AsciitoHex(&command_group, &m_recvdata[0]) == 0)
 	{
 		ReturnVailData(6);
@@ -1049,33 +1087,94 @@ void CYDT1363::set4A41F(void) // 获取锂电池组信息
 	} // 无效命令;
 	if (command_group > battID[1] || command_group <= 0)
 		return;
-	SetOneByteData(m_dataflag);														 // dataflag
-	SetFourByteData((float)AD_Quan_Data[command_group - 1].SOC / 100);				 // SOC
-	SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Vbat / 100); // 电池组电压
-	SetOneByteData(16);																 // 16个单体
-	for (u8 i = 0; i < 16; i++)
+	if(battHasComm == 1)
 	{
-		SetFourByteData((float)AD_Quan_Data[command_group - 1].Monomer_Voltage[i] / 1000); // 单体电压
+		SetOneByteData(m_dataflag);														 // dataflag
+		SetFourByteData((float)AD_Quan_Data[command_group - 1].SOC / 100);				 // SOC
+		SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Vbat / 100); // 电池组电压
+		SetOneByteData(16);																 // 16个单体
+		for (u8 i = 0; i < 16; i++)
+		{
+			SetFourByteData((float)AD_Quan_Data[command_group - 1].Monomer_Voltage[i] / 1000); // 单体电压
+		}
+
+		SetFourByteData(0, 0x20); // 环境温度
+		SetFourByteData(0, 0x20); // 电池组温度
+		SetFourByteData(0, 0x20); // PCBA温度
+
+		SetOneByteData(8); // 16个单体温度
+
+		for (u8 j = 0; j < 8; j++)
+		{
+			SetFourByteData((float)AD_Quan_Data[command_group - 1].TemP[j]); // 单体温度
+		}
+
+		SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Ibat / 100); // 电池组电流
+		// SetFourByteData(0,0x20);//电池组电流
+		SetFourByteData(0, 0x20);										   // 电池组内阻
+		SetFourByteData((float)AD_Quan_Data[command_group - 1].SOH / 100); // SOH
+		SetOneByteData(0);												   // 自定义数P=0
+		SetFourByteData((float)AD_Quan_Data[command_group - 1].Cycles);	   // 循环次数
 	}
-
-	SetFourByteData(0, 0x20); // 环境温度
-	SetFourByteData(0, 0x20); // 电池组温度
-	SetFourByteData(0, 0x20); // PCBA温度
-
-	SetOneByteData(8); // 16个单体温度
-
-	for (u8 j = 0; j < 8; j++)
+	else
 	{
-		SetFourByteData((float)AD_Quan_Data[command_group - 1].TemP[j]); // 单体温度
+		SetOneByteData(m_dataflag);
+		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOC / 10);				// SOC
+		SetFourByteData((float)v16pdata[DCbuf[command_group - 1]] / 100); 			// 电池组电压
+		SetOneByteData(0);
+		SetFourByteData(0, 0x20); // 环境温度
+		SetFourByteData(0, 0x20); // 电池组温度
+		SetFourByteData(0, 0x20); // PCBA温度
+		SetOneByteData(0); // 单体温度
+		SetFourByteData((float)vAccpdata[DCbuf[command_group - 1]] / 10); 			// 电池组电流
+		SetFourByteData(0, 0x20);										   // 电池组内阻
+		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOH / 10); // SOH
+		SetOneByteData(0);												   // 自定义数P=0
+		SetFourByteData(0);	   // 循环次数
 	}
+	
 
-	SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Ibat / 100); // 电池组电流
-	// SetFourByteData(0,0x20);//电池组电流
-	SetFourByteData(0, 0x20);										   // 电池组内阻
-	SetFourByteData((float)AD_Quan_Data[command_group - 1].SOH / 100); // SOH
-	SetOneByteData(0);												   // 自定义数P=0
-	SetFourByteData((float)AD_Quan_Data[command_group - 1].Cycles);	   // 循环次数
+	SetDataLen(m_sdatlen);
+	Set1363Packet();
+}
 
+void CYDT1363::set4441F(void)
+{
+	u8 command_group = 0;
+	u8 dcdcNum = 0,count = 0;
+	
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+	u16* vpdataINV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); //电池电压  输入电压
+	u16 *vPdataINI = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);		//输入电流
+	u16 *vPdataOutV = (u16 *)pModuledata->GetDataAddr(VOLTAGE);			//输出电压
+	u16 *vpdataOutI = (u16 *)pModuledata->GetDataAddr(CURRENT);			//输出电流
+	u16 *vPdataTemp = (u16 *)pModuledata->GetDataAddr(TEMP); 				// 温度
+	
+	dcdcNum = pModule->m_batdcCount;
+	if (AsciitoHex(&command_group, &m_recvdata[0]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	}
+	
+	SetOneByteData(m_dataflag);	
+	SetOneByteData(dcdcNum);
+	for(u8 i=0; i< ModuleOnlineMessage[2]; i++)
+	{
+		if(moduletype[i] == BATTDCDC)
+		{
+			SetFourByteData((float)vpdataINV[i]);
+			SetFourByteData((float)vPdataINI[i]);
+			SetFourByteData((float)vPdataOutV[i]);
+			SetFourByteData((float)vpdataOutI[i]);
+			SetOneByteData(1);	
+			SetFourByteData((float)vPdataTemp[i]);
+			count++;
+		}
+		
+		if(count == dcdcNum)break;
+	}
+	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
@@ -1228,6 +1327,35 @@ void CYDT1363::set4343F(void)
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
+
+void CYDT1363::set4443F(void)
+{
+
+	u8 *moduleOnoff = (u8 *)pModuledata->GetDataAddr(ONOFF);
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+	u8 tmplen = 0, moduleNum = 0;
+
+	SetOneByteData(m_dataflag); // dataflag
+	tmplen = m_sdatlen;			// 暂存模块数位置
+	SetOneByteData(0);			// 临时写入模块数
+
+	for (u8 i = 0; i < ModuleOnlineMessage[2]; i++) // 历编所有在线的整流模块
+	{
+		if (moduletype[i] == BATTDCDC)
+		{
+			SetOneByteData(moduleOnoff[i]); // 模块开关机
+			SetOneByteData(0);				// 自定义P=0
+
+			moduleNum++;
+		}
+	}
+
+	HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
+
+	SetDataLen(m_sdatlen);
+	Set1363Packet();
+}
+
 void CYDT1363::set4A43F(void) // 获取锂电开关状态
 {
 	SetOneByteData(m_dataflag); // dataflag
@@ -1240,59 +1368,63 @@ void CYDT1363::set4A43F(void) // 获取锂电开关状态
 	//			break;
 	//		}
 	//	}
-
-	SetOneByteData(battID[1]); // 电池组数
-
-	for (u8 i = 0; i < battID[1]; i++)
+	
+	if(battHasComm == 1)
 	{
-		u8 tmp = AD_Quan_Data[i].BMS_Running_state & 0x00ff;
-		switch (tmp)
+		SetOneByteData(battID[1]); // 电池组数
+
+		for (u8 i = 0; i < battID[1]; i++)
 		{
-		case 1:
-		case 2:
-		case 4:
-		case 5:
-			SetOneByteData(0);
-			break; // 浮充
+			u8 tmp = AD_Quan_Data[i].BMS_Running_state & 0x00ff;
+			switch (tmp)
+			{
+				case 1:
+				case 2:
+				case 4:
+				case 5:
+					SetOneByteData(0);
+					break; // 浮充
 
-		case 3:
-		case 6:
-		case 7:
-			SetOneByteData(2);
-			break; // 放电
-		case 8:
-			SetOneByteData(3);
-			break; // 待机
-		case 10:
-			SetOneByteData(5);
-			break; // 保护
-		case 11:
-			SetOneByteData(6);
-			break; // 故障
-		case 14:
-			SetOneByteData(4);
-			break; // 休眠
+				case 3:
+				case 6:
+				case 7:
+					SetOneByteData(2);
+					break; // 放电
+				case 8:
+					SetOneByteData(3);
+					break; // 待机
+				case 10:
+					SetOneByteData(5);
+					break; // 保护
+				case 11:
+					SetOneByteData(6);
+					break; // 故障
+				case 14:
+					SetOneByteData(4);
+					break; // 休眠
 
-		default:
+				default:
+					SetOneByteData(0, 0x20);
+			}
+		}
+
+		SetOneByteData(battID[1]); // 自定义数P
+
+		for (u8 j = 0; j < battID[1]; j++)
+		{
+			if (((AlarmAndProtectionFlag[j].bms_warnType1.warn1_value >> 2) & 0x01) == 1)
+			{
+				SetOneByteData(1);
+			}
+			else
+			{
+				SetOneByteData(0);
+			}
 			SetOneByteData(0, 0x20);
 		}
+
 	}
-
-	SetOneByteData(battID[1]); // 自定义数P
-
-	for (u8 j = 0; j < battID[1]; j++)
-	{
-		if (((AlarmAndProtectionFlag[j].bms_warnType1.warn1_value >> 2) & 0x01) == 1)
-		{
-			SetOneByteData(1);
-		}
-		else
-		{
-			SetOneByteData(0);
-		}
-		SetOneByteData(0, 0x20);
-	}
-
+		
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
@@ -1364,7 +1496,7 @@ extern u8 moduleCommAlarm[8]; // 表达模块通讯故障
 void CYDT1363::set4144F(void)
 {
 
-	u8 moduleNum = 0, in_num = 1, tmplen = 0;
+	u8 moduleNum = 0, tmplen = 0;
 	u8 *moduleAlarm = (u8 *)pModuledata->GetDataAddr(WRANNING);
 	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 
@@ -1539,7 +1671,7 @@ void CYDT1363::set4244F(void)
 }
 void CYDT1363::set4344F(void)
 {
-	u8 moduleNum = 0, in_num = 1, tmplen = 0;
+	u8 moduleNum = 0, tmplen = 0;
 	u8 *moduleAlarm = (u8 *)pModuledata->GetDataAddr(WRANNING);
 	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 
@@ -1594,75 +1726,69 @@ void CYDT1363::set4344F(void)
 		}
 		HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
 	}
+	
+	SetDataLen(m_sdatlen);
+	Set1363Packet();
+}
 
-	//							for(u8 i=0;i<ModuleOnlineMessage[2];i++)//历编所有在线的光伏模块
-	//							{
-	//
-	//											 if(moduleCommAlarm[i]==DCDC)
-	//											 {
-	//												 if(in_num==1)SetOneByteData(3);//临时写入模块数
-	//												 in_num=0;
-	//													SetOneByteSwitchStatus(moduleAlarm[i],1);//模块故障
-	//													SetOneByteData(2);//自定义数
-	//													 if(moduletype[i]==0)
-	//													 {
-	//														 SetOneByteData(1);		//故障
-	//														 moduleCommAlarm[i] = 0;
-	//													 }
-	//													 else
-	//													 {
-	//														 SetOneByteData(0);		//正常
-	//														 moduleNum++;
-	//													 }
-	//													 SetOneByteData(1,0x20);//模块防盗
-	//												}
-	//												else if(moduleCommAlarm[i]==0)
-	//												 {
-	//													 if(moduletype[i]!=DCDC || moduletype[i]!=0)
-	//													 {
-	//														 continue;
-	//													 }else
-	//													 {
-	//														 if(in_num==1)SetOneByteData(1);//临时写入模块数
-	//															in_num=0;
-	//															SetOneByteSwitchStatus(moduleAlarm[i],1);//模块故障
-	//															SetOneByteData(2);//自定义数
-	//															 if(moduletype[i]==DCDC)
-	//															 {
-	//																 SetOneByteData(0);				//正常
-	//																 moduleCommAlarm[i] = 3;
-	//																 moduleNum++;
-	//															 }
-	//															 else if(moduletype[i]==0)
-	//															 {
-	//																 SetOneByteData(1);				//告警
-	//															 }
-	//
-	//															 SetOneByteData(1,0x20);//模块防盗
-	//													 }
-	//
-	//												 }
-	//
-	//							}
-	/*
-	//	       tmplen=m_sdatlen;//暂存模块数位置
-	//	       SetOneByteData(0);//临时写入模块数
-	//
-	//	        for(u8 i=0;i<ModuleOnlineMessage[2];i++)//历编所有在线的光伏模块
-	//					{
-	//						       if(moduletype[i]==DCDC)
-	//										{
-	//											SetOneByteSwitchStatus(moduleAlarm[i],1);//模块故障
-	//											SetOneByteData(2);//自定义数
-	//											SetOneByteData(0);//通信故障
-	//											SetOneByteData(1,0x20);//模块防盗
-	//											moduleNum++;
-	//										}
-	//					}
-	//
-	//				HextoAscii(&m_senddata[13+tmplen],moduleNum);//设置真实模块数
-	*/
-	// HextoAscii(&m_senddata[13+tmplen],moduleNum);//设置真实模块数
+void CYDT1363::set4444F(void)
+{
+	u8 moduleNum = 0,tmplen = 0;
+	u8 *moduleAlarm = (u8 *)pModuledata->GetDataAddr(WRANNING);
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+
+	SetOneByteData(m_dataflag); // dataflag
+	tmplen = m_sdatlen;			// 暂存模块数位置
+	SetOneByteData(3);			// 临时写入模块数
+
+	if (moduleCommBreakFlag == 0) // 模块没有通讯故障
+	{
+		for (u8 i = 0; i < ModuleOnlineMessage[2]; i++) // 历编所有在线的光伏模块
+		{
+			if (moduletype[i] == BATTDCDC)
+			{
+				SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+				SetOneByteData(2);						   // 自定义数
+				SetOneByteData(0);						   // 正常
+				SetOneByteData(1, 0x20);				   // 模块防盗
+				moduleNum++;
+			}
+			else
+			{
+				continue;
+			}
+		}
+		HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
+	}
+	else
+	{
+		for (u8 i = 0; i < 8; i++)
+		{
+			if (((moduleCommBreakFlag >> i) & 0x01) == 1)
+			{
+				if (moduletype[i] == BATTDCDC)
+				{
+					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteData(2);						   // 自定义数
+					SetOneByteData(1);						   // 告警
+					SetOneByteData(1, 0x20);				   // 模块防盗
+				}
+			}
+			else
+			{
+				if (moduletype[i] == BATTDCDC)
+				{
+					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteData(2);						   // 自定义数
+					SetOneByteData(0);						   // 正常
+					SetOneByteData(1, 0x20);				   // 模块防盗
+					moduleNum++;
+				}
+			}
+		}
+		HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
+	}
+	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
@@ -1842,29 +1968,33 @@ void CYDT1363::set4A44F(void) // 获取锂电告警状态
 		return;
 	} // 无效命令;
 
-	if (command_group == 0xff)
+	if(battHasComm == 1)
 	{
-		for (u8 i = 0; i < battID[1]; i++)
+		if (command_group == 0xff)
 		{
-			if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
+			for (u8 i = 0; i < battID[1]; i++)
 			{
-				temp = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-				break;
+				if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
+				{
+					temp = Power_Monitoring_Para_Bat[i].BattOnlineNum;
+					break;
+				}
+			}
+
+			SetOneByteData(temp); // 发送在线电池数
+			for (u8 i = 1; i <= temp; i++)
+			{
+				set4a44(i);
 			}
 		}
-
-		SetOneByteData(temp); // 发送在线电池数
-		for (u8 i = 1; i <= temp; i++)
+		else
 		{
-			set4a44(i);
+			if (command_group > battID[1] || command_group <= 0)
+				return;
+			set4a44(command_group); //
 		}
 	}
-	else
-	{
-		if (command_group > battID[1] || command_group <= 0)
-			return;
-		set4a44(command_group); //
-	}
+	
 
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
@@ -1987,18 +2117,7 @@ void CYDT1363::set4246F(void)
 	SetFourByteData((float)gsleepMinCount);			   // 最少开机模块数
 	SetFourByteData((float)(gsleepTurnPeriod / 24));   // 模块轮换周期 天
 	SetFourByteData(20, 0x20);						   // 电池检测持续时间(分钟)
-	//	      SetFourByteData((float)gsleepBattTestTime);//电池检测持续时间(分钟)
-	//	      SetFourByteData((float)gbattDownMod);//电池下电模式
-	//	       if(gbattDownMod==0)
-	//				 {
-	//					 SetFourByteData(0);//下电禁止
-	//				 }
-	//				 else
-	//				 {
-	//					 SetFourByteData(1);//下电使能
-	//				 }
-	//				  SetFourByteData((float)gdownV/100);//电池下电电压
-	//				  SetFourByteData((float)gbattDownTime);//电池下电时间
+	
 	SetFourByteData(20, 0x20);				  // 电池下电模式
 	SetFourByteData(20, 0x20);				  // 电池下电电压
 	SetFourByteData(20, 0x20);				  // 电池下电时间
@@ -2020,6 +2139,31 @@ void CYDT1363::set4246F(void)
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
+extern u16 UplimitV;
+void CYDT1363::set4446F(void)
+{
+	u8 command_group = 0;
+	if (AsciitoHex(&command_group, &m_recvdata[0]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	} 
+	
+	SetFourByteData(0x20);	   // 电压告警上限
+	SetFourByteData(0x20);	   // 电压告警下限
+	SetFourByteData(0x20);	   // 电流告警上限
+	SetOneByteData(0);	   // 自定义数
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].Charge_Count);			//充电限流
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_Count);	//放电限流
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].Charge_priority);	//充电优先级
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_priority);	//放电优先级
+	SetFourByteData(UplimitV);	//母排上限电压
+	SetFourByteData(syspara_setting.MINDV);	//母排下限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].Batt_EquChargeV);	//电池上限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_cutoffV);	//电池下限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group].Batt_CAP);	//电池下限电压
+	
+}
 void CYDT1363::setE146F(void)
 {
 	SetFourByteData((float)ghtemp / 100);			   // 环境温度上限
@@ -2031,7 +2175,8 @@ void CYDT1363::setE146F(void)
 	SetFourByteData(ipPort);						   // 透传端口
 	SetFourByteData(0, 0x20);						   // Modbus端口
 	SetFourByteData(1 - gbeeEnable);				   // 告警声禁止
-	SetFourByteData(gGetEnergyDay);					   // 自动抄表日
+	//SetFourByteData(gGetEnergyDay);					   // 自动抄表日
+	SetFourByteData(0,0x20);
 	SetFourByteData(0, 0x20);						   // 自动抄表时间
 	SetFourByteData(0, 0x20);						   // 动控制维持时间
 							  // IPv4地址
@@ -2052,15 +2197,20 @@ void CYDT1363::setE146F(void)
 	SetFourByteData(0, 0x20); // 主DNS
 	SetFourByteData(0, 0x20); // 备用DNS
 
-	SetTowByeteData(gRateCurr);			  // 模块限流点
+	//SetTowByeteData(gRateCurr);			  // 模块限流点
+	SetTowByeteData(0,0x20);			  // 模块限流点
 	SetTowByeteData(gdiverter);			  // 分流器量程
-	SetTowByeteData(1 - gSinglePhase);	  // 相位模式  1单项   0三相
-	SetTowByeteData(1 - ExistModuleType); // 纯储模式
+	//SetTowByeteData(1 - gSinglePhase);	  // 相位模式  1单项   0三相
+	//SetTowByeteData(1 - ExistModuleType); // 纯储模式
+	SetTowByeteData(0,0x20);	  
+	SetTowByeteData(0,0x20); 
 	SetTowByeteData(0);					  // 恢复出厂设置
 	SetTowByeteData(0);					  // 清除告警记录
 	SetTowByeteData(0);					  // 清除用户电量
 	SetTowByeteData(0);					  // 清除收益记录
 	SetTowByeteData(0);					  // 清除抄表记录
+	SetTowByeteData(syspara_setting.UpLimit_Pho);					  // 光伏上限电流
+	
 
 	for (u8 i = 0; i < 20; i++)
 	{
@@ -2166,8 +2316,7 @@ void CYDT1363::set4048F(void)
 	{
 		ReturnVailData(6);
 		return;
-	};
-
+	}
 	if (cmd_type == 0x80) // 交流电压高阀值
 	{
 		gInOverVLimit = *((float *)&cmd_dat) * 100;
@@ -2416,6 +2565,109 @@ void CYDT1363::set4248F(void)
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
+void CYDT1363::set4448F(void)
+{
+	u32 cmd_dat = 0;
+	u8 cmd_type = 0;
+	u8 command_group = 0;
+	float tmpData = 0;
+	
+
+	if (AsciitoHex(&command_group, &m_recvdata[0]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	} // 无效命令;
+	if (AsciitoHex(&cmd_type, &m_recvdata[2]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	} // 无效命令;
+	if (AsciitoHex32L(&cmd_dat, &m_recvdata[4]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	}
+	
+	if (cmd_type == 0x83) // 充电限流
+	{
+		tmpData = *((float *)&cmd_dat);
+		if( tmpData>1 || tmpData <=0) 
+			tmpData = 0.1;
+			
+		gCoBattPara.gCoBattId[command_group].Charge_Count = tmpData * 10;
+	}
+	else if(cmd_type == 0x84)		//放电限流
+	{
+		tmpData = *((float *)&cmd_dat);
+		if( tmpData>1 || tmpData <=0) 
+			tmpData = 0.1;
+			
+		gCoBattPara.gCoBattId[command_group].DisCharge_Count = tmpData * 10;
+	}
+	else if(cmd_type == 0x85)
+	{
+		tmpData = *((float *)&cmd_dat);
+		if( tmpData>8 || tmpData <=0) 
+			tmpData = 1;
+		
+		gCoBattPara.gCoBattId[command_group].Charge_priority = tmpData;
+	}
+	else if(cmd_type == 0x86)
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>8 || tmpData <=0) 
+			tmpData = 1;
+		
+		gCoBattPara.gCoBattId[command_group].DisCharge_priority = tmpData;
+	}
+	else if(cmd_type == 0xA0)				//母排上限
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>=60 || tmpData <=40) 
+			tmpData = 5400;
+		
+		UplimitV = tmpData;
+	}
+	else if(cmd_type == 0xA1)				//母排下限
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>=60 || tmpData <=40) 
+			tmpData = 5100;
+		
+		syspara_setting.MINDV = tmpData;
+	}
+	else if(cmd_type == 0xA2)				//电池上限
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>=60 || tmpData <=40) 
+			tmpData = 56500;
+		
+		gCoBattPara.gCoBattId[command_group].Batt_EquChargeV = tmpData;
+	}
+	else if(cmd_type == 0xA3)				//电池下限
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>=60 || tmpData <=40) 
+			tmpData = 43200;
+		
+		gCoBattPara.gCoBattId[command_group].DisCharge_cutoffV = tmpData;
+	}
+	else if(cmd_type == 0xA4)				//电池额定容量
+	{
+		tmpData = *((float *)&cmd_dat);
+		
+		if( tmpData>=1000 || tmpData <=0) 
+			tmpData = 100;
+		
+		gCoBattPara.gCoBattId[command_group].Batt_CAP = tmpData*10;
+	}
+}
 void CYDT1363::setE148F(void)
 {
 	u32 cmd_dat = 0;
@@ -2553,17 +2805,17 @@ void CYDT1363::setE148F(void)
 
 		gnetwork.OsRest();
 	}
-	else if (cmd_type == 0xAD) // 模块限流点
-	{
-		u16 tmp16 = 0;
-		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
-		tmp16 = (u16)(*((float *)&cmd_dat));
-		if (tmp16 >= 10 && tmp16 <= 150)
-		{
-			gRateCurr = tmp16;
-			pgh52c0->savePara(&gRateCurr);
-		}
-	}
+//	else if (cmd_type == 0xAD) // 模块限流点
+//	{
+//		u16 tmp16 = 0;
+//		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
+//		tmp16 = (u16)(*((float *)&cmd_dat));
+//		if (tmp16 >= 10 && tmp16 <= 150)
+//		{
+//			gRateCurr = tmp16;
+//			pgh52c0->savePara(&gRateCurr);
+//		}
+//	}
 	else if (cmd_type == 0xAE) // 分流器量程
 	{
 		u16 tmp16 = 0;
@@ -2575,28 +2827,28 @@ void CYDT1363::setE148F(void)
 			pgh52c0->savePara(&gdiverter);
 		}
 	}
-	else if (cmd_type == 0xAF) // 相位模式
-	{
-		u16 tmp16 = 0;
-		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
-		tmp16 = (u16)(*((float *)&cmd_dat));
-		if (tmp16 == 1 || tmp16 == 0)
-		{
-			gSinglePhase = 1 - tmp16;
-			pgh52c0->savePara(&gSinglePhase);
-		}
-	}
-	else if (cmd_type == 0xB0) // 纯储模式
-	{
-		u16 tmp16 = 0;
-		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
-		tmp16 = (u16)(*((float *)&cmd_dat));
-		if (tmp16 == 1 || tmp16 == 0)
-		{
-			ExistModuleType = 1 - tmp16;
-			pgh52c0->savePara(&ExistModuleType);
-		}
-	}
+//	else if (cmd_type == 0xAF) // 相位模式
+//	{
+//		u16 tmp16 = 0;
+//		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
+//		tmp16 = (u16)(*((float *)&cmd_dat));
+//		if (tmp16 == 1 || tmp16 == 0)
+//		{
+//			gSinglePhase = 1 - tmp16;
+//			pgh52c0->savePara(&gSinglePhase);
+//		}
+//	}
+//	else if (cmd_type == 0xB0) // 纯储模式
+//	{
+//		u16 tmp16 = 0;
+//		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
+//		tmp16 = (u16)(*((float *)&cmd_dat));
+//		if (tmp16 == 1 || tmp16 == 0)
+//		{
+//			ExistModuleType = 1 - tmp16;
+//			pgh52c0->savePara(&ExistModuleType);
+//		}
+//	}
 	else if (cmd_type == 0xB1) // 恢复出厂设置
 	{
 		u16 tmp16 = 0;
@@ -2638,68 +2890,69 @@ void CYDT1363::setE148F(void)
 		tmp16 = (u16)(*((float *)&cmd_dat));
 		if (tmp16 == 1)
 		{
-			// 清告警记录
-			if (tmp16 == 1)
-			{
-				TOT_Spike_Power = 0;
-				TOT_Peak_Power = 0;
-				TOT_Normal_Power = 0;
-				TOT_Trough_Power = 0;
-				TOT_DeepTrough_Power = 0;
+				//清除收益信息
+			TOT_Spike_Cost = 0;
+			TOT_Peak_Cost = 0;
+			TOT_Normal_Cost = 0;
+			TOT_Trough_Cost = 0;
+			TOT_DeepTrough_Cost = 0;
+			TOT_Pho_Cost = 0; // 清除光伏收益
 
-				pgh52c0->savePara(&TOT_Spike_Power, 4);
-				pgh52c0->savePara(&TOT_Peak_Power, 4);
-				pgh52c0->savePara(&TOT_Normal_Power, 4);
-				pgh52c0->savePara(&TOT_Trough_Power, 4);
-				pgh52c0->savePara(&TOT_DeepTrough_Power, 4);
-			}
+			pgh52c0->savePara(&TOT_Spike_Cost, 4);		// 尖峰收益清除
+			pgh52c0->savePara(&TOT_Peak_Cost, 4);		// 高峰收益清除
+			pgh52c0->savePara(&TOT_Normal_Cost, 4);		// 平时收益清除
+			pgh52c0->savePara(&TOT_Trough_Cost, 4);		// 低谷收益清除
+			pgh52c0->savePara(&TOT_DeepTrough_Cost, 4); // 深谷收益清除
+			pgh52c0->savePara(&TOT_Pho_Cost, 4); // 光伏收益清除
+			
+			//清除电量信息
+			TOT_Spike_Power = 0;
+			TOT_Peak_Power = 0;
+			TOT_Normal_Power = 0;
+			TOT_Trough_Power = 0;
+			TOT_DeepTrough_Power = 0;
+			PhModule_Total_OutELectricity = 0;
+			
+			TOT_DeepTrough_CharPower = 0;
+			TOT_Trough_CharPower = 0;
+			TOT_Peak_CharPower = 0;
+			TOT_Normal_CharPower = 0;
+			TOT_Spike_CharPower = 0;
+
+			pgh52c0->savePara(&TOT_Spike_Power, 4);
+			pgh52c0->savePara(&TOT_Peak_Power, 4);
+			pgh52c0->savePara(&TOT_Normal_Power, 4);
+			pgh52c0->savePara(&TOT_Trough_Power, 4);
+			pgh52c0->savePara(&TOT_DeepTrough_Power, 4);
+			pgh52c0->savePara(&PhModule_Total_OutELectricity, 4);
+			
+			pgh52c0->savePara(&TOT_DeepTrough_CharPower, 4);
+			pgh52c0->savePara(&TOT_Trough_CharPower, 4);
+			pgh52c0->savePara(&TOT_Peak_CharPower, 4);
+			pgh52c0->savePara(&TOT_Normal_CharPower, 4);
+			pgh52c0->savePara(&TOT_Spike_CharPower, 4);
+			
+			//30日 12月记录清除
+			locatFlag_day = 0;
+			locatFlag_mon = 0;
+			dayFullFlag = 0;
+			monFullFlag = 0;
+			
+			pgh52c0->savePara(&locatFlag_day);
+			pgh52c0->savePara(&locatFlag_mon);
+			pgh52c0->savePara(&dayFullFlag);
+			pgh52c0->savePara(&monFullFlag);
 		}
 	}
-	else if (cmd_type == 0xB4) // 清除收益记录
+	else if(cmd_type == 0xB6)
 	{
 		u16 tmp16 = 0;
-		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
 		tmp16 = (u16)(*((float *)&cmd_dat));
-		if (tmp16 == 1)
+		if(tmp16>0 || tmp16<=100)
 		{
-			// 清告警记录
-			if (tmp16 == 1)
-			{
-				TOT_Spike_Cost = 0;
-				TOT_Peak_Cost = 0;
-				TOT_Normal_Cost = 0;
-				TOT_Trough_Cost = 0;
-				TOT_DeepTrough_Cost = 0;
-
-				TOT_Pho_Cost = 0; // 清除光伏收益
-
-				pgh52c0->savePara(&TOT_Spike_Cost, 4);
-				pgh52c0->savePara(&TOT_Peak_Cost, 4);
-				pgh52c0->savePara(&TOT_Normal_Cost, 4);
-				pgh52c0->savePara(&TOT_Trough_Cost, 4);
-				pgh52c0->savePara(&TOT_DeepTrough_Cost, 4); // 深谷收益清除
-				pgh52c0->savePara(&TOT_Pho_Cost, 4);
-			}
+			syspara_setting.UpLimit_Pho = tmp16;
 		}
 	}
-//	else if (cmd_type == 0xB5) // 清除抄表记录
-//	{
-//		u16 tmp16 = 0;
-//		// if(AsciitoHex16(&tmp16,&m_recvdata[2])==0){ReturnVailData(6);return ;}//无效命令;
-//		tmp16 = (u16)(*((float *)&cmd_dat));
-//		if (tmp16 == 1)
-//		{
-//			// 清告警记录
-//			if (tmp16 == 1)
-//			{
-//				u16 _flag = 0;
-//				pgh52c0->writeI2C(ENERGY_DATA_FLAG, (u8 *)&_flag, 2); // 读取记录位置
-//				EnergyDataWriteConunt = 0;
-//				genergyDateRecordMax = 0;
-//				pgh52c0->savePara(&genergyDateRecordMax);
-//			}
-//		}
-//	}
 	else // 无效命令
 	{
 		m_rtn = 5;
@@ -2795,7 +3048,9 @@ void CYDT1363::set4145F(void)
 
 	u8 cmd_type = 0;
 	u8 cmd_id = 0;
-
+	u8 count = 0;
+	
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 	if (AsciitoHex(&cmd_type, &m_recvdata[0]) == 0)
 	{
 		ReturnVailData(6);
@@ -2828,7 +3083,15 @@ void CYDT1363::set4145F(void)
 		}
 		else
 		{
-			pcanruleln->SetModuleOnOff(cmd_id, 0);
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == ACDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(cmd_id, 0);
+				}
+			}
 		}
 	}
 	else if (cmd_type == 0x2F) // 关机
@@ -2839,7 +3102,16 @@ void CYDT1363::set4145F(void)
 		}
 		else
 		{
-			pcanruleln->SetModuleOnOff(cmd_id, 1);
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == ACDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(cmd_id, 1);
+				}
+			}
+			
 		}
 	}
 	else
@@ -2854,6 +3126,73 @@ void CYDT1363::set4345F(void)
 {
 	u8 cmd_type = 0;
 	u8 cmd_id = 0;
+	u8 count = 0;
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+	
+	if (AsciitoHex(&cmd_type, &m_recvdata[0]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	} // 无效命令;
+	if (AsciitoHex(&cmd_id, &m_recvdata[2]) == 0)
+	{
+		ReturnVailData(6);
+		return;
+	} // 无效命令;
+
+	if (cmd_type == 0x10) // 开机
+	{
+
+		if ((cmd_id > ModuleOnlineMessage[2]) || (cmd_id == 0))
+		{
+			m_rtn = 6;
+		}
+		else
+		{
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == DCDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(i+1, 0);
+				}
+			}
+		}
+	}
+	else if (cmd_type == 0x1F) // 关机
+	{
+		if ((cmd_id > ModuleOnlineMessage[2]) || (cmd_id == 0))
+		{
+			m_rtn = 6;
+		}
+		else
+		{
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == DCDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(i+1, 1);
+				}
+			}
+		}
+	}
+	else
+	{
+		m_rtn = 6;
+	}
+
+	SetDataLen(m_sdatlen);
+	Set1363Packet();
+}
+void CYDT1363::set4445F(void)
+{
+	u8 cmd_type = 0;
+	u8 cmd_id = 0;
+	u8 count = 0;
+	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 
 	if (AsciitoHex(&cmd_type, &m_recvdata[0]) == 0)
 	{
@@ -2875,7 +3214,15 @@ void CYDT1363::set4345F(void)
 		}
 		else
 		{
-			pcanruleln->SetModuleOnOff(cmd_id, 0);
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == BATTDCDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(i+1, 0);
+				}
+			}
 		}
 	}
 	else if (cmd_type == 0x1F) // 关机
@@ -2886,7 +3233,15 @@ void CYDT1363::set4345F(void)
 		}
 		else
 		{
-			pcanruleln->SetModuleOnOff(cmd_id, 1);
+			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
+			{
+				if(moduletype[i] == BATTDCDC)
+				{
+					count++;
+					if(count == cmd_id)
+						pcanruleln->SetModuleOnOff(i+1, 1);
+				}
+			}
 		}
 	}
 	else
@@ -2948,6 +3303,7 @@ void CYDT1363::set40D2F(void)
 	SetTowByeteData(4800, 0x20);			  // 峰期终止电压
 	SetTowByeteData(4800, 0x20);			  // 平时终止电压
 	SetTowByeteData(SafeDischargePower * 10); // 错峰保留电量
+	SetTowByeteData(syspara_setting.DisCAP_Coe * 10); // 错峰保留电量
 	SetTowByeteData(0, 0x20);				  // 削峰功能
 	//	   SetTowByeteData(1-gSinglePhase);//削峰配置
 	SetTowByeteData(0, 0x20);	  // 削峰配置
@@ -3012,18 +3368,22 @@ void CYDT1363::set43D2F(void)
 }
 void CYDT1363::set4AD2F(void) // 获取锂电扩展参数
 {
-	SetTowByeteData(BattMaxDV);
-	SetTowByeteData(20, 0x20);
-	SetTowByeteData(BattMinDV);
-	SetTowByeteData(20, 0x20);
-	SetTowByeteData(20, 0x20);
-	SetOneByteData(battID[1]);			 // 电池数
-	SetTowByeteData(batt_cap);			 // 单个电池容量
-	SetTowByeteData(RechargePower / 10); // 回充电量
-	SetTowByeteData(VolOffset * 10);	 // 放电压差
+	if(battHasComm == 1)
+	{
+		SetTowByeteData(BattMaxDV);
+		SetTowByeteData(20, 0x20);
+		SetTowByeteData(BattMinDV);
+		SetTowByeteData(20, 0x20);
+		SetTowByeteData(20, 0x20);
+		SetOneByteData(battID[1]);			 // 电池数
+		SetTowByeteData(batt_cap);			 // 单个电池容量
+		SetTowByeteData(RechargePower / 10); // 回充电量
+		SetTowByeteData(VolOffset * 10);	 // 放电压差
 
-	SetDataLen(m_sdatlen);
-	Set1363Packet();
+		SetDataLen(m_sdatlen);
+		Set1363Packet();
+	}
+	
 }
 
 void CYDT1363::set42D3F(void)
@@ -3116,19 +3476,23 @@ void CYDT1363::set4AD3F(void) // 设置锂电扩展参数
 		pgh52c0->savePara(&BattMinDV);
 	}
 
-	AsciitoHex(&tmp3, &m_recvdata[20]); // 电池组数
-	if (tmp3 <= 32)
+	if(battHasComm)
 	{
-		battID[1] = tmp3;
-		pgh52c0->savePara(&battID);
-	}
+		AsciitoHex(&tmp3, &m_recvdata[20]); // 电池组数
+		if (tmp3 <= 32)
+		{
+			battID[1] = tmp3;
+			pgh52c0->savePara(&battID);
+		}
 
-	AsciitoHex16(&tmp4, &m_recvdata[22]); // 单个电池容量
-	if (tmp4 >= 0 && tmp4 <= 500)
-	{
-		batt_cap = tmp4;
-		pgh52c0->savePara(&batt_cap);
+		AsciitoHex16(&tmp4, &m_recvdata[22]); // 单个电池容量
+		if (tmp4 >= 0 && tmp4 <= 500)
+		{
+			batt_cap = tmp4;
+			pgh52c0->savePara(&batt_cap);
+		}
 	}
+	
 
 	AsciitoHex16(&tmp5, &m_recvdata[26]); // 回充电量
 	if (tmp5 >= 20 && tmp5 <= 100)
@@ -3187,7 +3551,12 @@ void CYDT1363::set40D3F(void)
 	if (tmp6 < 1000 || tmp6 >= 10000)
 		tmp6 = 1000; // 1000对应10%
 	SafeDischargePower = tmp6 / 10;
-
+	
+	AsciitoHex16(&tmp6, &m_recvdata[36]); // 放电深度
+	if (tmp6 < 1000 || tmp6 >= 10000)
+		tmp6 = 1000; // 1000对应10%
+	syspara_setting.DisCAP_Coe = tmp6;
+	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 
@@ -3280,7 +3649,7 @@ void CYDT1363::set4AD5F(void) // 获取锂电设备信息
 }
 void CYDT1363::setE1D5F(void) // 获取设备信息
 {
-	u16 tmp16 = 5350, set_temp = 0;
+	u16 tmp16 = 5350;
 	SetOneByteData(*(((u8 *)&tmp16) + 1)); // 标称输出电压
 	SetOneByteData(*((u8 *)&tmp16));
 	
@@ -3458,80 +3827,21 @@ void CYDT1363::set40D7F(void) // 设置时刻表
 	Set1363Packet();
 }
 
-// void CYDT1363::setE1F3F(void)//设置时刻表
-//{
-//	 u8 tmp1,tmp2,tmp3,speakflag=0,typeflag=0,clr_tmp=0;
-//	   AsciitoHex(&tmp1,&m_recvdata[0]);//时刻表编号
-//	   tmp1=tmp1-1;
-//
-//	    AsciitoHex(&tmp2,&m_recvdata[2]);
-//			AsciitoHex(&tmp3,&m_recvdata[4]);
-//
-//	    SetSPeakData(tmp1,tmp2,tmp3);//设置大段日期
-//       SetIimeInteval(tmp1,0,0,0);//第一个时段默认为0时0分
-//
-//
-//	     for(u8 i=0;i<11;i++)
-//					{
-//
-//						  AsciitoHex(&tmp2,&m_recvdata[6+4*i]);
-//					    AsciitoHex(&tmp3,&m_recvdata[6+4*i+2]);
-//
-//						 SetIimeIntevalEx(tmp1,i+1,tmp2,tmp3);
-//					}
-//
-//					for(u8 i=0;i<12;i++)
-//					{
-//
-//						  AsciitoHex(&tmp2,&m_recvdata[50+2*i]);
-//
-//							speakflag = (u8)(tmp2&0x0F);
-//							typeflag = (u8)(tmp2&0xF0)/16;
-//
-//							//解析充放模式
-//							switch(typeflag)
-//							{
-//								case 0:
-//								case 1:gsPeakTimeInteval[tmp1].st_tyclr[i].st_type = 1;//自动和充电
-//										break;
-//								case 2:gsPeakTimeInteval[tmp1].st_tyclr[i].st_type = 3;
-//										break;
-//								case 3:gsPeakTimeInteval[tmp1].st_tyclr[i].st_type = 2;
-//										break;
-//							}
-//
-//							if(speakflag == RUNNULL || speakflag > TroughMode)speakflag=TroughMode;		//若上位机设未用，默认改为低谷模式
-//							SetSpeakFlag(tmp1,i,(SpeakFlag)speakflag);
-//
-//							pgh52c0->savePara(&gsPeakTimeInteval[tmp1].st_tyclr[i].st_type);//保存充放模式
-//					}
-//
-//					//解析系数
-//					for(u8 k=0;k<12;k++)
-//					{
-//						AsciitoHex(&clr_tmp,&m_recvdata[74+2*k]);
-//						if(clr_tmp>100)clr_tmp=100;
-//						gsPeakTimeInteval[tmp1].st_tyclr[k].st_clr = clr_tmp;
-//						pgh52c0->savePara(&gsPeakTimeInteval[tmp1].st_tyclr[k].st_clr);
-//					}
-//
-//					u16 offset=pgh52c0->GetOffSet(gsPeakTimeInteval);
-//					pgh52c0->writeI2C(SYS_PARA+offset+tmp1*26,(u8 *)&gsPeakTimeInteval[0]+tmp1*26,26);//读取错峰参数到内存
-//					offset=pgh52c0->GetOffSet(gSpeakFlag);
-//			    pgh52c0->writeI2C(SYS_PARA+offset+tmp1*6,(u8 *)&gSpeakFlag[0]+tmp1*6,6);//读取错峰参数到内存
-//
-//	        SetDataLen(m_sdatlen);
-//		      Set1363Packet();
-//
-// }
+
 void CYDT1363::setXXDCF(void) // 设备数量
 {
-	SetOneByteData(3);
-	SetOneByteData(74); // 4AH
-	SetOneByteData(battID[1]);
-	SetOneByteData(66); // 42H
+	SetOneByteData(6);
+	SetOneByteData(65); // 41H 整流
+	SetOneByteData(4); 
+	SetOneByteData(66); // 42H 直流配电
 	SetOneByteData(1);
-	SetOneByteData(225); // E1H
+	SetOneByteData(67); // 43H 光伏
+	SetOneByteData(4);
+	SetOneByteData(68); // 44H DCDC
+	SetOneByteData(4);
+	SetOneByteData(74); // 4AH 锂电
+	SetOneByteData(4);
+	SetOneByteData(225); // E1H 系统
 	SetOneByteData(1);
 
 	SetDataLen(m_sdatlen);

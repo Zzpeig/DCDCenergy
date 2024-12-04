@@ -85,6 +85,13 @@ class CYDT1363
     void set4A43F(void);
     void set4AD3F(void);
     void set4a44(u8 battNum);
+		
+		void set4441F(void);
+		void set4443F(void);
+		void set4444F(void);
+		void set4445F(void);
+		void set4446F(void);
+		void set4448F(void);
 
 public:
     u8 *m_senddata;
