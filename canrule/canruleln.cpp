@@ -431,6 +431,18 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 							gVac[phaseaddr] = (u16)tmpdat; // 0 C 1A 2B
 						}
 					}
+
+					for(u8 i=0; i<DCDC_NUM; i++)
+					{
+						if(DCbuf[i] == testaddr)//双向DcDC类型
+						{
+							if(GetBattv_Flag[i] == 0 )
+							{
+								GetBattv_Flag[i] = 1;
+							}
+							break;
+						}
+					}
 				}
 
 				while (pSn != NULL) // 模块在线定时器复位

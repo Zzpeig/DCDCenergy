@@ -10,6 +10,7 @@ extern u16 gVac[7];
 extern u16 TOT_SOC;
 u8 acdelay = 140;
 u8 usart3ConnetTimeOut = 0;
+extern s16 gs16_totalBatI;
 void DownElectronicOnTick(void) // 每秒调用1次
 {
 	for (u8 i = 0; i < 2; i++)
@@ -119,8 +120,8 @@ void DownElectronicDetectAC(void)
 		//(*(s16*)(&gpSysData[TOTAL_BATTI])
 
 		if (
-			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && ((*(u16 *)(&gpSysData[DCVOLTAGE]) < (5305))) && (acdelay == 0)) || // 少53.05V才触发停电,以停止模块通信故障，引起交流停电告警。
-			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (RealTimeBatcur < -50))											  // 有放电电流大于5A,三相电压为0 可认为停电
+			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (acdelay == 0)) || // 少53.05V才触发停电,以停止模块通信故障，引起交流停电告警。
+			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (gs16_totalBatI < -50))											  // 有放电电流大于5A,三相电压为0 可认为停电
 		)
 		{
 			if (gAcFlag == 1)

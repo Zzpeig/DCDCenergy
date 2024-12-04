@@ -33,7 +33,7 @@ public:
 	//void Deal_NuJud();
 	void Batt_CoPara();
 	u8 Deal_OnlineFun(u8 num);
-
+	void SOC_cal();
 	//	Queue<CanBuf> *m_dcdcpsenddat;
 };
 
@@ -162,4 +162,5 @@ extern u8 Overtime;
 extern u8 OverLimt_Flag;
 extern u8 ShutDown_Delay;
 extern u8 Alarm_Flag[DCDC_NUM];
+extern u8 GetBattv_Flag[DCDC_NUM];
 #endif

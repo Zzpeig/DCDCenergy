@@ -47,7 +47,7 @@ extern "C"
 
 		if(ShutDown_Delay==0)
 		{
-			ShutDown_Delay = 1;
+			ShutDownFlag = 1;
 		}
 
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)

@@ -798,7 +798,7 @@ u8 setMenu(Item **ppItem)
 	{
 		pSYSPARA = pdisPlayItem;
 
-		for (u8 i = 0; i < 8; i++)
+		for (u8 i = 0; i < 13; i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}

@@ -1858,13 +1858,19 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 		if (genterflag == 1)
 		{
 			syspara_setting.SafeCap_Coe = pdisDisPlayData[9];
+			if(100 - syspara_setting.SafeCap_Coe < syspara_setting.DisCAP_Coe)
+			{
+				syspara_setting.DisCAP_Coe = 100 - syspara_setting.SafeCap_Coe;
+				pgh52c0->savePara(&syspara_setting.SafeCap_Coe);
+			}
+			
 			pgh52c0->savePara(&syspara_setting.SafeCap_Coe);
 			genterflag = 0;
 		}
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电深度系数 %
 	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 100);
+		CheckParaBoundary((u16 *)&pdisDisPlayData[11], 1, 100 - syspara_setting.SafeCap_Coe);
 
 		if (genterflag == 1)
 		{
@@ -1873,7 +1879,7 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 			genterflag = 0;
 		}
 	}
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[11]) // 放电深度系数 %
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[13]) //光伏充电电流上限
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[13], 1, 100);
 

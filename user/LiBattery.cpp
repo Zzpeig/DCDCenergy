@@ -2390,7 +2390,7 @@ u16 Fun_Set_CLR_Now(void)
 	}
 	else // 存在光伏模块
 	{
-		if (sec_now > sec_pre && sec_now - sec_pre >= 10) // 每隔30s进入一次逻辑
+		if (sec_now > sec_pre && sec_now - sec_pre >= 15) // 每隔30s进入一次逻辑
 			change_flag = 1;
 		else if (sec_now <= sec_pre)
 			sec_pre = sec_now;
@@ -2410,15 +2410,16 @@ u16 Fun_Set_CLR_Now(void)
 					// Active_CLR = 20;		//保证充电模式
 					SysCurState_para.cur_typeAndclr.st_type = 1;
 
-					if (HisRecord.GetCount() >= 2)
-					{
-						HisRecord.pop(); // 出栈
-						HisRecord.pop(); // 出栈
-					}
-					else // count == 1
-					{
-						HisRecord.pop(); // 出栈
-					}
+//					if (HisRecord.GetCount() >= 2)
+//					{
+//						HisRecord.pop(); // 出栈
+//						HisRecord.pop(); // 出栈
+//					}
+//					else // count == 1
+//					{
+//						HisRecord.pop(); // 出栈
+//					}
+					HisRecord.pop(); // 出栈
 
 					if (HisRecord.GetCount() > 0)
 						HisRecord.GetTop(Pho_ExcessPower_ChargeCur); // 获取上一步的充电电流  获取上次32组电池的数据
