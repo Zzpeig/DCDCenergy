@@ -559,7 +559,7 @@ void CYDT1363::DuleWith1363Data(void) // 1363协议打包处理
 				{
 					if (m_cid1 == 0x41)
 					{
-						//set4145F(); // 整流模块
+						set4145F(); // 整流模块
 					}
 					else if (m_cid1 == 0x43)
 					{
@@ -811,7 +811,7 @@ void CYDT1363::set4241F(void)
 		SetOneByteData(1); // 直流瓶数
 
 	SetFourByteData((float)(*((s16 *)&gpSysData[DCVOLTAGE])) / 100); // 直流电压
-	SetFourByteData(((float)Load_Current) / 10);					 // 负载总电流
+	SetFourByteData((float)(*((u16 *)&gpSysData[USER_CURR])) / 10);					 // 负载总电流
 	SetOneByteData(0); 					// 电池路数
 	SetOneByteData(0);					// 负载分路数0
 	SetOneByteData(12);										// 自定P=12+Q Q=0
@@ -823,7 +823,7 @@ void CYDT1363::set4241F(void)
 	SetFourByteData(0);														// 光伏电流
 	SetFourByteData(0, 0x20);											// 风机电流
 	SetFourByteData(0, 0x20);											// 燃料电池电流
-	SetFourByteData((float)TOT_PhoPower / 1000);	// 光伏发电量
+	SetFourByteData((float)PhModule_Total_OutELectricity);	// 光伏发电量
 	SetFourByteData(0, 0x20);											// 风机发电量
 	SetFourByteData(0, 0x20);											// 燃料电池发电量
 	SetFourByteData(0, 0x20);											// 负载总用电量
@@ -883,16 +883,16 @@ void CYDT1363::setE141F(void)
 	SetFourByteData((float)pModule->m_smrCount * gMaxModuleCurr / 10); // 整流模块总容量
 	SetFourByteData((float)pModule->m_scrCount * gMaxModuleCurr / 10); // 光伏模块总容量
 	
-	SetFourByteData(gCoBattPara.Total_Bat_Cap); // 电池总容量
-	if(battHasComm == 1)
+	SetFourByteData(gCoBattPara.Total_Bat_Cap/10); // 电池总容量
+	if(battHasComm == 0)
 	{
-		SetFourByteData((float)Total_SOC / 100); // SOC
+		SetFourByteData((float)Total_SOC / 10); // SOC
 		SetFourByteData(100);				   // SOH
 	}
 	else
 	{
 		SetFourByteData((float)TOT_SOC / 100); // SOC
-		SetFourByteData(0, 0x20);				   // SOH
+		SetFourByteData(100);				   // SOH
 	}
 	
 	SetFourByteData(0, 0x20);			   // 电池连续放电时间 min
@@ -1145,9 +1145,9 @@ void CYDT1363::set4441F(void)
 	
 	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 	u16* vpdataINV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); //电池电压  输入电压
-	u16 *vPdataINI = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);		//输入电流
+	s16 *vPdataINI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC);		//输入电流
 	u16 *vPdataOutV = (u16 *)pModuledata->GetDataAddr(VOLTAGE);			//输出电压
-	u16 *vpdataOutI = (u16 *)pModuledata->GetDataAddr(CURRENT);			//输出电流
+	s16 *vpdataOutI = (s16 *)pModuledata->GetDataAddr(CURRENT);			//输出电流
 	u16 *vPdataTemp = (u16 *)pModuledata->GetDataAddr(TEMP); 				// 温度
 	
 	dcdcNum = pModule->m_batdcCount;
@@ -1163,12 +1163,12 @@ void CYDT1363::set4441F(void)
 	{
 		if(moduletype[i] == BATTDCDC)
 		{
-			SetFourByteData((float)vpdataINV[i]);
-			SetFourByteData((float)vPdataINI[i]);
-			SetFourByteData((float)vPdataOutV[i]);
-			SetFourByteData((float)vpdataOutI[i]);
+			SetFourByteData((float)vpdataINV[i] / 100);
+			SetFourByteData((float)vPdataINI[i] / 100);
+			SetFourByteData((float)vPdataOutV[i] / 100);
+			SetFourByteData((float)vpdataOutI[i] / 100);
 			SetOneByteData(1);	
-			SetFourByteData((float)vPdataTemp[i]);
+			SetFourByteData((float)vPdataTemp[i] / 100);
 			count++;
 		}
 		
@@ -1510,7 +1510,7 @@ void CYDT1363::set4144F(void)
 		{
 			if (moduletype[i] == ACDC)
 			{
-				SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+				SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 				SetOneByteData(2);						   // 自定义数
 				SetOneByteData(0);						   // 正常
 				SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1531,7 +1531,7 @@ void CYDT1363::set4144F(void)
 			{
 				if (moduletype[i] == ACDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(2);						   // 自定义数
 					SetOneByteData(1);						   // 告警
 					SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1541,7 +1541,7 @@ void CYDT1363::set4144F(void)
 			{
 				if (moduletype[i] == ACDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(2);						   // 自定义数
 					SetOneByteData(0);						   // 正常
 					SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1685,7 +1685,7 @@ void CYDT1363::set4344F(void)
 		{
 			if (moduletype[i] == DCDC)
 			{
-				SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+				SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 				SetOneByteData(2);						   // 自定义数
 				SetOneByteData(0);						   // 正常
 				SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1706,7 +1706,7 @@ void CYDT1363::set4344F(void)
 			{
 				if (moduletype[i] == DCDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(2);						   // 自定义数
 					SetOneByteData(1);						   // 告警
 					SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1716,7 +1716,7 @@ void CYDT1363::set4344F(void)
 			{
 				if (moduletype[i] == DCDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(2);						   // 自定义数
 					SetOneByteData(0);						   // 正常
 					SetOneByteData(1, 0x20);				   // 模块防盗
@@ -1747,10 +1747,9 @@ void CYDT1363::set4444F(void)
 		{
 			if (moduletype[i] == BATTDCDC)
 			{
-				SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
-				SetOneByteData(2);						   // 自定义数
+				SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
+				SetOneByteData(1);						   // 自定义数
 				SetOneByteData(0);						   // 正常
-				SetOneByteData(1, 0x20);				   // 模块防盗
 				moduleNum++;
 			}
 			else
@@ -1766,27 +1765,25 @@ void CYDT1363::set4444F(void)
 		{
 			if (((moduleCommBreakFlag >> i) & 0x01) == 1)
 			{
-				if (moduletype[i] == BATTDCDC)
+				if (moduleCommAlarm[i] == BATTDCDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
-					SetOneByteData(2);						   // 自定义数
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
+					SetOneByteData(1);						   // 自定义数
 					SetOneByteData(1);						   // 告警
-					SetOneByteData(1, 0x20);				   // 模块防盗
 				}
 			}
 			else
 			{
-				if (moduletype[i] == BATTDCDC)
+				if (moduleCommAlarm[i] == BATTDCDC)
 				{
-					SetOneByteSwitchStatus(moduleAlarm[i], 1); // 模块故障
-					SetOneByteData(2);						   // 自定义数
+					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
+					SetOneByteData(1);						   // 自定义数
 					SetOneByteData(0);						   // 正常
-					SetOneByteData(1, 0x20);				   // 模块防盗
 					moduleNum++;
 				}
 			}
 		}
-		HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
+		//HextoAscii(&m_senddata[13 + tmplen], moduleNum); // 设置真实模块数
 	}
 	
 	SetDataLen(m_sdatlen);
@@ -3214,15 +3211,7 @@ void CYDT1363::set4445F(void)
 		}
 		else
 		{
-			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
-			{
-				if(moduletype[i] == BATTDCDC)
-				{
-					count++;
-					if(count == cmd_id)
-						pcanruleln->SetModuleOnOff(i+1, 0);
-				}
-			}
+			pcanruleln->SetDCDC_Para(DCbuf[cmd_id-1] + 1, 0, SET_ONOFF);
 		}
 	}
 	else if (cmd_type == 0x1F) // 关机
@@ -3232,16 +3221,8 @@ void CYDT1363::set4445F(void)
 			m_rtn = 6;
 		}
 		else
-		{
-			for(u8 i=0;i < ModuleOnlineMessage[2];i++)
-			{
-				if(moduletype[i] == BATTDCDC)
-				{
-					count++;
-					if(count == cmd_id)
-						pcanruleln->SetModuleOnOff(i+1, 1);
-				}
-			}
+		{			
+			pcanruleln->SetDCDC_Para(DCbuf[cmd_id-1] + 1,1, SET_ONOFF);
 		}
 	}
 	else
@@ -3278,18 +3259,18 @@ void CYDT1363::setE145F(void)
 
 void CYDT1363::set40D2F(void)
 {
-	//	   SetTowByeteData(gSetBattLimitPerCSpike);//尖峰充电系数
-	//	   SetTowByeteData(gSetBattLimitPerCPeak);//高峰充电系数
-	//	   SetTowByeteData(gSetBattLimitPerCNormal);//平时充电系数
-	//	   SetTowByeteData(gSetBattLimitPerCTrough);//低谷充电系数
-	//	   SetTowByeteData(6000,0x20);//尖峰电价
-	//	   SetTowByeteData(6000,0x20);//高峰电价
-	//	   SetTowByeteData(6000,0x20);//平段电价
-	//	   SetTowByeteData(6000,0x20);//低谷电价
-	//		 SetTowByeteData(20,0x20);//尖峰充电系数
-	//	   SetTowByeteData(20,0x20);//高峰充电系数
-	//	   SetTowByeteData(20,0x20);//平时充电系数
-	//	   SetTowByeteData(20,0x20);//低谷充电系数
+	SetTowByeteData(0,0x20);//尖峰充电系数
+	SetTowByeteData(0,0x20);//高峰充电系数
+	SetTowByeteData(0,0x20);//平时充电系数
+	SetTowByeteData(0,0x20);//低谷充电系数
+	SetTowByeteData(6000,0x20);//尖峰电价
+	SetTowByeteData(6000,0x20);//高峰电价
+	SetTowByeteData(6000,0x20);//平段电价
+	SetTowByeteData(6000,0x20);//低谷电价
+	SetTowByeteData(20,0x20);//尖峰充电系数
+	SetTowByeteData(20,0x20);//高峰充电系数
+	SetTowByeteData(20,0x20);//平时充电系数
+	SetTowByeteData(20,0x20);//低谷充电系数
 	SetTowByeteData(eleRate[SpikeMode] * 10);	   // 尖峰电价
 	SetTowByeteData(eleRate[PeakMode] * 10);	   // 高峰电价
 	SetTowByeteData(eleRate[NormalMode] * 10);	   // 平段电价

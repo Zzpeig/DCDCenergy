@@ -1321,7 +1321,7 @@ void battco::SOC_cal()
 					}
 				}
 			}
-			else if(gs16_SOCtmp[i] =< 0)
+			else if(gs16_SOCtmp[i] <= 0)
 			{
 				// gs16_SOCtmp[i] = 0; // 10=1AH
 				if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V)
