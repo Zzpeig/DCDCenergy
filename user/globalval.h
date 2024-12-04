@@ -793,6 +793,11 @@ extern u8 mod;
 extern u32 reInitCount;
 extern u16 eleRate[6];
 extern u8 VolOffset; // 10->0.1V
+extern u8 locatFlag_day;
+extern u8 locatFlag_mon;
+extern u8 dayFullFlag;
+extern u8 monFullFlag;
+
 
 // 总放累计
 extern float TOT_Spike_Power; // 单位均为kwh
@@ -823,5 +828,7 @@ extern float PhModule_Total_OutELectricity;
 
 extern UBaseType_t uxHighWaterMark;
 extern SysCurState SysCurState_para;
+//ydt用于计算DCDC总放
+extern float ydtAvrgV[DCDC_NUM];
 
 #endif

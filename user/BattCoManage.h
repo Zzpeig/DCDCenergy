@@ -162,5 +162,7 @@ extern u8 Overtime;
 extern u8 OverLimt_Flag;
 extern u8 ShutDown_Delay;
 extern u8 Alarm_Flag[DCDC_NUM];
+extern u16 Total_SOC;
+extern u16 UplimitV;
 extern u8 GetBattv_Flag[DCDC_NUM];
 #endif
