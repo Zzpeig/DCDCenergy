@@ -1736,6 +1736,7 @@ void CYDT1363::set4444F(void)
 	u8 moduleNum = 0,tmplen = 0;
 	u8 *moduleAlarm = (u8 *)pModuledata->GetDataAddr(WRANNING);
 	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
+	static u32 dcdcComWarn = 0;
 
 	SetOneByteData(m_dataflag); // dataflag
 	tmplen = m_sdatlen;			// 暂存模块数位置
@@ -1770,6 +1771,17 @@ void CYDT1363::set4444F(void)
 					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(1);						   // 自定义数
 					SetOneByteData(1);						   // 告警
+					dcdcComWarn |= (1<<i);
+				}
+				else if(moduleCommAlarm[i] == 0)
+				{
+					if(((dcdcComWarn >> i) & 0x01) == 1)
+					{
+						SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); 
+						SetOneByteData(1);                           
+						SetOneByteData(1);                              
+						dcdcComWarn &= ~(1>>i);
+					}
 				}
 			}
 			else

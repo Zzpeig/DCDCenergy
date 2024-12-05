@@ -692,7 +692,15 @@ void OnTickAlarm(void)
 					else if(moduleType[i] == BATTDCDC)
 					{
 						if ((moduleBreakFlag & tmp) == 0)
-							addAlarm(DCDCMODULE, i + 1, BROKEN);
+						{
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//ÕÒµ½¼¸ºÅÄ£¿é
+								{
+									addAlarm(DCDCMODULE, j_num + 1, BROKEN);
+								}
+							}
+						}
 						moduleBreakFlag |= tmp;
 					}
 				}
@@ -713,7 +721,15 @@ void OnTickAlarm(void)
 					else if(moduleType[i] == BATTDCDC)
 					{
 						if ((moduleBreakFlag & tmp) != 0)
-							minusAlarm(DCDCMODULE, i + 1, BROKEN); // Ä£¿é¹ÊÕÏ»Ö¸´
+						{
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//ÕÒµ½¼¸ºÅÄ£¿é
+								{
+									minusAlarm(DCDCMODULE, j_num + 1, BROKEN); // Ä£¿é¹ÊÕÏ»Ö¸´
+								}
+							}
+						}
 						moduleBreakFlag &= ~tmp;
 					}
 				}
@@ -732,7 +748,13 @@ void OnTickAlarm(void)
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
-							addAlarm(DCDCMODULE, i + 1, COMM_BROKEN);
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//ÕÒµ½¼¸ºÅÄ£¿é
+								{
+									addAlarm(DCDCMODULE, j_num + 1, COMM_BROKEN);
+								}
+							}
 						}
 						moduleCommBreakFlag |= tmp;
 					}
@@ -756,9 +778,15 @@ void OnTickAlarm(void)
 						}
 						else if(moduleType[i] == BATTDCDC)
 						{
-							minusAlarm(DCDCMODULE, i + 1, COMM_BROKEN); // Í¨ÐÅ¹ÊÕÏ»Ö¸´
-							module_type[i] = BATTDCDC;
-							moduleCommBreakFlag &= ~tmp;
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//ÕÒµ½¼¸ºÅÄ£¿é
+								{
+									minusAlarm(DCDCMODULE, j_num + 1, COMM_BROKEN); // Í¨ÐÅ¹ÊÕÏ»Ö¸´
+									module_type[i] = BATTDCDC;
+									moduleCommBreakFlag &= ~tmp;
+								}
+							}
 						}
 						
 					}
