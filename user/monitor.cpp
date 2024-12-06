@@ -77,6 +77,7 @@ void Monitor::MonitorOnTick(void *prule)
 	{
 		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1)
 		{
+			u8 rec_count = 0;
 			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
 			{
 				if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
@@ -84,8 +85,16 @@ void Monitor::MonitorOnTick(void *prule)
 					if(REConoff[i] == 1)
 					{
 						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
-						RecStatus_Flag = 0;
 						break;
+					}
+					if(REConoff[i] == 0)
+					{
+						rec_count++;
+						if(rec_count == pModule->m_smrCount)
+						{
+							RecStatus_Flag = 0;
+						}
+
 					}
 				}
 			}

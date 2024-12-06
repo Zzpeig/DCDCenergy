@@ -380,6 +380,10 @@ u8 setMenu(Item **ppItem)
 		// 	u8 i_num = gbattco.Deal_OnlineFun(i);
 		// 	Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
 		// }
+		for (u8 i = 0; i < 17; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		*((u16 *)&pdisDisPlayData[15]) = gCoBattPara.Total_Bat_Cap * syspara_setting.DisCAP_Coe / 100;
 
 		pDCDMenu = pdisPlayItem;

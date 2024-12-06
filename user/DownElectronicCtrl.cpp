@@ -122,6 +122,7 @@ void DownElectronicDetectAC(void)
 		if (
 			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (acdelay == 0)) || // 少53.05V才触发停电,以停止模块通信故障，引起交流停电告警。
 			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (gs16_totalBatI < -50))											  // 有放电电流大于5A,三相电压为0 可认为停电
+			 || (DownAcFlag == 1)
 		)
 		{
 			if (gAcFlag == 1)
@@ -145,7 +146,7 @@ void DownElectronicDetectAC(void)
 
 		if (
 			((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) && (gSinglePhase == 0)) || ////交流停电 三相电压都小于50v
-			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1))																  // 单相
+			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1)) || (DownAcFlag == 1)														  // 单相
 		)
 		{
 

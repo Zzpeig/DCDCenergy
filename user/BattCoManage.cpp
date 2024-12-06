@@ -54,7 +54,7 @@ u8 Soc_Delay[DCDC_NUM] = {30, 30, 30, 30, 30, 30, 30, 30}; // 满足满电条件后要维
 u8 OverLimt_Flag = 0;									   // 超限流值标志位  （超当前优先级+Pri_Num）
 u8 Pri_Num = 0;											   // 在超限流值时同时开启两个优先级电池   开启：（当前优先级+Pri_Num）
 u8 Overtime = 0;										   // 超限流延时
-u8 ShutDown_Delay = 60;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
+u8 ShutDown_Delay = 120;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
 
 u8 delayStart_Flag = 0;
 u8 ChargeFUll[DCDC_NUM] = {0};
@@ -72,7 +72,7 @@ u8 Recover_flag = 1;
 
 u8 standby_flag = 0;
 u8 Charge_flag = 0;
-
+u8 DownAcFlag=0;
 u8 GetBattv_Flag[DCDC_NUM] = {0};
 
 extern u8 Pho_ExcessPower_Charge_Flag;
@@ -539,7 +539,7 @@ void battco::Batt_DisChargeCo()
 
 	memset(Soc_Delay, 30, sizeof(Soc_Delay));
 	memset(Change_FLAG, 0, sizeof(Change_FLAG));
-	ShutDown_Delay = 60;
+	ShutDown_Delay = 120;
 	ChargePri_Now = 1;
 
 	// 计算相关数据SOC
@@ -592,6 +592,7 @@ void battco::Batt_DisChargeCo()
 					{
 						DownFlag = 0;
 						ShutDownFlag = 0; // 恢复市电
+						DownAcFlag = 0;
 						return;
 					}
 				}
@@ -880,21 +881,21 @@ void battco::SetStandby()
 	u8 Charge_num = 0;
 
 	//测试用
-	// if(standby_flag)
-	// {
-	// 	if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 + 3 || 
-	// 	Total_SOC <= syspara_setting.SafeCap_Coe * 10 + 3)
-	// 	{
-	// 	}
-	// 	else
-	// 	{
-	// 		if(standby_flag == 1)
-	// 		{
-	// 			standby_flag = 0;
-	// 			return;
-	// 		}
-	// 	}
-	// }
+	if(standby_flag)
+	{
+		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 - 3 || 
+		Total_SOC <= syspara_setting.SafeCap_Coe * 10 + 3)
+		{
+		}
+		else
+		{
+			if(standby_flag == 1)
+			{
+				standby_flag = 0;
+				return;
+			}
+		}
+	}
 
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
@@ -908,6 +909,7 @@ void battco::SetStandby()
 			if(gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp)
 			{
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
+				gCoBattPara.gCoBattId[i].Charge_LimitI = I_tmp;
 				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 			}
 
@@ -985,7 +987,8 @@ void battco::Batt_ChargeCo()
 	if (ShutDown_Delay == 0) // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
 	{
 		memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
-		ShutDown_Delay = 60;
+		ShutDown_Delay = 120;
+		DownAcFlag = 1;
 		return;
 	}
 	else
