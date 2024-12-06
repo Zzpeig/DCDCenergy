@@ -1786,7 +1786,8 @@ void SetSysPara(Screen *pCurrentScreen) //系统参数界面
 	{
 		gCoBattPara.Charge_Mode = pdisDisPlayData[0];
 		genterflag = 0;
-		memset(gu8_SetChargeNum, 0, sizeof(gu8_SetChargeNum));
+		// memset(gu8_SetChargeNum, 0, sizeof(gu8_SetChargeNum));
+		gu8_SetChargeNum = 0;
 		ChargePri_Now = 1;
 		pgh52c0->writeI2C2(COMGPARA_START + ChargeMode, &gCoBattPara.Charge_Mode, 1);
 	}
