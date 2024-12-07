@@ -45,7 +45,7 @@ s16 gs16_totalI = 0;														 // 母线总电流
 s16 gs16_totalBatI = 0;
 u8 ShutDownFlag = 0;														 // 模块自动转放电，认为停电进入放电控制逻辑
 u8 BattLowVFlag[DCDC_NUM] = {0};											 // 双向DCDC电池欠压
-u16 Downtime = 1800;														 // 停电恢复判断下拉间隔时间
+u16 Downtime = 600;														 // 停电恢复判断下拉间隔时间
 u8 gu16_DownTime = 0;														 // 下拉母线电压后延迟3s,然后判断是否来市电（无市电标志位）
 u8 DownFlag = 0;															 // 无Pb时停电下拉标志位  每半小时下拉一次
 u16 BattLowDiffer[DCDC_NUM] = {0};											 // 双向DCDC自动开机压差
@@ -55,7 +55,7 @@ u8 Soc_Delay[DCDC_NUM] = {30, 30, 30, 30, 30, 30, 30, 30}; // 满足满电条件后要维
 u8 OverLimt_Flag = 0;									   // 超限流值标志位  （超当前优先级+Pri_Num）
 u8 Pri_Num = 0;											   // 在超限流值时同时开启两个优先级电池   开启：（当前优先级+Pri_Num）
 u8 Overtime = 0;										   // 超限流延时
-u8 ShutDown_Delay = 120;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
+u8 ShutDown_Delay = 100;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
 
 u8 delayStart_Flag = 0;
 u8 ChargeFUll[DCDC_NUM] = {0};
@@ -540,7 +540,7 @@ void battco::Batt_DisChargeCo()
 
 	memset(Soc_Delay, 30, sizeof(Soc_Delay));
 	memset(Change_FLAG, 0, sizeof(Change_FLAG));
-	ShutDown_Delay = 120;
+	ShutDown_Delay = 100;
 	ChargePri_Now = 1;
 
 	// 计算相关数据SOC
@@ -601,7 +601,7 @@ void battco::Batt_DisChargeCo()
 
 		if (Downtime == 0) // 核容、有铅酸、gAcFlag==1、尖高峰的时候不进行倒计时
 		{
-			Downtime = 1800; // 半小时
+			Downtime = 600; // 半小时
 			DownFlag = 1;
 
 			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -959,7 +959,7 @@ void battco::Batt_ChargeCo()
 	memset(gu8_SetDischargeNum, 0, sizeof(gu8_SetDischargeNum));
 	memset(DChange_FLAG, 0, sizeof(DChange_FLAG));
 	DisChargePri_Now = 1;
-	Downtime = 1800; // 半小时
+	Downtime = 600; // 半小时
 
 	// 要避免一直设置！！！
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -990,7 +990,7 @@ void battco::Batt_ChargeCo()
 	{
 		// memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
 		gu8_SetChargeNum = 15;
-		ShutDown_Delay = 120;
+		ShutDown_Delay = 100;
 		DownAcFlag = 1;
 		return;
 	}
@@ -1005,6 +1005,7 @@ void battco::Batt_ChargeCo()
 				continue;
 			}
 
+			pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum < 15) // 不是充电模式的话继续设置
 			{
 				if(RecStatus_Flag == 0)
@@ -1015,7 +1016,6 @@ void battco::Batt_ChargeCo()
 					// 	gu8_SetChargeNum[k_num]++;
 					// }
 					gu8_SetChargeNum++;
-					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 					return;
 				}
 			}
@@ -1265,7 +1265,7 @@ void battco::Batt_CoPara()
 	{
 		ShutDownFlag = 0;
 		// memset(gu8_SetChargeNum, 0, sizeof(gu8_SetChargeNum));
-		gu8_SetChargeNum = 0;
+		gu8_SetChargeNum = 0;                                                                                                                                        
 	}
 	rec_module_flag = 1;
 }
@@ -1394,7 +1394,7 @@ void battco::SOC_cal()
 					Current_DisCap[i] = (gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - Current_DisCap[i]) / 36;
 					gCoBattPara.gCoBattId[i].BattEle = Current_DisCap[i];
 					pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);        
-					gCoBattPara.gCoBattId[i].Batt_SOH = (Current_DisCap[i] * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP;                     
+					gCoBattPara.gCoBattId[i].Batt_SOH = (Current_DisCap[i] * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP + 50; //在soh基础上加5%                     
 				}
 				
 				if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)

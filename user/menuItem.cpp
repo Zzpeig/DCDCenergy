@@ -844,7 +844,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"电压校准         ", (u8 *)"VoltCalibration    ", NULL, (u8 *)(&pCalibrationVMenu), NEXT_SCREEN); //
 			SetScreenItem(NULL, (u8 *)"电池电流校准     "   ,(u8 *)"BattCurrCalibration", NULL,(u8 *)(&pBattCalibrationMenu),NEXT_SCREEN);  
 			SetScreenItem(NULL, (u8 *)"通信地址      %D", (u8 *)"CommAddr      %D", &pdisDisPlayData[1], NULL, MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
+			// SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"禁用蜂鸣器    %l", (u8 *)"DisableBuz    %l", OnOffLis, &pdisDisPlayData[6], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"整流模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[7], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"DCDC模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[8], MODIFI_PARA);

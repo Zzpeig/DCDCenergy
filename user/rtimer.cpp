@@ -81,10 +81,6 @@ extern "C"
 		if (Downtime > 0 && gAcFlag == 0 && SysCurState_para.cur_typeAndclr.st_type != Discharge_mode) // 无铅酸 无核容、无市电、非尖高峰的时候再--
 		{
 			Downtime--;
-			if (Downtime > 1800)
-			{
-				Downtime = 1800;
-			}
 		}
 
 		if (gu16_E2Ptime > 0) // 每6分钟保持参数到EEPROM
