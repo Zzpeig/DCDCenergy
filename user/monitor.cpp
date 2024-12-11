@@ -73,7 +73,7 @@ void Monitor::MonitorOnTick(void *prule)
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
 	}
 
-	if(pModule->m_batdcCount > 0 && rec_module_flag)
+	if(pModule->m_batdcCount > 0 && rec_module_flag && pModule->m_smrCount > 0)
 	{
 		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1)
 		{
