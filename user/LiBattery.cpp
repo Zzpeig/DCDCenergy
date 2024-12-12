@@ -2969,8 +2969,8 @@ void GetUsedPower(void)
 		}
 		
 		//单位转换 wh->kwh
-		charge_wh_temp = charge_wh_temp / 1000;		
-		dischar_wh_temp = dischar_wh_temp / 1000;
+		charge_wh_temp = charge_wh_temp / 1000.0;		
+		dischar_wh_temp = dischar_wh_temp / 1000.0;
 		
 		
 		
@@ -3145,7 +3145,9 @@ void LiBattOnlineJudge(void)
 
 	//所有电池无通讯后，使用其他方式获取信息
 	if(OnlineLiBatt == 0)
+	{
 		battHasComm = 0;
+	}
 
 	if ((battID[1] - Lioffline_num) != temp) // 在线电池数不等于BMS的并机数  重新读取全部电池
 	{

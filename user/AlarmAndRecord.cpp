@@ -417,8 +417,8 @@ void OnTickAlarm(void)
 				gpAlarmbit->bit_IN_OVER_IC = 0;
 			}
 
-			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // 三相都缺相时，为交流停电
-				((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gAcFlag == 0) || (gmoduleInputLowV == 7))))												   // 交流检测单元不在线时，看三相是否都在欠压缺相状态
+			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) ) || // 三相都缺相时，为交流停电
+				( ((gAcFlag == 0) || (gmoduleInputLowV == 7))))												   // 交流检测单元不在线时，看三相是否都在欠压缺相状态
 			{
 				// 三相交流停电状态
 				if (ACstopflag == 0)

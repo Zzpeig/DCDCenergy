@@ -1006,7 +1006,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 							gCoBattPara.gCoBattId[i].DCDC_ChargeCAP = bswap_32(plndat->st_cmdData);
 							if (CAPinit_flag[i] == 0)
 							{
-								ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP / 36; // 第一次插入监控初始化
+								ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP; // 第一次插入监控初始化
 								CAPinit_flag[i] = 1;
 							}
 
@@ -1042,7 +1042,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 							gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP = bswap_32(plndat->st_cmdData);
 							if (DisCAPinit_flag[i] == 0)
 							{
-								DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP / 36; // 第一次插入监控初始化
+								DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP; // 第一次插入监控初始化
 								DisCAPinit_flag[i] = 1;
 							}
 
@@ -1297,6 +1297,17 @@ void CanRuleLn::ModuleOnLineDetect(DATABASE *pdatabase)
 				}
 
 				gVac[3] = 0;
+			}
+			else if(pv8dat_type[addr - 1] == BATTDCDC)//双向DCDC掉线
+			{
+				for (u8 k = 0; k < DCDC_NUM; k++)
+				{
+ 					gu8_SetChargeNum=0;
+					ChargeFirstEle[k]=0;
+					DisChargeFirstEle[k]=0;
+					CAPinit_flag[k]=0;
+					DisCAPinit_flag[k]=0;
+				}
 			}
 
 			//  pvdat[addr-1]=0;//将对应模块交流电流清零
