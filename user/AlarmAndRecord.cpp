@@ -221,7 +221,7 @@ void OnTickAlarm(void)
 			{
 				if ((gDiInPutFlag & (diMask << i)) != 0) // 之前已发生该告警
 				{
-					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
+					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 16), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
 					gWarnbit &= ~((u32)1 << shift[gInPutAlarm[i].st_AlarmType]);
 					gDiInPutFlag &= ~(diMask << i); // 清除告警标志
@@ -235,7 +235,7 @@ void OnTickAlarm(void)
 				if ((gDiInPutFlag & (diMask << i)) == 0) // 之前未发生该告警
 				{
 
-					addAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
+					addAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 16), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
 					// gWarnbit|=((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//设置告警标志
 					gWarnbit |= (u32)1 << shift[gInPutAlarm[i].st_AlarmType]; // 设置告警标志(用在闪灯和蜂鸣器开关判断)
@@ -260,7 +260,7 @@ void OnTickAlarm(void)
 
 				if ((gDiInPutFlag & (diMask << i)) != 0) // 之前已发生该告警
 				{
-					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
+					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 16), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
 					// gWarnbit&=~((u32)1<<(gInPutAlarm[i].st_AlarmType+20));//清除告警标志
 					gWarnbit &= ~((u32)1 << shift[gInPutAlarm[i].st_AlarmType]);
@@ -725,16 +725,19 @@ void OnTickAlarm(void)
 						if(module_type[i] == ACDC)
 						{
 							addAlarm(RECMODULE, i + 1, COMM_BROKEN);
+							moduleCommBreakFlag |= tmp;
 						}
 						else if(module_type[i] == DCDC)
 						{
 							addAlarm(PHOMODULE, i + 1, COMM_BROKEN);
+							moduleCommBreakFlag |= tmp;
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
 							addAlarm(DCDCMODULE, i + 1, COMM_BROKEN);
+							moduleCommBreakFlag |= tmp;
 						}
-						moduleCommBreakFlag |= tmp;
+						
 					}
 				}
 				else // 通信连接上

@@ -1059,7 +1059,7 @@ void *DuleWithDataBatteryF(u8 *pdat, u16 *plen)
 		return NULL; // 校验失败，退出
 	}
 	
-	//标记电池可通讯
+	//标记电池有协议	
 	battHasComm = 1;
 
 	// 记录在线电池编号
@@ -3094,6 +3094,8 @@ void LiBattOnlineJudge(void)
 		}
 	}
 	
+	
+	
 	for (u8 i = 0; i < battID[1]; i++)
 	{
 		if (((OnlineLiBatt >> i) & 0x01) == 0) // 电池是否存在
@@ -3140,6 +3142,10 @@ void LiBattOnlineJudge(void)
 			continue;
 		}
 	}
+
+	//所有电池无通讯后，使用其他方式获取信息
+	if(OnlineLiBatt == 0)
+		battHasComm = 0;
 
 	if ((battID[1] - Lioffline_num) != temp) // 在线电池数不等于BMS的并机数  重新读取全部电池
 	{
