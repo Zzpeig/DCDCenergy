@@ -364,6 +364,7 @@ void Monitor::SetVPara(void *prule) // ¸¡¾ù³äÎÂ¶È²¹³¢£¬´í·å´ïµ½·ÅµçÉî¶ÈÊ±¸ú×Ùµç³
 	}
 }
 
+u8 rectPhase = 0;		//bit[2:0] CÏà BÏà AÏà
 void Monitor::Module_Cur(void *prule)
 {
 	u8 msmrCount = 0;			   // ÕûÁ÷Ä£¿éÊýÁ¿
@@ -373,6 +374,7 @@ void Monitor::Module_Cur(void *prule)
 	u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
 	u8 *pv8dat = (u8 *)pModuledata->GetDataAddr(ONOFF);
 	u8 *v8data = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
+	u8 *v8phdata = (u8 *)pModuledata->GetDataAddr(PHASEPOSITION);
 
 	*((s16 *)&gpSysData[LOADCURR]) = 0;
 	*((s16 *)&gpSysData[RECT_CURR]) = 0;
@@ -391,6 +393,20 @@ void Monitor::Module_Cur(void *prule)
 				{
 					msmrCount++;
 					*((s16 *)&gpSysData[RECT_CURR]) += (vpdata[addr] / 10); // ÕûÁ÷µçÁ÷
+					
+					//Í³¼Æ³öÏÖµÄÏàÎ»
+					if (v8phdata[addr] % 3 == 1)
+					{
+						rectPhase |= (1<<0); // AÏàÄ£¿é
+					}
+					else if (v8phdata[addr] % 3 == 2)
+					{
+						rectPhase |= (1<<1); // BÏàÄ£¿é
+					}
+					else if ((v8phdata[addr] % 3 == 0) && (v8phdata[addr] > 0))
+					{
+						rectPhase |= (1<<2); // CÏàÄ£¿é
+					}
 				}
 
 				if (v8data[addr] == DCDC) // Í³¼Æ¹â·üÊýÁ¿Í³¼Æ

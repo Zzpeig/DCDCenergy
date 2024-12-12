@@ -552,7 +552,7 @@ void OnTickSetPara(Screen *pCurrentScreen);
 void SpeakOnTick(void); // ¥Ì∑Â ±º‰«–ªª
 void removeModule(u8 nb);
 void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior);
-void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior);
+void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoRecord=0);
 void SoftReset(void);
 // void SetUserName(u8 user,u8 *pdat,u8 ydt);
 void DownElectronicDetectAC(void);

@@ -61,8 +61,6 @@ void DownElectronicDetectAC(void)
 	if ((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0)) // 交流配电单元及电能表不在线，取整流模块输入电压   usart3ConnetTimeOut没用
 	{
 
-		//			   gSPD=0XFF;
-
 		u16 tmp16 = 0;
 		u8 tmp8 = 0;
 

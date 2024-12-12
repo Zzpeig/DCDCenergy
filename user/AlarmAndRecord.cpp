@@ -70,7 +70,8 @@ void removeModule(u8 nb) // 从1号开始
 	romveModuleMasklist &= (~((u32)1 << (nb - 1))); // 设置屏敝位，忽略该位对应的告警
 }
 
-void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
+//NoRecord 0:写入告警历史 1：不写入告警历史
+void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior ,u8 NoRecord)
 {
 	u8 i;
 
@@ -99,25 +100,30 @@ void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
 	alarmCount[2]--;
 	alarmCount[0]--;
 	alarmCount[1] = alarmCount[2];
+	
+	if(NoRecord == 0)
+	{
+			u16 count = 0;
 
-	u16 count = 0;
+			((WarnStruct *)&Altype)->wstatus = 1; // 设置告警恢复标志
 
-	((WarnStruct *)&Altype)->wstatus = 1; // 设置告警恢复标志
+			u8 tmpSave[12];
+			*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
+			*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
+			*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
+			RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
 
-	u8 tmpSave[12];
-	*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
-	*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
-	*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
-	RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
+			count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
+			pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
+			count++; // 指向下一条记录位置（可看作当前记录数）
 
-	count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
-	pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
-	count++; // 指向下一条记录位置（可看作当前记录数）
+			if (count >= ALARM_RECORD_LEN)
+				count = 0;
 
-	if (count >= ALARM_RECORD_LEN)
-		count = 0;
+			pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
+	}
 
-	pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
+	
 }
 
 void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
