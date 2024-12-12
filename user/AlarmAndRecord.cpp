@@ -698,7 +698,15 @@ void OnTickAlarm(void)
 					else if(moduleType[i] == BATTDCDC)
 					{
 						if ((moduleBreakFlag & tmp) == 0)
-							addAlarm(DCDCMODULE, i + 1, BROKEN);
+						{
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//找到几号模块
+								{
+									addAlarm(DCDCMODULE, j_num + 1, BROKEN);
+								}
+							}
+						}
 						moduleBreakFlag |= tmp;
 					}
 				}
@@ -719,7 +727,15 @@ void OnTickAlarm(void)
 					else if(moduleType[i] == BATTDCDC)
 					{
 						if ((moduleBreakFlag & tmp) != 0)
-							minusAlarm(DCDCMODULE, i + 1, BROKEN); // 模块故障恢复
+						{
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//找到几号模块
+								{
+									minusAlarm(DCDCMODULE, j_num + 1, BROKEN); // 模块故障恢复
+								}
+							}
+						}
 						moduleBreakFlag &= ~tmp;
 					}
 				}
@@ -740,10 +756,15 @@ void OnTickAlarm(void)
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
-							addAlarm(DCDCMODULE, i + 1, COMM_BROKEN);
-							moduleCommBreakFlag |= tmp;
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//找到几号模块
+								{
+									addAlarm(DCDCMODULE, j_num + 1, COMM_BROKEN);
+								}
+							}
 						}
-						
+						moduleCommBreakFlag |= tmp;
 					}
 				}
 				else // 通信连接上
@@ -765,9 +786,15 @@ void OnTickAlarm(void)
 						}
 						else if(moduleType[i] == BATTDCDC)
 						{
-							minusAlarm(DCDCMODULE, i + 1, COMM_BROKEN); // 通信故障恢复
-							module_type[i] = BATTDCDC;
-							moduleCommBreakFlag &= ~tmp;
+							for(u8 j_num=0;j_num<DCDC_NUM;j_num++)
+							{
+								if(DCbuf[j_num]==i)	//找到几号模块
+								{
+									minusAlarm(DCDCMODULE, j_num + 1, COMM_BROKEN); // 通信故障恢复
+									module_type[i] = BATTDCDC;
+									moduleCommBreakFlag &= ~tmp;
+								}
+							}
 						}
 						
 					}

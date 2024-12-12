@@ -355,6 +355,7 @@ void SetScreenItemSelectFirst(Item *pItem)
 	pItem->dec = 1; // 设置进入界面后即为选择翻页
 }
 extern u16 Total_SOC;
+extern u8 DcdcPhyArray[DCDC_NUM];
 u8 setMenu(Item **ppItem)
 {
 	if (ppItem == &pDCDMenu) // 首页菜单
@@ -380,6 +381,10 @@ u8 setMenu(Item **ppItem)
 		// 	u8 i_num = gbattco.Deal_OnlineFun(i);
 		// 	Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
 		// }
+		for (u8 i = 0; i < 17; i++)
+		{
+			pdisDisPlayData[i] = 0;
+		}
 		*((u16 *)&pdisDisPlayData[15]) = gCoBattPara.Total_Bat_Cap * syspara_setting.DisCAP_Coe / 100;
 
 		pDCDMenu = pdisPlayItem;
@@ -562,11 +567,22 @@ u8 setMenu(Item **ppItem)
 	else if (ppItem == &pBATMenu) // 储能电池界面
 	{
 		if(battHasComm==0)
-		 array_address[1]=pModule->m_batdcCount;	//电池无通讯，采用DCDC数
+			// array_address[1]=pModule->m_batdcCount;	//电池无通讯，采用DCDC数
+			array_address[1]=DCDC_NUM;	//电池无通讯，采用DCDC数
 		else
-		 array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //电池有通讯，采用在线并机数		
+		 	array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //电池有通讯，采用在线并机数		
 		array_address[0] = 1;
 		pBATMenu = pdisPlayItem;
+		memset(DcdcPhyArray, DCDC_NUM, 0);
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = gbattco.Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+			DcdcPhyArray[i] = 1;
+		}
 		if(pBATMenu != NULL)
 		{
 			SetScreenItem(pBATMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &array_address[0], 0, MODIFI_PARA);
@@ -840,7 +856,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"电压校准         ", (u8 *)"VoltCalibration    ", NULL, (u8 *)(&pCalibrationVMenu), NEXT_SCREEN); //
 			SetScreenItem(NULL, (u8 *)"电池电流校准     "   ,(u8 *)"BattCurrCalibration", NULL,(u8 *)(&pBattCalibrationMenu),NEXT_SCREEN);  
 			SetScreenItem(NULL, (u8 *)"通信地址      %D", (u8 *)"CommAddr      %D", &pdisDisPlayData[1], NULL, MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
+			// SetScreenItem(NULL, (u8 *)"模块限流点    %d%", (u8 *)"CurrLimit     %d%", &pdisDisPlayData[2], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"禁用蜂鸣器    %l", (u8 *)"DisableBuz    %l", OnOffLis, &pdisDisPlayData[6], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"整流模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[7], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"DCDC模块防盗      %l", NULL, OnOffLis, &pdisDisPlayData[8], MODIFI_PARA);
