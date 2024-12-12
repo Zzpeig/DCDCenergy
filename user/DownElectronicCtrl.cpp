@@ -119,10 +119,7 @@ void DownElectronicDetectAC(void)
 
 		//(*(s16*)(&gpSysData[TOTAL_BATTI])
 
- 		if (
-			((gVac[0] == 0) && (gVac[1] == 0) && (gVac[2] == 0) && (acdelay == 0)) || // 少53.05V才触发停电,以停止模块通信故障，引起交流停电告警。
-			(DownAcFlag == 1)
-		)
+ 		if (DownAcFlag == 1)
 		{
 			if (gAcFlag == 1)
 			{

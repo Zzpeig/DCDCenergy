@@ -126,8 +126,8 @@ extern u8 DisChargePri_tmp[DCDC_NUM];	// 电池放电优先级排序 Pri_tmp[序号]=优先级
 extern u8 ChargePri_tmp[DCDC_NUM];		// 电池充电优先级排序 Pri_tmp[序号]=优先级
 extern u8 DisChargePri_Now;				// 当前放电优先级
 extern u8 ChargePri_Now;				// 当前充电优先级
-extern float DisChargeFirstEle[DCDC_NUM]; // 用于计算放电SOC 每计算SOC前更新此时电量
-extern float ChargeFirstEle[DCDC_NUM];	// 用于计算充电SOC 每计算SOC前更新此时电量
+extern u32 DisChargeFirstEle[DCDC_NUM]; // 用于计算放电SOC 每计算SOC前更新此时电量
+extern u32 ChargeFirstEle[DCDC_NUM];	// 用于计算充电SOC 每计算SOC前更新此时电量
 extern u32 BeginEle[DCDC_NUM];			// 用于计算SOH放电前电量
 extern u8 Act_Flag; // 主动核容标志位
 extern u8 gu8_Itime[DCDC_NUM];
