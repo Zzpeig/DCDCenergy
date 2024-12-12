@@ -1239,8 +1239,8 @@ void battco::SOC_cal()
 	u32 CAPdiffer[DCDC_NUM] = {0};
 	u32 ls32_DischargeDiffer[DCDC_NUM] = {0};
 
-	u32 ChargeDiffer[DCDC_NUM] = {0};
-	u32 DischargeDiffer[DCDC_NUM] = {0};
+	s32 ChargeDiffer[DCDC_NUM] = {0};
+	s32 DischargeDiffer[DCDC_NUM] = {0};
 
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
@@ -1274,7 +1274,7 @@ void battco::SOC_cal()
 			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP; // 记录当前累计充电电量Ah  保存此次电量
 			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 
-			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (CAPdiffer[i] - ls32_DischargeDiffer[i])/36.0;
+			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] - ls32_DischargeDiffer[i])/36.0;
 			if (gs16_SOCtmp[i] >= gCoBattPara.gCoBattId[i].BattEle)
 			{
 				// 首次上电情况
@@ -1370,17 +1370,14 @@ void battco::SOC_cal()
 			if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V + 100)
 			{
 				//电池放空，计算SOH
+				pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 				if(ChargeFUll[i] == 1)
 				{
 					if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP && (BattCapacity[i] / 36) >= 0)
 					{
 						gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0 * 1.078);
 					}
-					else if(BattCapacity[i] < 0)
-					{
-						gCoBattPara.gCoBattId[i].BattEle = 0;
-					}
-					else
+					else if((u16)(BattCapacity[i] / 36.0) > gCoBattPara.gCoBattId[i].Batt_CAP)
 					{
 						gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
 					}
