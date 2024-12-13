@@ -1274,7 +1274,7 @@ void battco::SOC_cal()
 			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP; // 记录当前累计充电电量Ah  保存此次电量
 			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 
-			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] - ls32_DischargeDiffer[i])/36.0;
+			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] * 1078 - ls32_DischargeDiffer[i] * 1078)/36000.0;
 			if (gs16_SOCtmp[i] >= gCoBattPara.gCoBattId[i].BattEle)
 			{
 				// 首次上电情况
@@ -1306,7 +1306,7 @@ void battco::SOC_cal()
 			else
 			{
 				// 正常情况
-				gCoBattPara.gCoBattId[i].Batt_SOC = (s16)((gs16_SOCtmp[i] * 1078) / gCoBattPara.gCoBattId[i].BattEle); //*1078
+				gCoBattPara.gCoBattId[i].Batt_SOC = (s16)((gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle); //*1078
 				if(gCoBattPara.gCoBattId[i].Batt_SOC > 1000)
 				{
 					gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
