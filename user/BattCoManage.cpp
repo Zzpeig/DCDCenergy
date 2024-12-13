@@ -14,8 +14,8 @@ u8 DisChargePri_tmp[DCDC_NUM] = {0};   // µÁ≥ÿ∑≈µÁ”≈œ»º∂≈≈–Ú Pri_tmp[–Ú∫≈]=”≈œ»º
 u8 ChargePri_tmp[DCDC_NUM] = {0};	   // µÁ≥ÿ≥‰µÁ”≈œ»º∂≈≈–Ú Pri_tmp[–Ú∫≈]=”≈œ»º∂
 u8 DisChargePri_Now = 1;			   // µ±«∞∑≈µÁ”≈œ»º∂
 u8 ChargePri_Now = 1;				   // µ±«∞≥‰µÁ”≈œ»º∂
-float DisChargeFirstEle[DCDC_NUM] = {0}; // ”√”⁄º∆À„∑≈µÁSOC √øº∆À„SOC«∞∏¸–¬¥À ±µÁ¡ø
-float ChargeFirstEle[DCDC_NUM] = {0};	   // ”√”⁄º∆À„≥‰µÁSOC √øº∆À„SOC«∞∏¸–¬¥À ±µÁ¡ø
+u32 DisChargeFirstEle[DCDC_NUM] = {0}; // ”√”⁄º∆À„∑≈µÁSOC √øº∆À„SOC«∞∏¸–¬¥À ±µÁ¡ø
+u32 ChargeFirstEle[DCDC_NUM] = {0};	   // ”√”⁄º∆À„≥‰µÁSOC √øº∆À„SOC«∞∏¸–¬¥À ±µÁ¡ø
 u32 BeginEle[DCDC_NUM] = {0};		   // ”√”⁄º∆À„SOH∑≈µÁ«∞µÁ¡ø
 u8 Act_Flag = 0;					   // ÷˜∂Ø∫À»›±Í÷æŒª
 u8 DisCAPinit_flag[DCDC_NUM] = {0};
@@ -73,7 +73,7 @@ u8 Recover_flag = 1;
 
 u8 standby_flag = 0;
 u8 Charge_flag = 0;
-u8 DownAcFlag=0;
+//u8 DownAcFlag=0;
 u8 GetBattv_Flag[DCDC_NUM] = {0};
 
 extern u8 Pho_ExcessPower_Charge_Flag;
@@ -592,7 +592,7 @@ void battco::Batt_DisChargeCo()
 					{
 						DownFlag = 0;
 						ShutDownFlag = 0; // ª÷∏¥ –µÁ
-						DownAcFlag = 0;
+						//DownAcFlag = 0;
 						return;
 					}
 				}
@@ -991,7 +991,7 @@ void battco::Batt_ChargeCo()
 		// memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
 		gu8_SetChargeNum = 15;
 		ShutDown_Delay = 100;
-		DownAcFlag = 1;
+		ShutDownFlag = 1;
 		return;
 	}
 	else
