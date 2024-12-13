@@ -48,7 +48,7 @@
 //SYS_EarningsAndPower_DAY    2     30天数据      2     12月数据
 
 #define SYS_EarningsAndPower_DAY 0x7000			// 收益记录起始地址
-#define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)  0x6002
+#define SYS_EarningsAndPower_DAYSTAR SYS_EarningsAndPower_DAY + 2			// 日记录数据开始(已保存天数用两个字节保存)  0x7002
 #define SYS_EarningsAndPower_MON 0x8000			// 收益记录起始地址
 #define SYS_EarningsAndPower_MONSTAR SYS_EarningsAndPower_MON + 2 //月记录数据开始(已保存月份用两字节保存) 一个日记录占用36个字节 30天  0x643c
 
@@ -213,9 +213,9 @@ enum AlarmType
 
 	OUT_V,	// 输出电压 1
 	BATT_I, // 电池电流 2
-	IN_VA,	// A相电压 3
-	IN_VB,	// B相电压 4
-	IN_VC,	// C相电压 5
+	IN_VA,	// A相电压  3
+	IN_VB,	// B相电压  4
+	IN_VC,	// C相电压  5
 
 	IN_IA, // A相电流   6
 	IN_IB, // B相电流   7
@@ -227,22 +227,22 @@ enum AlarmType
 	OWR_PHB, // B相缺相 11
 	OWR_PHC, // C相缺相 12
 
-	RECMODULE,		// 模块       15
-	PHOMODULE,
-	DCDCMODULE,
+	RECMODULE,		//整流模块       13
+	PHOMODULE,		//光伏模块				 14
+	DCDCMODULE,		//DCDC模块       15
 
-	DOOR_OPEN,		// 门禁           20  //28
-	WATER_INVASION, // 水侵      21  //26
-	SMOKE,			// 烟雾               22  //27
-	SPD,			// 防雷                 23  //20
-	FAN,			// 风机                 24
-	AC,				// 空调                  25  //23
-	ACINPUT,		// 市电输入         26  //21
-	OILINPUT,		// 油机输入        27  //22
-	SPDSW,			// 防雷开关        28  //19
-	BATTFUSR_BREAK, // 电池熔丝  29  //29
-	LOAD_FUSE1,		// 负载熔丝1     30  //30
-	LOAD_FUSE2,		// 负载熔丝1     31  //31
+	DOOR_OPEN,		// 门禁           16  //28
+	WATER_INVASION, // 水侵      17  //26
+	SMOKE,			// 烟雾               18  //27
+	SPD,			// 防雷                 20  //20
+	FAN,			// 风机                 21
+	AC,				// 空调                  22  //23
+	ACINPUT,		// 市电输入         23  //21
+	OILINPUT,		// 油机输入        24  //22
+	SPDSW,			// 防雷开关        25  //19
+	BATTFUSR_BREAK, // 电池熔丝  26  //29
+	LOAD_FUSE1,		// 负载熔丝1     27  //30
+	LOAD_FUSE2,		// 负载熔丝1     28  //31
 
 	// 锂电部分告警
 	BATTERY_REVERSE,   // 电池反接告警																					32
@@ -552,7 +552,7 @@ void OnTickSetPara(Screen *pCurrentScreen);
 void SpeakOnTick(void); // 错峰时间切换
 void removeModule(u8 nb);
 void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior);
-void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior);
+void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoRecord=0);
 void SoftReset(void);
 // void SetUserName(u8 user,u8 *pdat,u8 ydt);
 void DownElectronicDetectAC(void);

@@ -61,48 +61,39 @@ void DownElectronicDetectAC(void)
 	if ((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0)) // 交流配电单元及电能表不在线，取整流模块输入电压   usart3ConnetTimeOut没用
 	{
 
-		//			   gSPD=0XFF;
-
 		u16 tmp16 = 0;
 		u8 tmp8 = 0;
 
-		for (u8 i = 0; i < 3; i++) // 求三相电压和
-		{
-			if (gVac[i] > 0)
-			{
-				tmp16 += gVac[i];
-				tmp8++;
-			}
-		}
-
-		if (tmp8 > 0) // 求三相电压平均值
-		{
-			tmp16 = tmp16 / tmp8;
-		}
 
 		if (gVac[1] > 0) // 若模块A相电压存在
+		{
 			pgACmointor->st_Ua = gVac[1];
-		else
-			pgACmointor->st_Ua = tmp16; // 若不存在用三相平均电压代替
+		}
 
 		if (gVac[2] > 0) // 若模块B相电压存在
+		{
 			pgACmointor->st_Ub = gVac[2];
-		else
-			pgACmointor->st_Ub = tmp16; // 若不存在用三相平均电压代替
+		}
 
 		if (gVac[0] > 0) // 若模块C相电压存在
+		{
 			pgACmointor->st_Uc = gVac[0];
-		else
-			pgACmointor->st_Uc = tmp16; // 若不存在用三相平均电压代替
+		}
 
 		if ((gmoduleInputLowV & 0x01) == 0x01) // A相缺相
+		{
 			pgACmointor->st_Ua = 0;
-
+		}
+		
 		if ((gmoduleInputLowV & 0x02) == 0x02) // B相缺相
+		{
 			pgACmointor->st_Ub = 0;
-
+		}
+		
 		if ((gmoduleInputLowV & 0x04) == 0x04) // c相缺相
+		{
 			pgACmointor->st_Uc = 0;
+		}
 
 		pgACmointor->st_Frq = gVac[3]; // 用模频率替代交流单元测试的C相
 
@@ -165,7 +156,7 @@ void DownElectronicDetectAC(void)
 
 		if (
 			((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) && (gSinglePhase == 0)) || ////交流停电 三相电压都小于50v
-			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1)) || (DownAcFlag == 1)														  // 单相
+			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1)) || (ShutDownFlag == 1)														  // 单相
 		)
 		{
 

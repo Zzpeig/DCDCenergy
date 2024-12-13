@@ -1059,7 +1059,7 @@ void *DuleWithDataBatteryF(u8 *pdat, u16 *plen)
 		return NULL; // 校验失败，退出
 	}
 	
-	//标记电池可通讯
+	//标记电池有协议	
 	battHasComm = 1;
 
 	// 记录在线电池编号
@@ -3093,6 +3093,8 @@ void LiBattOnlineJudge(void)
 			break;
 		}
 	}
+	
+	
 	
 	for (u8 i = 0; i < battID[1]; i++)
 	{

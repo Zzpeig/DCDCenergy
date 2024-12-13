@@ -70,7 +70,8 @@ void removeModule(u8 nb) // 从1号开始
 	romveModuleMasklist &= (~((u32)1 << (nb - 1))); // 设置屏敝位，忽略该位对应的告警
 }
 
-void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
+//NoRecord 0:写入告警历史 1：不写入告警历史
+void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior ,u8 NoRecord)
 {
 	u8 i;
 
@@ -99,25 +100,30 @@ void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
 	alarmCount[2]--;
 	alarmCount[0]--;
 	alarmCount[1] = alarmCount[2];
+	
+	if(NoRecord == 0)
+	{
+			u16 count = 0;
 
-	u16 count = 0;
+			((WarnStruct *)&Altype)->wstatus = 1; // 设置告警恢复标志
 
-	((WarnStruct *)&Altype)->wstatus = 1; // 设置告警恢复标志
+			u8 tmpSave[12];
+			*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
+			*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
+			*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
+			RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
 
-	u8 tmpSave[12];
-	*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间
-	*((u16 *)&tmpSave[6]) = Altype;	  // 保存告警信息
-	*((u32 *)&tmpSave[8]) = 0;		  // addIndexForAlarm(type,count);////取得索引并对上一条“同类型”记录的后前索引写入当前记录的位置
-	RecordInfo Record = {&recordAlarmCount, &galarmRecordMax, NULL};
+			count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
+			pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
+			count++; // 指向下一条记录位置（可看作当前记录数）
 
-	count = pgh52c0->SaveRecordInfo(ALARM_DATA_FlAG, &Record, ALARM_RECORD_LEN);
-	pgh52c0->writeI2C(ALARM_DATA_STAR + 12 * count, tmpSave, 12);
-	count++; // 指向下一条记录位置（可看作当前记录数）
+			if (count >= ALARM_RECORD_LEN)
+				count = 0;
 
-	if (count >= ALARM_RECORD_LEN)
-		count = 0;
+			pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
+	}
 
-	pgh52c0->writeI2C(ALARM_DATA_LEN, (u8 *)&count, 2); // 写入存储记录数
+	
 }
 
 void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
@@ -221,7 +227,7 @@ void OnTickAlarm(void)
 			{
 				if ((gDiInPutFlag & (diMask << i)) != 0) // 之前已发生该告警
 				{
-					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 20), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
+					minusAlarm((AlarmType)(gInPutAlarm[i].st_AlarmType + 16), gInPutAlarm[i].st_InputNb, (AlarmBehavior)ation[gInPutAlarm[i].st_AlarmType]);
 
 					gWarnbit &= ~((u32)1 << shift[gInPutAlarm[i].st_AlarmType]);
 					gDiInPutFlag &= ~(diMask << i); // 清除告警标志
@@ -410,9 +416,10 @@ void OnTickAlarm(void)
 					minusAlarm(IN_IC, 0, HIGH_);
 				gpAlarmbit->bit_IN_OVER_IC = 0;
 			}
-
-			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) ) || // 三相都缺相时，为交流停电
-				( ((gAcFlag == 0) || (gmoduleInputLowV == 7))))												   // 交流检测单元不在线时，看三相是否都在欠压缺相状态
+			
+			//三相电压过低 市电停电 模块返回低压告警
+			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) ) || 
+				gAcFlag == 0 || gmoduleInputLowV == 7)											    
 			{
 				// 三相交流停电状态
 				if (ACstopflag == 0)
@@ -455,9 +462,11 @@ void OnTickAlarm(void)
 						minusAlarm(OUT_V, 0, LOW_VOLT);
 					gpAlarmbit->bit_OWR_V2 = 0;
 				}
-
-				if (((pgACmointor->st_Ua < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // A相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x01) == 0x01)))
+				
+				//在有市电的情况下，才出缺相告警
+				//有交流检测板且低压  无交流检测板且模块返回低压告警
+				if ((((pgACmointor->st_Ua < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // A相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x01) == 0x01))) && ShutDownFlag == 0)
 				{
 					if (gpAlarmbit->bit_OWR_PHA == 0)
 						addAlarm(OWR_PHA, 0, NO);
@@ -467,7 +476,17 @@ void OnTickAlarm(void)
 				else
 				{
 					if (gpAlarmbit->bit_OWR_PHA == 1)
-						minusAlarm(OWR_PHA, 0, NO);
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(OWR_PHA, 0, NO);		//写入告警记录
+						}
+						else
+						{
+							minusAlarm(OWR_PHA, 0, NO,1);   //不写入告警记录
+						}
+					}
+						
 					gpAlarmbit->bit_OWR_PHA = 0;
 				}
 
@@ -485,8 +504,8 @@ void OnTickAlarm(void)
 					gpAlarmbit->bit_IN_OWR_VA = 0;
 				}
 
-				if (((pgACmointor->st_Ub < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // B相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x02) == 0x02)))
+				if ((((pgACmointor->st_Ub < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // B相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x02) == 0x02))) && ShutDownFlag == 0)
 				{
 					if (gpAlarmbit->bit_OWR_PHB == 0)
 						addAlarm(OWR_PHB, 0, NO);
@@ -496,7 +515,17 @@ void OnTickAlarm(void)
 				else
 				{
 					if (gpAlarmbit->bit_OWR_PHB == 1)
-						minusAlarm(OWR_PHB, 0, NO);
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(OWR_PHB, 0, NO);
+						}
+						else
+						{
+							minusAlarm(OWR_PHB, 0, NO,1);
+						}
+					}
+						
 					gpAlarmbit->bit_OWR_PHB = 0;
 				}
 
@@ -514,8 +543,8 @@ void OnTickAlarm(void)
 					gpAlarmbit->bit_IN_OWR_VB = 0;
 				}
 
-				if (((pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // C相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x04) == 0x04)))
+				if ((((pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // C相缺相
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x04) == 0x04))) && ShutDownFlag == 0)
 				{
 
 					if (gpAlarmbit->bit_OWR_PHC == 0)
@@ -526,7 +555,17 @@ void OnTickAlarm(void)
 				else
 				{
 					if (gpAlarmbit->bit_OWR_PHC == 1)
-						minusAlarm(OWR_PHC, 0, NO);
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(OWR_PHC, 0, NO);
+						}
+						else
+						{
+							minusAlarm(OWR_PHC, 0, NO,1);
+						}
+					}
+						
 					gpAlarmbit->bit_OWR_PHC = 0;
 				}
 
@@ -698,10 +737,12 @@ void OnTickAlarm(void)
 								if(DCbuf[j_num]==i)	//找到几号模块
 								{
 									addAlarm(DCDCMODULE, j_num + 1, BROKEN);
+									moduleBreakFlag |= tmp;
+									break;
 								}
 							}
 						}
-						moduleBreakFlag |= tmp;
+						
 					}
 				}
 				else
@@ -727,10 +768,12 @@ void OnTickAlarm(void)
 								if(DCbuf[j_num]==i)	//找到几号模块
 								{
 									minusAlarm(DCDCMODULE, j_num + 1, BROKEN); // 模块故障恢复
+									moduleBreakFlag &= ~tmp;
+									break;
 								}
 							}
 						}
-						moduleBreakFlag &= ~tmp;
+						
 					}
 				}
 
@@ -741,10 +784,12 @@ void OnTickAlarm(void)
 						if(module_type[i] == ACDC)
 						{
 							addAlarm(RECMODULE, i + 1, COMM_BROKEN);
+							moduleCommBreakFlag |= tmp;
 						}
 						else if(module_type[i] == DCDC)
 						{
 							addAlarm(PHOMODULE, i + 1, COMM_BROKEN);
+							moduleCommBreakFlag |= tmp;
 						}
 						else if(module_type[i] == BATTDCDC)
 						{
@@ -753,10 +798,12 @@ void OnTickAlarm(void)
 								if(DCbuf[j_num]==i)	//找到几号模块
 								{
 									addAlarm(DCDCMODULE, j_num + 1, COMM_BROKEN);
+									moduleCommBreakFlag |= tmp;
+									break;
 								}
 							}
+							
 						}
-						moduleCommBreakFlag |= tmp;
 					}
 				}
 				else // 通信连接上

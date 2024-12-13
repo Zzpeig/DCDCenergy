@@ -1766,20 +1766,20 @@ void CYDT1363::set4444F(void)
 		{
 			if (((moduleCommBreakFlag >> i) & 0x01) == 1)
 			{
-				if (moduleCommAlarm[i] == BATTDCDC)
+				if (moduleCommAlarm[i] == BATTDCDC)	//有通讯故障且为第一传输该故障，因为下一次moduleCommAlarm会为0无法进入
 				{
 					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(1);						   // 自定义数
 					SetOneByteData(1);						   // 告警
-					dcdcComWarn |= (1<<i);
+					dcdcComWarn |= (1>>i);
 				}
 				else if(moduleCommAlarm[i] == 0)
 				{
 					if(((dcdcComWarn >> i) & 0x01) == 1)
 					{
-						SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); 
-						SetOneByteData(1);                           
-						SetOneByteData(1);                              
+						SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
+						SetOneByteData(1);						   // 自定义数
+						SetOneByteData(1);						   // 告警
 						dcdcComWarn &= ~(1>>i);
 					}
 				}
@@ -1791,6 +1791,7 @@ void CYDT1363::set4444F(void)
 					SetOneByteSwitchStatus(moduleAlarm[i]&0x01, 1); // 模块故障
 					SetOneByteData(1);						   // 自定义数
 					SetOneByteData(0);						   // 正常
+					dcdcComWarn &= ~(1>>i);
 					moduleNum++;
 				}
 			}
