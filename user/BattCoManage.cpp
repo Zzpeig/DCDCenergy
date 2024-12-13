@@ -54,7 +54,7 @@ u8 Soc_Delay[DCDC_NUM] = {30, 30, 30, 30, 30, 30, 30, 30}; // 满足满电条件后要维
 u8 OverLimt_Flag = 0;									   // 超限流值标志位  （超当前优先级+Pri_Num）
 u8 Pri_Num = 0;											   // 在超限流值时同时开启两个优先级电池   开启：（当前优先级+Pri_Num）
 u8 Overtime = 0;										   // 超限流延时
-u8 ShutDown_Delay = 60;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
+u8 ShutDown_Delay = 100;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
 
 u8 delayStart_Flag = 0;
 u8 ChargeFUll[DCDC_NUM] = {0};
@@ -529,7 +529,7 @@ void battco::Batt_DisChargeCo()
 
 	memset(Soc_Delay, 30, sizeof(Soc_Delay));
 	memset(Change_FLAG, 0, sizeof(Change_FLAG));
-	ShutDown_Delay = 60;
+	ShutDown_Delay = 100;
 	ChargePri_Now = 1;
 
 	// 计算相关数据SOC
@@ -975,7 +975,7 @@ void battco::Batt_ChargeCo()
 	{
 		// memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
 		gu8_SetChargeNum = 15;
-		ShutDown_Delay = 60;
+		ShutDown_Delay = 100;
 		DownAcFlag = 1;
 		return;
 	}

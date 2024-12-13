@@ -111,7 +111,7 @@ void DownElectronicDetectAC(void)
 		//(*(s16*)(&gpSysData[TOTAL_BATTI])
 		if(pModule->m_smrCount > 0)
 		{
-			if ((gVac[0] == 0 && gVac[1] == 0 && gVac[2] == 0) || DownAcFlag == 1)
+			if ((gVac[0] == 0 && gVac[1] == 0 && gVac[2] == 0 && acdelay == 0)|| DownAcFlag == 1)
 			{
 				if (gAcFlag == 1)
 				{
