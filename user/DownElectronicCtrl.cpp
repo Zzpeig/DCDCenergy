@@ -118,24 +118,47 @@ void DownElectronicDetectAC(void)
 		;
 
 		//(*(s16*)(&gpSysData[TOTAL_BATTI])
-
- 		if (DownAcFlag == 1)
+		if(pModule->m_smrCount > 0)
 		{
-			if (gAcFlag == 1)
+			if ((gVac[0] == 0 && gVac[1] == 0 && gVac[2] == 0) || DownAcFlag == 1)
 			{
-				gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
-				gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
+				if (gAcFlag == 1)
+				{
+					gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
+					gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
 
-				gAcFlag = 0;
+					gAcFlag = 0;
+				}
+			}
+			else
+			{
+				if (gAcFlag == 0)
+				{
+					gAcFlag = 1;
+				}
 			}
 		}
 		else
 		{
-			if (gAcFlag == 0)
+			if (DownAcFlag == 1)
 			{
-				gAcFlag = 1;
+				if (gAcFlag == 1)
+				{
+					gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
+					gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
+
+					gAcFlag = 0;
+				}
+			}
+			else
+			{
+				if (gAcFlag == 0)
+				{
+					gAcFlag = 1;
+				}
 			}
 		}
+ 		
 	}
 	else
 	{
