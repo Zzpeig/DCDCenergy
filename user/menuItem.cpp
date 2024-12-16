@@ -573,7 +573,7 @@ u8 setMenu(Item **ppItem)
 		 	array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //电池有通讯，采用在线并机数		
 		array_address[0] = 1;
 		pBATMenu = pdisPlayItem;
-		memset(DcdcPhyArray, DCDC_NUM, 0);
+		memset(DcdcPhyArray, 0, DCDC_NUM);
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = gbattco.Deal_OnlineFun(j_num);

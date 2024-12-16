@@ -990,11 +990,11 @@ void battco::Batt_ChargeCo()
 				continue;
 			}
 
-			pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 			if (gCoBattPara.gCoBattId[i].DCMode != 0 && gu8_SetChargeNum < 15) // 不是充电模式的话继续设置
 			{
 				if(RecStatus_Flag == 0)
 				{
+					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
 					// for (u8 k_num = 0; k_num < DCDC_NUM; k_num++)
 					// {
@@ -1006,7 +1006,7 @@ void battco::Batt_ChargeCo()
 			}
 
 			// 设置充电模式
-			if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
+			if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && gCoBattPara.gCoBattId[i].DCMode == 0) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
 			{
 				count++;
 				if(count == pModule->m_batdcCount)
@@ -1274,7 +1274,7 @@ void battco::SOC_cal()
 			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP; // 记录当前累计充电电量Ah  保存此次电量
 			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 
-			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] * 1078 - ls32_DischargeDiffer[i] * 1078)/36000.0;
+			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] * 1015 - ls32_DischargeDiffer[i] * 1015)/36000.0;
 			if (gs16_SOCtmp[i] >= gCoBattPara.gCoBattId[i].BattEle)
 			{
 				// 首次上电情况
@@ -1294,7 +1294,7 @@ void battco::SOC_cal()
 			else if(gs16_SOCtmp[i] <= 0)
 			{
 				gs16_SOCtmp[i] = 0; // 10=1AH
-				if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V + 100)
+				if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V + 100 && BattI[DCbuf[i]] > -100)
 				{	
 					gCoBattPara.gCoBattId[i].Batt_SOC = 0;
 				}
@@ -1375,14 +1375,18 @@ void battco::SOC_cal()
 				{
 					if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP && (BattCapacity[i] / 36) >= 0)
 					{
-						gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0 * 1.078);
+						gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0 * 1.065);
 					}
 					else if((u16)(BattCapacity[i] / 36.0) > gCoBattPara.gCoBattId[i].Batt_CAP)
 					{
 						gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
 					}
+					if(gCoBattPara.gCoBattId[i].BattEle > gCoBattPara.gCoBattId[i].Batt_CAP)
+					{
+						gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
+					}
 					pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);        
-					gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP + 50; //在soh基础上加5%   
+					gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%   
 				}
 				
 				if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)

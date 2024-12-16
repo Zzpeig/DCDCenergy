@@ -72,6 +72,14 @@ void Monitor::MonitorOnTick(void *prule)
 		isfirstar = 1;
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
 	}
+	
+	if(pModule->m_smrCount == 0)
+	{
+		if(RecStatus_Flag == 1)
+		{
+			RecStatus_Flag = 0;
+		}
+	}
 
 	if(pModule->m_batdcCount > 0 && rec_module_flag && pModule->m_smrCount > 0)
 	{
@@ -84,17 +92,21 @@ void Monitor::MonitorOnTick(void *prule)
 				{
 					if(REConoff[i] == 1)
 					{
+						((CanRuleLn *)prule)->GetDCDC_Para(0, GET_STATUS, ACDC);
 						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
 						break;
 					}
-					if(REConoff[i] == 0)
+					
+					if(RecStatus_Flag == 1)
 					{
-						rec_count++;
-						if(rec_count == pModule->m_smrCount)
+						if(REConoff[i] == 0)
 						{
-							RecStatus_Flag = 0;
+							rec_count++;
+							if(rec_count == pModule->m_smrCount)
+							{
+								RecStatus_Flag = 0;
+							}
 						}
-
 					}
 				}
 			}
@@ -117,6 +129,7 @@ void Monitor::MonitorOnTick(void *prule)
 						{
 							if(REConoff[i] == 0)
 							{
+								((CanRuleLn *)prule)->GetDCDC_Para(0, GET_STATUS, ACDC);
 								((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
 								RecStatus_Flag = 1;
 								break;
