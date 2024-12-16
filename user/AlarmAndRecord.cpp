@@ -979,7 +979,7 @@ void OnTickAlarm(void)
 				if(!((DcdcAlarmFlag[i] >> 9) & dcdc_tmp))
 				{
 					addAlarm(BATTERY_REVERSE, i+1, UNNOMAL);
-					DcdcAlarmFlag[i] != dcdc_tmp << 9;
+					DcdcAlarmFlag[i] |= dcdc_tmp << 9;
 				}
 			}
 			else
@@ -996,7 +996,7 @@ void OnTickAlarm(void)
 				if(!((DcdcAlarmFlag[i] >> 12) & dcdc_tmp))
 				{
 					addAlarm(DC_E2, i+1, BROKEN);
-					DcdcAlarmFlag[i] != dcdc_tmp << 12;
+					DcdcAlarmFlag[i] |= dcdc_tmp << 12;
 				}
 			}
 			else
