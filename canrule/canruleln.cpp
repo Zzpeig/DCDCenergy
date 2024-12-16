@@ -1628,7 +1628,7 @@ void CanRuleLn::SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type)
 	//	  pcan1->SendData(&pCanBuf);
 }
 
-void CanRuleLn::GetDCDC_Para(u8 sn, u8 dcdc_type)
+void CanRuleLn::GetDCDC_Para(u8 sn, u8 dcdc_type, u8 module_type)
 {
 
 	CanBuf pCanBuf;
@@ -1641,7 +1641,7 @@ void CanRuleLn::GetDCDC_Para(u8 sn, u8 dcdc_type)
 	pCanBuf.rtr = 0;
 
 	pid->st_protocol = NORMAL;
-	pid->st_systemType = BATTDCDC; // Ë«ÏòDCDC;
+	pid->st_systemType = module_type; // Ë«ÏòDCDC;
 
 	pid->st_dAddr = sn;
 

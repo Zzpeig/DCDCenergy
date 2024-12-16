@@ -202,7 +202,7 @@ public:
 	void ModuleOnLineDetect(DATABASE *pdatabase);
 	bool PollingModuleCmd(PCanBuf pCanbuf);
 	bool SendCmd(PCanBuf pCanbuf, DATABASE *pdatabase);
-	void GetDCDC_Para(u8 sn, u8 dcdc_type);			 // 获取
+	void GetDCDC_Para(u8 sn, u8 dcdc_type, u8 module_type = BATTDCDC);			 // 获取
 	void SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type); // 设置
 	void reInit(void);
 	void OnTick(PCanBuf pCanbuf, DATABASE *pdatabase);
