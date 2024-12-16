@@ -44,7 +44,7 @@ s16 gs16_totalI = 0;														 // 母线总电流
 s16 gs16_totalBatI = 0;
 u8 ShutDownFlag = 0;														 // 模块自动转放电，认为停电进入放电控制逻辑
 u8 BattLowVFlag[DCDC_NUM] = {0};											 // 双向DCDC电池欠压
-u16 Downtime = 600;														 // 停电恢复判断下拉间隔时间
+u16 Downtime = PullDownTime;														 // 停电恢复判断下拉间隔时间
 u8 gu16_DownTime = 0;														 // 下拉母线电压后延迟3s,然后判断是否来市电（无市电标志位）
 u8 DownFlag = 0;															 // 无Pb时停电下拉标志位  每半小时下拉一次
 u16 BattLowDiffer[DCDC_NUM] = {0};											 // 双向DCDC自动开机压差
@@ -54,7 +54,7 @@ u8 Soc_Delay[DCDC_NUM] = {30, 30, 30, 30, 30, 30, 30, 30}; // 满足满电条件后要维
 u8 OverLimt_Flag = 0;									   // 超限流值标志位  （超当前优先级+Pri_Num）
 u8 Pri_Num = 0;											   // 在超限流值时同时开启两个优先级电池   开启：（当前优先级+Pri_Num）
 u8 Overtime = 0;										   // 超限流延时
-u8 ShutDown_Delay = 100;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
+u8 ShutDown_Delay = PowerOutageTime;									   // 在充电逻辑下1分钟还是放电模式 则认为停电	   第三重保障
 
 u8 delayStart_Flag = 0;
 u8 ChargeFUll[DCDC_NUM] = {0};
@@ -529,7 +529,7 @@ void battco::Batt_DisChargeCo()
 
 	memset(Soc_Delay, 30, sizeof(Soc_Delay));
 	memset(Change_FLAG, 0, sizeof(Change_FLAG));
-	ShutDown_Delay = 100;
+	ShutDown_Delay = PowerOutageTime;
 	ChargePri_Now = 1;
 
 	// 计算相关数据SOC
@@ -590,7 +590,7 @@ void battco::Batt_DisChargeCo()
 
 		if (Downtime == 0) // 核容、有铅酸、gAcFlag==1、尖高峰的时候不进行倒计时
 		{
-			Downtime = 600; // 半小时
+			Downtime = PullDownTime; // 半小时
 			DownFlag = 1;
 
 			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -944,7 +944,7 @@ void battco::Batt_ChargeCo()
 
 	memset(DChange_FLAG, 0, sizeof(DChange_FLAG));
 	DisChargePri_Now = 1;
-	Downtime = 600; // 半小时
+	Downtime = PullDownTime; // 半小时
 
 	// 要避免一直设置！！！
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -975,7 +975,7 @@ void battco::Batt_ChargeCo()
 	{
 		// memset(gu8_SetChargeNum, 15, sizeof(gu8_SetChargeNum));
 		gu8_SetChargeNum = 15;
-		ShutDown_Delay = 100;
+		ShutDown_Delay = PowerOutageTime;
 		DownAcFlag = 1;
 		return;
 	}

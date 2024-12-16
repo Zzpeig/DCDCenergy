@@ -61,6 +61,7 @@ extern u8 standby_flag;
 extern u8 Charge_flag;
 extern u8 rec_module_flag;
 u8 RecStatus_Flag = 0; //0 开机 1关机
+u8 Pre_RecNum = 0;
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
@@ -71,6 +72,17 @@ void Monitor::MonitorOnTick(void *prule)
 	{
 		isfirstar = 1;
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
+	}
+	
+	// 判断整流数是否发生变化
+	if(pModule->m_smrCount != Pre_RecNum)
+	{
+		if(pModule->m_smrCount > Pre_RecNum)
+		{
+			DownAcFlag = 0;
+			ShutDown_Delay = PowerOutageTime;
+		}
+		Pre_RecNum = pModule->m_smrCount;
 	}
 	
 	if(pModule->m_smrCount == 0)
