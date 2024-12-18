@@ -205,6 +205,7 @@ void ledFlash(u8 ledflsah)
 }
 
 extern u32 OnlineLiBatt;
+extern u8 rectPhase;
 void OnTickAlarm(void)
 {
 
@@ -418,8 +419,7 @@ void OnTickAlarm(void)
 			}
 			
 			//三相电压过低 市电停电 模块返回低压告警
-			if (((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) ) || 
-				gAcFlag == 0 || gmoduleInputLowV == 7)											    
+			if ( gAcFlag == 0 || gmoduleInputLowV == 7 )											    
 			{
 				// 三相交流停电状态
 				if (ACstopflag == 0)
@@ -437,6 +437,43 @@ void OnTickAlarm(void)
 						minusAlarm(OUT_V, 0, LOW_VOLT);
 					gpAlarmbit->bit_OWR_V2 = 0;
 				}
+				
+				if (gpAlarmbit->bit_OWR_PHA == 1 && (rectPhase & 0x01) == 1)
+				{
+					if(ShutDownFlag == 0)
+					{
+						minusAlarm(OWR_PHA, 0, NO);		//写入告警记录
+					}
+					else
+					{
+						minusAlarm(OWR_PHA, 0, NO,1);   //不写入告警记录
+					}
+				}
+				
+				if (gpAlarmbit->bit_OWR_PHB == 1 && ((rectPhase >> 1) & 0x01) == 1)
+				{
+					if(ShutDownFlag == 0)
+					{
+						minusAlarm(OWR_PHB, 0, NO);
+					}
+					else
+					{
+						minusAlarm(OWR_PHB, 0, NO,1);
+					}
+				}
+				
+				if (gpAlarmbit->bit_OWR_PHC == 1 && ((rectPhase >> 2) & 0x01) == 1 )
+				{
+					if(ShutDownFlag == 0)
+					{
+						minusAlarm(OWR_PHC, 0, NO);
+					}
+					else
+					{
+						minusAlarm(OWR_PHC, 0, NO,1);
+					}
+				}
+				
 			}
 			else
 			{ // 三相交流非停电状态
@@ -468,7 +505,7 @@ void OnTickAlarm(void)
 				if ((((pgACmointor->st_Ua < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // A相缺相
 					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && ((gmoduleInputLowV & 0x01) == 0x01))) && ShutDownFlag == 0)
 				{
-					if (gpAlarmbit->bit_OWR_PHA == 0)
+					if (gpAlarmbit->bit_OWR_PHA == 0 && (rectPhase & 0x01) == 1)
 						addAlarm(OWR_PHA, 0, NO);
 					gpAlarmbit->bit_OWR_PHA = 1;
 					acAlarmV[0] = 3;
@@ -490,7 +527,7 @@ void OnTickAlarm(void)
 					gpAlarmbit->bit_OWR_PHA = 0;
 				}
 
-				if ((pgACmointor->st_Ua < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHA == 0)) // A相欠压//在对应相位不缺相时，才能产生欠压告警
+				if ((pgACmointor->st_Ua < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHA == 0) && (rectPhase & 0x01) == 1) // A相欠压//在对应相位不缺相时，才能产生欠压告警
 				{
 					if (gpAlarmbit->bit_IN_OWR_VA == 0)
 						addAlarm(IN_VA, 0, LOW_);
@@ -499,8 +536,18 @@ void OnTickAlarm(void)
 				}
 				else
 				{
-					if (gpAlarmbit->bit_IN_OWR_VA == 1)
-						minusAlarm(IN_VA, 0, LOW_);
+					if (gpAlarmbit->bit_IN_OWR_VA == 1 && (rectPhase & 0x01) == 1)
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(IN_VA, 0, LOW_);		//写入告警记录
+						}
+						else
+						{
+							minusAlarm(IN_VA, 0, NO,1);   //不写入告警记录
+						}
+					}
+						
 					gpAlarmbit->bit_IN_OWR_VA = 0;
 				}
 
@@ -514,7 +561,7 @@ void OnTickAlarm(void)
 				}
 				else
 				{
-					if (gpAlarmbit->bit_OWR_PHB == 1)
+					if (gpAlarmbit->bit_OWR_PHB == 1 && ((rectPhase >> 1) & 0x01) == 1)
 					{
 						if(ShutDownFlag == 0)
 						{
@@ -529,7 +576,7 @@ void OnTickAlarm(void)
 					gpAlarmbit->bit_OWR_PHB = 0;
 				}
 
-				if ((pgACmointor->st_Ub < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHB == 0)) // B相欠压，在对应相位不缺相时，才能产生欠压告警
+				if ((pgACmointor->st_Ub < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHB == 0) && ((rectPhase>>1) & 0x01) == 1) // B相欠压，在对应相位不缺相时，才能产生欠压告警
 				{
 					if (gpAlarmbit->bit_IN_OWR_VB == 0)
 						addAlarm(IN_VB, 0, LOW_);
@@ -539,7 +586,17 @@ void OnTickAlarm(void)
 				else
 				{
 					if (gpAlarmbit->bit_IN_OWR_VB == 1)
-						minusAlarm(IN_VB, 0, LOW_);
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(IN_VB, 0, LOW_);
+						}
+						else
+						{
+							minusAlarm(IN_VB, 0, NO,1);
+						}
+					}
+						
 					gpAlarmbit->bit_IN_OWR_VB = 0;
 				}
 
@@ -554,7 +611,7 @@ void OnTickAlarm(void)
 				}
 				else
 				{
-					if (gpAlarmbit->bit_OWR_PHC == 1)
+					if (gpAlarmbit->bit_OWR_PHC == 1 && ((rectPhase >> 2) & 0x01) == 1 )
 					{
 						if(ShutDownFlag == 0)
 						{
@@ -569,7 +626,7 @@ void OnTickAlarm(void)
 					gpAlarmbit->bit_OWR_PHC = 0;
 				}
 
-				if ((pgACmointor->st_Uc < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHC == 0)) // C相欠压，在对应相位不缺相时，才能产生欠压告警
+				if ((pgACmointor->st_Uc < gInOwrVLimit) && (gpAlarmbit->bit_OWR_PHC == 0) && ((rectPhase>>2) & 0x01) == 1) // C相欠压，在对应相位不缺相时，才能产生欠压告警
 				{
 					if (gpAlarmbit->bit_IN_OWR_VC == 0)
 						addAlarm(IN_VC, 0, LOW_);
@@ -579,7 +636,17 @@ void OnTickAlarm(void)
 				else
 				{
 					if (gpAlarmbit->bit_IN_OWR_VC == 1)
-						minusAlarm(IN_VC, 0, LOW_);
+					{
+						if(ShutDownFlag == 0)
+						{
+							minusAlarm(IN_VC, 0, LOW_);
+						}
+						else
+						{
+							minusAlarm(IN_VC, 0, NO,1);
+						}
+					}
+						
 					gpAlarmbit->bit_IN_OWR_VC = 0;
 				}
 
