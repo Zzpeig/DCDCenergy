@@ -1411,6 +1411,7 @@ void *DuleWithDataBattery(u8 *pdat, u16 *plen)
 u8 pre_mode_manual = 0, pre_clr_manual = 0, pre_stagger_mode = 0, pre_onlineBatNum = 0;
 extern u8 calAHFlag;
 extern u8 ModeSwitch_Flag;
+extern u8 CurrentVGet_FLag;
 void calc_InDischarAH_manual()
 {
 	u32 inah_temp = 0;
@@ -1485,6 +1486,7 @@ void calc_InDischarAH_manual()
 				pre_clr_manual = cur_clr;
 				pre_stagger_mode = ACRunMode;
 				ModeSwitch_Flag = 0;	
+				CurrentVGet_FLag = 0;
 				// 模式切换要重新赋值
 				SysCurState_para.cur_stagger = ACRunMode;													// 当前错峰模式
 				SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
@@ -2379,8 +2381,8 @@ u16 Fun_Set_CLR_Now(void)
 	u16 Active_CLR = 0;
 	s32 sec_now = gTimer.hour * 60 * 60 + gTimer.min * 60 + gTimer.sec; // 当前时间
 
-	u16 PHO_EXCESS_CHARGE_VOL_Stable = gSetfloatV + 30; // 光伏稳定电压为浮充电压+0.3V
-
+	//u16 PHO_EXCESS_CHARGE_VOL_Stable = gSetfloatV + 30; // 光伏稳定电压为浮充电压+0.3V
+	u16 PHO_EXCESS_CHARGE_VOL_Stable = Cur_BusV+30; // 光伏稳定电压为浮充电压+0.3V
 	if (pModule->m_scrCount == 0) // 不存在光伏模块
 	{
 		Pho_ExcessPower_Charge_Flag = NORMAL_MODEL; // NORMAL_MODEL 0	退出光伏多余电量对电池分组充电的状态
