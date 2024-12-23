@@ -638,7 +638,10 @@ void ShowALARM(Screen *pCurrentScreen) // 告警显示
 		alarmdisplay[1] = 0;
 		alarmdisplay[2] = 0;
 	}
-
+	if(((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_plink==&alarmCount[1])&&(genterflag==1))
+	{
+		genterflag=0;
+	}
 	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == pdisDisPlayData) && (genterflag == 1)) // 光标在“清除行"，可进行清除操作
 	{
 
@@ -1413,29 +1416,29 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].BattEle, 2);
 			genterflag = 0;
 
-			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP;
-			Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
-			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流
+			// Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP;
+			// Avr_tmp = (Avr_tmp / 1000) * 10 + ((Avr_tmp % 1000) / 100);
+			// pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_SHAREI); // 设置均流
 
-			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
-			if (Avr_tmp > 10900)
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT); // 设置放电限流值
-			}
-			else
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
-			}
+			// Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
+			// if (Avr_tmp > 10900)
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT); // 设置放电限流值
+			// }
+			// else
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
+			// }
 
-			I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10; // 只能保留一位小数
-			if (I_tmp * 10 > 10000)
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I); // 设置充电限流值
-			}
-			else
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-			}
+			// I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10; // 只能保留一位小数
+			// if (I_tmp * 10 > 10000)
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I); // 设置充电限流值
+			// }
+			// else
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+			// }
 		}
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[3]) // 充电优先级
@@ -1465,18 +1468,18 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 
 			// if (NuFinshFlag[Addr_tmp] == 1) // 有核容完成 则用实际容量
 			// {
-			I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10; // 避免超过u16
-			if (I_tmp * 10 > 10000)
-			{
-				I_tmp = 1000;
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-				pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
-			}
-			else
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-				pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
-			}
+			// I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10; // 避免超过u16
+			// if (I_tmp * 10 > 10000)
+			// {
+			// 	I_tmp = 1000;
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+			// 	pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
+			// }
+			// else
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
+			// 	pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
+			// }
 			// }
 			// else // 没核容过用额定容量
 			// {
@@ -1518,16 +1521,16 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 
 			// 用额定容量
 
-			Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
+			// Avr_tmp = gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP * gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count / 10 * 10;
 
-			if (Avr_tmp > 10900)
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT);
-			}
-			else
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
-			}
+			// if (Avr_tmp > 10900)
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10900, SET_CURRENT_LIMIT);
+			// }
+			// else
+			// {
+			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, Avr_tmp, SET_CURRENT_LIMIT);
+			// }
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count, 1);
 		}
 	}
@@ -1537,7 +1540,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 		if (genterflag == 1)
 		{
 			gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV = *(u16 *)&pdisDisPlayData[13] * 100;
-			pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
+			// pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, SET_BATT_MINV);
 			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + DisChargecutoffV, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV, 2);
 			
 			genterflag = 0;
