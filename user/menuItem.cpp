@@ -633,7 +633,7 @@ u8 setMenu(Item **ppItem)
 		if(pProAnalyMenu != NULL)
 		{
 			SetScreenItem(pProAnalyMenu, (u8 *)"储能 %F.2元", (u8 *)"TotalCharge %F.2 CNY", &pdisDisPlayData[0], 0, SCREEN_FOUR_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"光伏 %D元", (u8 *)"TotalDis %D CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
+			SetScreenItem(NULL, (u8 *)"光伏 %F.2元", (u8 *)"TotalDis %F.2 CNY", &pdisDisPlayData[4], 0, SCREEN_FOUR_BYTE);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近30日统计", (u8 *)"TotalDis", NULL, (u8 *)(&p30days_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL, (u8 *)"近12月统计", (u8 *)"TotalDis", NULL, (u8 *)(&p12mons_consum_I), NEXT_SCREEN);				//	26 27 28 29
 			SetScreenItem(NULL);				  // 结束
