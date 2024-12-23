@@ -612,53 +612,43 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 					// 输入电压过低
 					pv8dat = ((u8 *)pdatabase->GetDataAddr(PHASEPOSITION));
-					if (pid->st_systemType == ACDC) // 整流要分A B C相缺相
-					{
-						if ((((u8)(tmpdat >> 4)) & 0x01) != 0) // 模块低压
-						{
-							// gmoduleInputLowV|=(u8)1<<testaddr;
-							if ((pv8dat[testaddr] % 3 == 1))
-							{
-								gmoduleInputLowV |= 0x01; // A相
-							}
-							else if ((pv8dat[testaddr] % 3 == 2))
-							{
-								gmoduleInputLowV |= 0x02; // B相
-							}
-							else if ((pv8dat[testaddr] % 3 == 0) && (pv8dat[testaddr] != 0))
-							{
-								gmoduleInputLowV |= 0x04; // C相
-							}
-						}
-						else
-						{
-							// gmoduleInputLowV&=~((u8)1<<testaddr);
-							if ((pv8dat[testaddr] % 3 == 1))
-							{
-								gmoduleInputLowV &= 0xFE;
-							}
-							else if ((pv8dat[testaddr] % 3 == 2))
-							{
-								gmoduleInputLowV &= 0xFD;
-							}
-							else if ((pv8dat[testaddr] % 3 == 0) && (pv8dat[testaddr] != 0))
-							{
-								gmoduleInputLowV &= 0xFB;
-							}
-						}
-					}
-					else if (pid->st_systemType == DCDC)
-					{
-						if ((((u8)(tmpdat >> 4)) & 0x01) != 0) // 光伏模块低压
-						{
-							pv8dat[testaddr] = 1; // 输入低压
-						}
-						else
-						{
-							pv8dat[testaddr] = 0;
-						}
-					}
-					else if(pid->st_systemType == BATTDCDC)
+//					if (pid->st_systemType == ACDC) // 整流要分A B C相缺相
+//					{
+//						if ((((u8)(tmpdat >> 4)) & 0x01) != 0) // 模块低压
+//						{
+//							// gmoduleInputLowV|=(u8)1<<testaddr;
+//							if ((pv8dat[testaddr] % 3 == 1))
+//							{
+//								gmoduleInputLowV |= 0x01; // A相
+//							}
+//							else if ((pv8dat[testaddr] % 3 == 2))
+//							{
+//								gmoduleInputLowV |= 0x02; // B相
+//							}
+//							else if ((pv8dat[testaddr] % 3 == 0) && (pv8dat[testaddr] != 0))
+//							{
+//								gmoduleInputLowV |= 0x04; // C相
+//							}
+//						}
+//						else
+//						{
+//							// gmoduleInputLowV&=~((u8)1<<testaddr);
+//							if ((pv8dat[testaddr] % 3 == 1))
+//							{
+//								gmoduleInputLowV &= 0xFE;
+//							}
+//							else if ((pv8dat[testaddr] % 3 == 2))
+//							{
+//								gmoduleInputLowV &= 0xFD;
+//							}
+//							else if ((pv8dat[testaddr] % 3 == 0) && (pv8dat[testaddr] != 0))
+//							{
+//								gmoduleInputLowV &= 0xFB;
+//							}
+//						}
+//					}
+//					else 
+					if(pid->st_systemType == BATTDCDC)
 					{
 						if((((u8)(tmpdat>>4))&0x01)!=0)//模块低压
 						{
@@ -1332,6 +1322,10 @@ void CanRuleLn::ModuleOnLineDetect(DATABASE *pdatabase)
 
 u8 prol = ACDC;
 u8 prol_times=0;
+extern u8 Cur_BusV;
+extern u8 cur_s;
+extern u8 cur_b;
+extern u8 ShutDownFlag;
 bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 {
 	// static	LeiNengSN *psn=m_psn;
@@ -1413,7 +1407,45 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 				{
 					if (prol == DCDC) // m_vfloat+=500;
 					{
-						plndat->st_cmdData = bswap_32(m_vfloat + 1500); // 浮充模式，光伏电压为浮充电压+1V qpz
+						u16 tmpV = 0;
+							
+						if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type == 2 || ShutDownFlag == 1)
+						{
+							for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+							{
+								u8 i = gbattco.Deal_OnlineFun(j_num);
+								if (i == 0xff)
+								{
+									continue;
+								}
+								tmpV = gDCDC_para[i].BusMax_V+1000;
+								if(tmpV > 58000)
+								{
+									tmpV = 58000;
+								}
+								else if(tmpV < 54000)
+								{
+									tmpV = 54000;
+								}
+								plndat->st_cmdData = bswap_32(tmpV); // 浮充模式，光伏电压为浮充电压+1V qpz
+								break;
+							}
+						}
+						else
+						{
+							u16 tmpV = 0;
+							tmpV = Cur_BusV*10+1000;
+							if(tmpV > 58000)
+							{
+								tmpV = 58000;
+							}
+							else if(tmpV < 54000)
+							{
+								tmpV = 54000;
+							}
+							plndat->st_cmdData = bswap_32(tmpV + 1500); // 浮充模式，光伏电压为浮充电压+1V qpz
+						}
+						
 					}
 					else if(prol==ACDC)
 					{
@@ -1564,12 +1596,12 @@ void CanRuleLn::OnTick(PCanBuf pCanbuf, DATABASE *pdatabase)
 {
 }
 
-void CanRuleLn::SetModuleOnOff(u8 sn, u8 act)
+void CanRuleLn::SetModuleOnOff(u8 sn, u8 act, u8 type)
 {
 	u8 *moduletype = ((u8 *)pModuledata->GetDataAddr(MODULETYPE));
 	if(sn == 0)
 	{
-		m_prol = ACDC;
+		m_prol = type;
 	}
 	else
 	{

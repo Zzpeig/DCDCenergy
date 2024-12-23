@@ -206,7 +206,7 @@ public:
 	void SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type); // 设置
 	void reInit(void);
 	void OnTick(PCanBuf pCanbuf, DATABASE *pdatabase);
-	void SetModuleOnOff(u8 sn, u8 act);
+	void SetModuleOnOff(u8 sn, u8 act, u8 type = ACDC);
 	u8 ModudleTP(PCanBuf pCanbuf, u8 n);  // 激活
 	u8 ModudleTP2(PCanBuf pCanbuf, u8 n); // 解绑
 	u8 ModudleTP3(PCanBuf pCanbuf, u8 n); // 查询模块序列号

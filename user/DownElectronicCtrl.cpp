@@ -65,17 +65,17 @@ void DownElectronicDetectAC(void)
 		u8 tmp8 = 0;
 
 
-		if (gVac[1] > 0) // 若模块A相电压存在
+		if (gVac[1] >= 0) // 若模块A相电压存在
 		{
 			pgACmointor->st_Ua = gVac[1];
 		}
 
-		if (gVac[2] > 0) // 若模块B相电压存在
+		if (gVac[2] >= 0) // 若模块B相电压存在
 		{
 			pgACmointor->st_Ub = gVac[2];
 		}
 
-		if (gVac[0] > 0) // 若模块C相电压存在
+		if (gVac[0] >= 0) // 若模块C相电压存在
 		{
 			pgACmointor->st_Uc = gVac[0];
 		}
