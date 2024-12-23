@@ -2173,6 +2173,9 @@ void CYDT1363::set4446F(void)
 	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_cutoffV);	//电池下限电压
 	SetFourByteData(gCoBattPara.gCoBattId[command_group].Batt_CAP);	//电池下限电压
 	
+	SetDataLen(m_sdatlen);
+	Set1363Packet();
+	
 }
 void CYDT1363::setE146F(void)
 {
