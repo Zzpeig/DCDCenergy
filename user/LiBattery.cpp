@@ -2364,8 +2364,12 @@ s8 Fun_Get_AbleCharge_BatteryAdd()
 			j = gbattco.Deal_OnlineFun(i);
 			if (gCoBattPara.gCoBattId[j].Charge_priority == ChargePri_Now)
 			{
-				setaddr = j;
-				break;
+				if((gCoBattPara.gCoBattId[j].Charge_LimitI < syspara_setting.UpLimit_Pho * (gCoBattPara.gCoBattId[j].BattEle /10 ))
+								&& gCoBattPara.gCoBattId[j].Charge_LimitI < 10000)
+				{
+					setaddr = j;
+					break;
+				}
 			}
 		}
 		
@@ -2480,8 +2484,6 @@ u16 Fun_Set_CLR_Now(void)
 							Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] = 2;  // 增加1A电流(BMS最低有效2A)
 						else if (model_check1 == 1 || gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI/100 == Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1])
 						{
-							if((gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI < syspara_setting.UpLimit_Pho * (gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].BattEle /10 ))
-								&& gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI < 10000)
 							 Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] += 1; // 增加1A电流
 						}
 						HisRecord.push(Pho_ExcessPower_ChargeCur); // 入栈  将当前32组电池的充电电流信息都进行了保存（这算一次入栈）
@@ -2723,6 +2725,12 @@ u8 save_day_record(u8 day, SysProfit profit)
 	return 1;
 }
 
+u8 get_day_record(u8 day, SysProfit profit)
+{
+	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + day * 36, (u8 *)&profit,36); // 保存已记录的天数
+	return 1;
+}
+
 /*
 **	保存月电量和收益
 */
@@ -2739,6 +2747,12 @@ void save_mon_record(u8 mon, SysProfit profit)
 	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 16 + mon * 36, (u8 *)&(profit.sys_cost), 20); // 保存月收益
 }
 
+u8 get_mon_record(u8 mon, SysProfit profit)
+{
+	pgh52c0->readI2C(SYS_EarningsAndPower_MONSTAR + mon * 36, (u8 *)&profit,36); // 保存已记录的天数
+	return 1;
+}
+
 void get_dayAndmonth_numb()
 {
 	pgh52c0->readI2C(SYS_EarningsAndPower_DAY, (u8 *)&locatFlag_day, 1); // 保存已记录的天数
@@ -2751,7 +2765,7 @@ void get_dayAndmonth_numb()
 float DayPowerIn[2], DayCostIn[5]; // 尖峰  高峰  平时  低谷  深谷  上一天开始时的日收益
 float PhoPowerIn=0;
 
-u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0;
+u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0,saveDayProfitSu = 0;
 u16 bfone_busV[DCDC_NUM] = {0};
 float ydtAvrgV[DCDC_NUM] = {0};		//用于将DCDC传的总充总放（AH->wh）进行单位换算
 void GetUsedPower(void)
@@ -2761,7 +2775,7 @@ void GetUsedPower(void)
 	float charge_wh_temp = 0, dischar_wh_temp = 0;
 	static float charge_ah_temp[DCDC_NUM] = {0}, dischar_ah_temp[DCDC_NUM] = {0};
 	static float phoModule_total_energy = 0;
-	SysProfit Dayprofit;
+	SysProfit Dayprofit,Tmpprofit;
 	
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC); // 电池电压
 	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
@@ -2822,13 +2836,17 @@ void GetUsedPower(void)
 			gMOnCal.sy_year = gTimer.year;
 			gMOnCal.sy_mon = gTimer.mon;
 			
+			
 			Dayprofit.sys_power[0] = DayPower[0];//电池总放电量
 			Dayprofit.sys_power[1] = DayPower[1];//电池总充电量
-			Dayprofit.sys_power[2] = DayPower[2];//光伏发电量
+			Dayprofit.sys_power[2] = DayPower[2];//光伏发电量	
 			
-			gMOnCal.sys_power[0]+=DayPower[0];//电池总放电量
+			gMOnCal.sys_power[0] +=DayPower[0];//电池总放电量
 			gMOnCal.sys_power[1] += DayPower[1];//电池总充电量
 			gMOnCal.sys_power[2] += DayPower[2];//光伏发电量
+			
+			
+			
 			
 			
 			for (u8 i = 0; i < 5; i++)
@@ -2875,6 +2893,17 @@ void GetUsedPower(void)
 			{
 				save_day_record(locatFlag_day, Dayprofit);		// 保存昨天的数据	
 				saveDaySu = Dayprofit.sy_day;
+				get_day_record(locatFlag_day,Tmpprofit);
+				
+				if(memcmp(&Dayprofit,&Tmpprofit,sizeof(SysProfit)) == 0)
+				{
+					saveDayProfitSu = 1;//日收益保存成功
+				}
+				else
+				{
+					saveDayProfitSu = 0;
+				}
+				
 			}else
 			{
 				locatFlag_day--;
@@ -3080,6 +3109,8 @@ void GetUsedPower(void)
 		pgh52c0->savePara(&TOT_Normal_Cost, 4);
 		pgh52c0->savePara(&TOT_Spike_Cost, 4);
 		pgh52c0->savePara(&TOT_Pho_Cost, 4);
+		
+		pgh52c0->savePara(&gMOnCal,36);
 	}
 }
 

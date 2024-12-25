@@ -287,7 +287,14 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		v16pdata = (u16 *)pdata->GetDataAddr(VOLTAGE_AC); //
 		if (v16pdata != NULL)
 		{
-			(*(u16 *)(&m_prfreshdata[6])) = v16pdata[addr] / 10;
+			if (typedata[addr] == BATTDCDC)
+			{
+				(*(u16 *)(&m_prfreshdata[6])) = vAccpdata[addr];
+			}
+			else
+			{
+				(*(u16 *)(&m_prfreshdata[6])) = vAccpdata[addr] / 10;
+			}
 		}
 
 		//  ‰»ÎµÁ¡˜

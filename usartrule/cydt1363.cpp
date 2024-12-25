@@ -2158,20 +2158,20 @@ void CYDT1363::set4446F(void)
 		ReturnVailData(6);
 		return;
 	} 
-	
+	//SetOneByteData(4);	   // 自定义数
 	SetFourByteData(0x20);	   // 电压告警上限
 	SetFourByteData(0x20);	   // 电压告警下限
 	SetFourByteData(0x20);	   // 电流告警上限
 	SetOneByteData(0);	   // 自定义数
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].Charge_Count);			//充电限流
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_Count);	//放电限流
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].Charge_priority);	//充电优先级
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_priority);	//放电优先级
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Charge_Count);			//充电限流
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].DisCharge_Count);	//放电限流
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Charge_priority);	//充电优先级
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].DisCharge_priority);	//放电优先级
 	SetFourByteData(UplimitV);	//母排上限电压
 	SetFourByteData(syspara_setting.MINDV);	//母排下限电压
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].Batt_EquChargeV);	//电池上限电压
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].DisCharge_cutoffV);	//电池下限电压
-	SetFourByteData(gCoBattPara.gCoBattId[command_group].Batt_CAP);	//电池下限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Batt_EquChargeV);	//电池上限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].DisCharge_cutoffV);	//电池下限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Batt_CAP);	//电池下限电压
 	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
@@ -2601,6 +2601,11 @@ void CYDT1363::set4448F(void)
 		ReturnVailData(6);
 		return;
 	}
+	
+	command_group = command_group - 1;
+	if(!(command_group>0 && command_group<=DCDC_NUM))
+		return;
+		
 	
 	if (cmd_type == 0x83) // 充电限流
 	{

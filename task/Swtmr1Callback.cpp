@@ -23,6 +23,7 @@ extern u8 offsetChangeFlag;
 extern u8 char_error_flag;
 extern s8 gmoduleTPdeay;
 extern s8 gmoduleTPdeay2;
+extern u8 saveDayProfitSu;
 // u8 aa[]={1,2,3,4,5,6};
 // u32 gtest1=0;
 u16 Times_1s = 0;
@@ -186,12 +187,17 @@ void Swtmr1_Callback(void *parameter)
 	}
 
 	 //收益 if(gTimer.hour == 0 && gTimer.min == 0 && gTimer.sec == 1)
-//	if (((gTimer.hour == 23 && gTimer.min == 0 && gTimer.sec == 0)||
-//			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 0)) && (save_day_record_flag == 0)) // 新一天
-	if(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 1)
+	if (((gTimer.hour == 23 && gTimer.min == 55 && gTimer.sec == 0)||
+			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 0)) && (save_day_record_flag == 0) && saveDayProfitSu == 0) // 新一天
+	//if(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 1)
 	{
 		save_day_record_flag = 1;
 		InDischarAH = 0;
+	}
+	
+	if(saveDayProfitSu == 0 && gTimer.hour == 0 && gTimer.min == 0)
+	{
+		saveDayProfitSu = 0;		//新的一天需要保存
 	}
 
 	if (count_num % 60 == 0)

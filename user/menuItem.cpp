@@ -544,7 +544,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[38], NONE_DO);						 // 0
 			SetScreenItem(NULL, (u8 *)"工作状态  %l/%l", (u8 *)"WorkStatus   %l/%l", Workstatuslist1, &pdisDisPlayData[0], NONE_DO);		// 0 1
 			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[2], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
-			SetScreenItem(NULL, (u8 *)"电池 %F.1V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
+			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.2V  %F.2A", &pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[36], NULL, SCREEN_TWO_BYTE); // 36 37
 			SetScreenItem(NULL, (u8 *)"温度     %F.2℃", (u8 *)"Temp     %F.2℃", &pdisDisPlayData[10], 0, SCREEN_TWO_BYTE);					// 10  11
 			if (gCoBattPara.DCDCgenableTP == 1)																												// 启用防盗功能时，才显才解绑口令
@@ -740,7 +740,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"结束时间  %O:%O", (u8 *)"EndTime     %O:%O", &pdisDisPlayData[8], NULL, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"错峰模式  %l", (u8 *)"StaggerMode  %l", ACWorkMode, &pdisDisPlayData[10], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"充放模式  %l", (u8 *)"ChargeOrDis  %l", ACWorkType, &pdisDisPlayData[18], MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"充放系数  %F.2C", (u8 *)"Coefficient  %F.2C", &pdisDisPlayData[14], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
+			//SetScreenItem(NULL, (u8 *)"充放系数  %F.2C", (u8 *)"Coefficient  %F.2C", &pdisDisPlayData[14], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);
 			SetScreenItem(NULL);					 // 结束
 			SetScreenItemSelectFirst(pPeakTimeMenu); // 设置为选择翻页
 			return 1;
