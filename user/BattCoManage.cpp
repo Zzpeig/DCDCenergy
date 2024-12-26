@@ -1424,12 +1424,126 @@ void battco::SOC_cal()
 	}
 }
 
+u8 SettingValue = 0;
+u8 ActualValue = 0;
+void battco::CalBattCap()
+{
+	/*开启核容，核容只会被异常打断*/
+	/*1、判断哪些电池要核容*/
+	/*2、判断这些电池是否能开启核容*/
+	/*3、无法开启，在手动核容中则中断，出告警，在周期核容中，则等待谷时将其充满*/
+	/*4、符合开启条件，放电*/
+	/*5、判断放电过程中是否出现打断，手动，被动*/
+	/*6、顺利进行，在截止电压+0.1V计算SOH*/
+	/*核容结束*/
+	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+	{
+		u8 i = Deal_OnlineFun(j_num);
+		if (i == 0xFF)
+		{
+			continue;
+		}
+		if(gu8_MannualFlag)
+		{
+			if(SettingValue >> i & (u8)1)
+			{
+				/*符合条件的电池直接开启放电，其他电池待机*/
+				if(BattStatusFlag[i] == 0 && ChargeFUll[i] == 0)
+				{
+					ActualValue = SettingValue & ~((u8)1 << i);
+					//出核容失败告警
+					//待机
+					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
+					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+				}
+				else if(BattStatusFlag[i] == 1 && ChargeFUll[i] == 1)
+				{
+					/*符合条件的电池开启放电*/
+					if (gCoBattPara.gCoBattId[i].DCMode != 1) // 不是放电模式的话继续设置
+					{
+						pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
+						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+					}
+				}
+				else if(BattStatusFlag[i] == 0 && ChargeFUll[i] == 1)
+				{
+					//计算soh后，将正在核容标志位清除
+				}
+			}
+		}
+		else if(gu8_CycleFlag)
+		{
+			/*周期按照参数开启放电模式*/
+			/*1、周期到了为放电模式，等待充电模式开始充*/
+			/*2、周期到了为充电模式，直接充满*/
+			/*3、充满后等待放电时才开始放电，直到放空*/
+			
+			if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+			{
+				SetCharge(); // 设置充电
+				break;
+			}
+			else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && BattStatusFlag[i] == 1)
+			{
+				Batt_DisChargeCo();
+				break;
+			}
+		}
+	}
+	//核容结束，退出核容，清除标志位
+	if(ActualValue == 0)
+	{
+		gu8_CapCalStart = 0;
+	}
+}
+u8 gu8_CapCalStart = 0;
+
+void battco::Light_Control()
+{
+	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // 电池电流
+	for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
+	{
+		/*注意电流波动问题，模块选中闪灯优先级高于待机闪灯*/
+		if(BattI[Online_addr[k_num]] > -100 && BattI[Online_addr[k_num]] < 100)
+		{
+			/*设置闪灯*/
+			if() //闪灯频率为1s一次，不设置闪灯
+			{
+
+			}
+			else //常亮无模式即可设置
+			{
+
+			}
+		}
+		else
+		{
+			/*取消闪灯*/
+			if() //取消待机产生的闪灯，检测频率
+			{
+			}
+		}
+	}
+}
+
 void battco::Batt_Co()
 {
 	if (pModule->m_batdcCount > 0) // 双向DCDC在线数>0
 	{
 		Batt_CoPara(); // 电池共管参数设置
 		SOC_cal();
+		Light_Control();
+
+		if(gu8_CapCalStart)
+		{
+			if(gu8_CapCalEnd)
+			{
+				gu8_CapCalStart = 0;
+				return;
+			}
+			CalBattCap();
+		}
+		
 		// 整流模块掉线不能用gAcFlag=0判断停电,用DCDC模块低于下限值判断停电，高于上限值判断来电
 		if ((ShutDownFlag == 1 && Pho_ExcessPower_Charge_Flag == NORMAL_MODEL)|| ((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode) && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0)) // 放电
 		{
