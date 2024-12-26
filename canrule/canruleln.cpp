@@ -1443,7 +1443,7 @@ bool CanRuleLn::PollingModuleCmd(PCanBuf pCanbuf)
 							{
 								tmpV = 54000;
 							}
-							plndat->st_cmdData = bswap_32(tmpV + 1500); // 浮充模式，光伏电压为浮充电压+1V qpz
+							plndat->st_cmdData = bswap_32(tmpV + 1000); // 浮充模式，光伏电压为浮充电压+1V qpz
 						}
 						
 					}

@@ -214,7 +214,7 @@ const u8 *swlist2[] = {(const u8 *)"开机", (const u8 *)"关机", (const u8 *)"--",
 
 void *SwitchModule[] = {swlist2};
 
-const u8 *recsetmode[] = {(const u8 *)"手动", (const u8 *)"自动", NULL,
+const u8 *recsetmode[] = {(const u8 *)"浮充", (const u8 *)"跟随", NULL,
 						(const u8 *)"Manual", (const u8 *)"Auto",NULL};
 
 void *RecSetMode[] = {recsetmode};
@@ -391,7 +391,7 @@ u8 setMenu(Item **ppItem)
 		if (pDCDMenu != NULL)
 		{
 			SetScreenItem(pDCDMenu, (u8 *)"%l  %l %l %l %l", NULL, Worklis, pdisDisPlayData, NONE_DO);
-			SetScreenItem(NULL, (u8 *)"母线电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
+			SetScreenItem(NULL, (u8 *)"输出电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
 			SetScreenItem(NULL, (u8 *)"电池电流    %F.2A", (u8 *)"BattCur   %F.2A", &pdisDisPlayData[5], 0, SCREEN_FOUR_BYTE); // 锂电电流
 			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
 			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &Total_SOC, 0, SCREEN_TWO_BYTE); //
@@ -587,7 +587,7 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pBATMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &array_address[0], 0, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[0], NONE_DO);						 // 0
-			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[1], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
+			//SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[1], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
 			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"SOC   %F.1 %", NULL, (u16 *)&pdisDisPlayData[9], NULL, SCREEN_TWO_BYTE);							// 32 33
 			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35
@@ -766,8 +766,8 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"放电限流系数 %F.1", NULL, (u8 *)&pdisDisPlayData[7], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);	 // 7 8
 			SetScreenItem(NULL, (u8 *)"充电优先级   %D", NULL, (u8 *)&pdisDisPlayData[3], NULL, MODIFI_PARA);						 // 3
 			SetScreenItem(NULL, (u8 *)"放电优先级   %D", NULL, (u8 *)&pdisDisPlayData[4], NULL, MODIFI_PARA);						 // 4
-			SetScreenItem(NULL, (u8 *)"电池侧下限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
-			SetScreenItem(NULL, (u8 *)"电池侧上限电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
+			SetScreenItem(NULL, (u8 *)"充电截至电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
+			SetScreenItem(NULL, (u8 *)"放电截至电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(pBADCMenu);//设置为选择翻页
 			return 1;
@@ -787,7 +787,7 @@ u8 setMenu(Item **ppItem)
 		if (pRECMenu != NULL)
 		{
 			SetScreenItem(pRECMenu, (u8 *)"工作模式   %l", NULL, RecSetMode, &pdisDisPlayData[0], MODIFI_PARA); // 0手动 1自动
-			SetScreenItem(NULL, (u8 *)"输出电压 %F.2V", NULL, &pdisDisPlayData[1], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 1
+			SetScreenItem(NULL, (u8 *)"浮充电压 %F.2V", NULL, &pdisDisPlayData[1], NULL, MODIFI_PARA | SCREEN_TWO_BYTE);			  // 1
 			SetScreenItem(NULL); // 结束
 
 			return 1;
