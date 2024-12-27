@@ -49,6 +49,7 @@ void GetElectriAccu_30(Screen *pCurrentScreen);
 void GetIncomeAnalyse_12(Screen *pCurrentScreen);
 void GetIncomeAnalyse_30(Screen *pCurrentScreen);
 void SetSysPara(Screen *pCurrentScreen);
+void SetCapCalPara(Screen *pCurrentScreen);
 
 extern u8 setPeakKey0;
 extern u8 setPeakKey1;

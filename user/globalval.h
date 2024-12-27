@@ -496,26 +496,21 @@ typedef struct
 
 typedef struct
 {
-	u16 year;
-	u8 month;
-	u8 day;
-}Time;
+	u8 CapCalMode;  // 核容模式 0手动 1周期
+	u8 MannualMode; // 手动模式 0全部 1单点
+	u8 MannualAllStatus;	   // 全部一键开启 0关闭 1开启
+	u8 CurDCDCStatus;					//当前对应DCDC模块设置是否开启核容
+	u8 PreDCDCStatus;					//之前对应DCDC模块设置是否开启核容
+	u8 ActualValue;						//实际DCDC核容状态
+	u8 CycleEnableStaus;	   // 周期使能状态 0否 1是
+	u8 CycleTime;					//周期循环时间(月)
+	u8 AlarmStatus;				//核容告警标志
 
-typedef struct
-{
-	u32 BatTotalCharge;
-    u32 BatTotalDischarge;
-	u32 PhotTotalCharge;
-	Time date_time;
-}EnergyData;
 
-typedef struct
-{
-	u32 Spike_Income;
-	u32 Peak_Income;
+}CapCalStru;
 
-}RevenueData;
 
+extern u8 capCalStartFlag;
 extern Alarmbit *gpAlarmbit;
 extern u16 gyh[6];
 extern u16 gyl[6];
@@ -830,5 +825,6 @@ extern UBaseType_t uxHighWaterMark;
 extern SysCurState SysCurState_para;
 //ydt用于计算DCDC总放
 extern float ydtAvrgV[DCDC_NUM];
+extern CapCalStru capCalPara;
 
 #endif

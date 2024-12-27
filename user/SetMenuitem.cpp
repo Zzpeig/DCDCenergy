@@ -1805,6 +1805,76 @@ void GetIncomeAnalyse_30(Screen *pCurrentScreen)
 	}
 	
 }
+extern Item *pCAPCALMenu;			  // 核容参数页
+void SetCapCalPara(Screen *pCurrentScreen)
+{
+	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 核容模式
+	{
+		genterflag = 0;
+		if(pdisDisPlayData[0]>=0 && pdisDisPlayData[0]<=1)
+		{
+			capCalPara.CapCalMode = pdisDisPlayData[0];
+		}
+		pgh52c0->savePara(&capCalPara.CapCalMode); // 保存核容模式
+		setMenu(&pCAPCALMenu);
+	}
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1)
+	{
+		genterflag = 0;
+		if(pdisDisPlayData[1]>=0 && pdisDisPlayData[1]<=1)
+		{
+			capCalPara.MannualMode = pdisDisPlayData[1];
+		}
+		pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
+	}
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[2] && genterflag == 1)
+	{
+		genterflag = 0;
+		if(pdisDisPlayData[2]>=0 && pdisDisPlayData[2]<=1)
+		{
+			capCalPara.MannualAllStatus = pdisDisPlayData[2];
+		}
+		pgh52c0->savePara(&capCalPara.MannualAllStatus); // 一键开启和关闭
+	}
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[11] && genterflag == 1)
+	{
+		genterflag = 0;
+		if(pdisDisPlayData[11]>=0 && pdisDisPlayData[11]<=1)
+		{
+			capCalPara.CycleEnableStaus = pdisDisPlayData[11];
+		}
+		pgh52c0->savePara(&capCalPara.CycleEnableStaus); // 周期使能
+	}
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12] && genterflag == 1)
+	{
+		genterflag = 0;
+		if(pdisDisPlayData[12]>=1 && pdisDisPlayData[12]<=240)
+		{
+			capCalPara.CycleTime = pdisDisPlayData[12];
+		}
+		pgh52c0->savePara(&capCalPara.CycleTime); // 周期时长
+	}
+	else
+	{
+		for(u8 i=0;i<8;i++)
+		{
+			if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[3+i] && genterflag == 1)
+			{
+				genterflag = 0;
+				if(pdisDisPlayData[3+i] == 0)
+				{
+					capCalPara.CurDCDCStatus &= ~(1<<pdisDisPlayData[3+i]);
+				}
+				else if(pdisDisPlayData[3+i] == 1)
+				{
+					capCalPara.CurDCDCStatus |= (1<<pdisDisPlayData[3+i]);
+				}
+				pgh52c0->savePara(&capCalPara.CurDCDCStatus); // 保存单个DCDC核容标志
+				break;
+			}
+		}
+	}
+}
 
 u8 preval = 0;
 u8 changeflag = 0;

@@ -24,6 +24,7 @@ Item *pBADCMenu = NULL;			  // DCDC参数页
 Item *pRECMenu = NULL;			  // REC参数页
 Item *pDIDOMenu = NULL;			  // DIDO参数页
 Item *pSYSPARA = NULL;			  // 系统参数页
+Item *pCAPCALMenu = NULL;			  // 核容参数页
 Item *pSysParaSetMenu = NULL;	  // 工厂设置页
 Item *pFactorySettingMenu = NULL; // 清除记录页
 
@@ -218,6 +219,19 @@ const u8 *recsetmode[] = {(const u8 *)"浮充", (const u8 *)"跟随", NULL,
 						(const u8 *)"Manual", (const u8 *)"Auto",NULL};
 
 void *RecSetMode[] = {recsetmode};
+
+const u8 *capcalsetmode[] = {(const u8 *)"手动", (const u8 *)"周期", NULL,
+						(const u8 *)"Manual", (const u8 *)"Cycle",NULL};
+
+void *CapCalSetMode[] = {capcalsetmode};
+
+const u8 *mannualmode[] = {(const u8 *)"全部", (const u8 *)"单点", NULL,
+						(const u8 *)"All", (const u8 *)"Single",NULL};
+void *MannualMode[] = {mannualmode};
+
+const u8 *singlestatus[] = {(const u8 *)"关闭", (const u8 *)"开启", NULL,
+						(const u8 *)"Close", (const u8 *)"Open",NULL};
+void *SingleStatus[] = {singlestatus};
 /******************************************** 电量累计 *************************************************/
 const u8 *AccumulatedpowerTypeList[] = {(const u8 *)"总充电量累计", (const u8 *)"总放电量累计", NULL, (const u8 *)"High", (const u8 *)"FlatSection"};
 void *AccumulatedpowerType[] = {AccumulatedpowerTypeList};
@@ -244,11 +258,11 @@ void *PHlist[] = {phaselist};
 // void *BattDownLis[]={battDownList};
 
 /***************************************远程本地下电模式************************************************************/
-const u8 *userDownList[] = {(const u8 *)"禁用下电", (const u8 *)"电压下电", (const u8 *)"时间下电"
-							/*,(const u8 *)"电量下电",(const u8 *)"定时下电",(const u8 *)"免责下电"*/,
-							(const u8 *)"手动下电", (const u8 *)"储能SOC下电", (const u8 *)"电量下电", NULL,
-							(const u8 *)"Disable", (const u8 *)"Volt", (const u8 *)"Time", (const u8 *)"Manual", (const u8 *)"SOC", (const u8 *)"Capacity", NULL};
-void *userDownlis[] = {userDownList};
+//const u8 *userDownList[] = {(const u8 *)"禁用下电", (const u8 *)"电压下电", (const u8 *)"时间下电"
+//							/*,(const u8 *)"电量下电",(const u8 *)"定时下电",(const u8 *)"免责下电"*/,
+//							(const u8 *)"手动下电", (const u8 *)"储能SOC下电", (const u8 *)"电量下电", NULL,
+//							(const u8 *)"Disable", (const u8 *)"Volt", (const u8 *)"Time", (const u8 *)"Manual", (const u8 *)"SOC", (const u8 *)"Capacity", NULL};
+//void *userDownlis[] = {userDownList};
 
 /***************************************DI输入设置************************************************************/
 const u8 *TriggerList[] = {(const u8 *)"常开", (const u8 *)"常闭", (const u8 *)"禁用", NULL, (const u8 *)"NO", (const u8 *)"NC", (const u8 *)"Disable", NULL};
@@ -358,7 +372,37 @@ extern u16 Total_SOC;
 extern u8 DcdcPhyArray[DCDC_NUM];
 u8 setMenu(Item **ppItem)
 {
-	if (ppItem == &pDCDMenu) // 首页菜单
+	if (ppItem == &pCAPCALMenu)		//核容参数设置页面
+	{
+		pCAPCALMenu = pdisPlayItem;
+		if(pCAPCALMenu != NULL)
+		{
+			SetScreenItem(pCAPCALMenu, (u8 *)"核容模式   %l", NULL, CapCalSetMode, &pdisDisPlayData[0], MODIFI_PARA); // 0手动 1周期
+			if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
+			{
+				SetScreenItem(NULL, (u8 *)"手动模式   %l", NULL, MannualMode, &pdisDisPlayData[1], MODIFI_PARA); // 0全部 1单点
+				SetScreenItem(NULL, (u8 *)"全部状态模式   %l", NULL, MannualMode, &pdisDisPlayData[2], MODIFI_PARA); // 0全部 1单点
+				SetScreenItem(NULL, (u8 *)"模块1   %l", NULL, SingleStatus, &pdisDisPlayData[3], MODIFI_PARA); // 0开启 1关闭
+				SetScreenItem(NULL, (u8 *)"模块2   %l", NULL, SingleStatus, &pdisDisPlayData[4], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块3   %l", NULL, SingleStatus, &pdisDisPlayData[5], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块4   %l", NULL, SingleStatus, &pdisDisPlayData[6], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块5   %l", NULL, SingleStatus, &pdisDisPlayData[7], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块6   %l", NULL, SingleStatus, &pdisDisPlayData[8], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块7   %l", NULL, SingleStatus, &pdisDisPlayData[9], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"模块8   %l", NULL, SingleStatus, &pdisDisPlayData[10], MODIFI_PARA); 
+			}
+			else if(capCalPara.CapCalMode == CAPCALMODE_CYCLE )
+			{
+				SetScreenItem(NULL, (u8 *)"周期使能   %l", NULL, OnOffLis, &pdisDisPlayData[11], MODIFI_PARA); // 0否 1是
+				SetScreenItem(NULL, (u8 *)"周期时长   %d月", NULL, CapCalSetMode, &pdisDisPlayData[12], MODIFI_PARA); 
+			}
+			SetScreenItem(NULL); // 结束
+			return 1;
+		}
+		else
+		 return 0;
+	}
+	else if (ppItem == &pDCDMenu) // 首页菜单
 	{
 		pdisDisPlayData[0] = gcourrentWorkStatus;
 		pdisDisPlayData[1] = ACRunMode;
@@ -391,7 +435,7 @@ u8 setMenu(Item **ppItem)
 		if (pDCDMenu != NULL)
 		{
 			SetScreenItem(pDCDMenu, (u8 *)"%l  %l %l %l %l", NULL, Worklis, pdisDisPlayData, NONE_DO);
-			SetScreenItem(NULL, (u8 *)"输出电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
+			SetScreenItem(NULL, (u8 *)"直流电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
 			SetScreenItem(NULL, (u8 *)"电池电流    %F.2A", (u8 *)"BattCur   %F.2A", &pdisDisPlayData[5], 0, SCREEN_FOUR_BYTE); // 锂电电流
 			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
 			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &Total_SOC, 0, SCREEN_TWO_BYTE); //
@@ -437,8 +481,9 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pSetPara, (u8 *)"错峰参数设置", (u8 *)"StaggeredPeak Set", NULL, (u8 *)(&pStaggeredPeakSetMenu), NEXT_SCREEN);
 			SetScreenItem(NULL, (u8 *)"DCDC参数设置", (u8 *)"DCDC Set", NULL, (u8 *)(&pBADCMenu), NEXT_SCREEN);
-			SetScreenItem(NULL, (u8 *)"REC参数设置", (u8 *)"DCDC Set", NULL, (u8 *)(&pRECMenu), NEXT_SCREEN);
-			SetScreenItem(NULL, (u8 *)"DIDO参数设置", (u8 *)"DCDC Set", NULL, (u8 *)(&pDIDOMenu), NEXT_SCREEN);
+			SetScreenItem(NULL, (u8 *)"整流参数设置", (u8 *)"REC Set", NULL, (u8 *)(&pRECMenu), NEXT_SCREEN);
+			SetScreenItem(NULL, (u8 *)"核容参数设置", (u8 *)"CalCap Set", NULL, (u8 *)(&pCAPCALMenu), NEXT_SCREEN);
+			SetScreenItem(NULL, (u8 *)"DIDO参数设置", (u8 *)"DIDO Set", NULL, (u8 *)(&pDIDOMenu), NEXT_SCREEN);
 			SetScreenItem(NULL, (u8 *)"系统参数 ", (u8 *)"Sys Para ", NULL, (u8 *)(&pSYSPARA), NEXT_SCREEN);
 			SetScreenItem(NULL, (u8 *)"工厂设置 ", (u8 *)"Factory Set ", NULL, (u8 *)(&pSysParaSetMenu), NEXT_SCREEN); //
 			SetScreenItem(NULL, (u8 *)"清除记录 ", (u8 *)"Clear Record ", NULL, (u8 *)(&pFactorySettingMenu), NEXT_SCREEN);
@@ -1222,6 +1267,10 @@ void OnTickSetPara(Screen *pCurrentScreen)
 	else if (CurrentPpItem == &pProAnalyMenu) // 收益分析界面
 	{
 		GetIncomeAnalyse(pCurrentScreen);
+	}
+	else if(CurrentPpItem == &pCAPCALMenu)
+	{
+		SetCapCalPara(pCurrentScreen);
 	}
 	else if (CurrentPpItem == &pSYSPARA) // 系统参数界面
 	{

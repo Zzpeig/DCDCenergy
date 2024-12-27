@@ -211,6 +211,8 @@ float TOT_DeepTrough_CharPower = 0;
 u8 saveDaySu = 0;								//记录上次成功保存收益电量的日
 u8 saveMonSu = 0;								//记录上次成功保存收益电量的月
 u16 Total_SOC = 1000;
+CapCalStru capCalPara = {0,0,0,0,0,0,0,12};//默认手动模式下全部使能关闭，周期使能关闭，周期默认12月
+u8 capCalStartFlag = 0;
 u8 EndParaData = 0xFF;
 
 u8 *userName = NULL;

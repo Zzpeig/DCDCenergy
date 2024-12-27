@@ -538,7 +538,7 @@ void battco::Batt_DisChargeCo()
 	// 计算相关数据SOC
 	//this->DealDisCharge();
 
-	if(ShutDownFlag != 1 && gu8_CapCalStart != 1)
+	if(ShutDownFlag != 1 && capCalPara.ActualValue != 0)
 	{
 		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
 		{
@@ -1355,7 +1355,7 @@ void battco::SOC_cal()
 			}
 
 			// 开启核容才计算SOH
-			if(gu8_CapCalStart == 1)
+			if(capCalPara.ActualValue !=0)
 			{
 				if (gCoBattPara.gCoBattId[i].DCMode == 0) // 如果是充电模式
 				{
@@ -1432,7 +1432,6 @@ void battco::SOC_cal()
 }
 
 u8 SettingValue = 0;
-u8 ActualValue = 0;
 void battco::CalBattCap()
 {
 	/*开启核容，核容只会被异常打断，核容优先级仅此于停电，且核容开启时光伏不能进行充电*/
@@ -1443,7 +1442,8 @@ void battco::CalBattCap()
 	/*5、判断放电过程中是否出现打断，手动，被动*/
 	/*6、顺利进行，在截止电压+0.1V计算SOH*/
 	/*核容结束*/
-	if(gu8_MannualFlag)
+	static u8 tmpTimes = 0;
+	if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
 	{
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
@@ -1453,12 +1453,12 @@ void battco::CalBattCap()
 				continue;
 			}
 		
-			if(SettingValue >> i & (u8)1)
+			if(((capCalPara.CurDCDCStatus >> i) & 0x01) == 1)
 			{
 				/*符合条件的电池直接开启放电，其他电池待机*/
 				if(BattStatusFlag[i] == 0 && ChargeFUll[i] == 0)
 				{
-					ActualValue = SettingValue & ~((u8)1 << i);
+					capCalPara.ActualValue = capCalPara.CurDCDCStatus & ~((u8)1 << i);
 					//出核容失败告警
 					//待机
 					pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
@@ -1466,11 +1466,23 @@ void battco::CalBattCap()
 				}
 				else if(BattStatusFlag[i] == 1 && ChargeFUll[i] == 1)
 				{
-					/*符合条件的电池开启放电*/
+					/*符合条件的电池开启放电,若无法开启放电，出核容失败告警*/
 					if (gCoBattPara.gCoBattId[i].DCMode != 1) // 不是放电模式的话继续设置
 					{
-						pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
-						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+							pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
+							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+							tmpTimes++;
+							if(tmpTimes == 5 && gCoBattPara.gCoBattId[i].DCMode != 1)
+							{
+								//出核容失败告警,对对应位的实际值清零
+								capCalPara.ActualValue = capCalPara.CurDCDCStatus & ~((u8)1 << i);
+								
+								capCalPara.CurDCDCStatus = capCalPara.PreDCDCStatus;
+							}
+					}
+					else
+					{
+						capCalPara.CurDCDCStatus = capCalPara.PreDCDCStatus;
 					}
 				}
 				else if(BattStatusFlag[i] == 0 && ChargeFUll[i] == 1)
@@ -1478,9 +1490,13 @@ void battco::CalBattCap()
 					//计算soh后，将正在核容标志位清除
 				}
 			}
+			else
+			{
+				capCalPara.ActualValue = capCalPara.CurDCDCStatus & ~((u8)1 << i);
+			}
 		}
 	}
-	else if(gu8_CycleFlag)
+	else if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
 	{
 		/*周期按照参数开启放电模式*/
 		/*1、周期到了为放电模式，等待充电模式开始充*/
@@ -1497,9 +1513,10 @@ void battco::CalBattCap()
 		}
 	}
 	//核容结束，退出核容，清除标志位
-	if(ActualValue == 0)
+	if(capCalPara.ActualValue == 0)
 	{
-		gu8_CapCalStart = 0;
+		capCalPara.CurDCDCStatus = 0;
+		//minus()
 	}
 }
 u8 gu8_CapCalStart = 0;
@@ -1522,7 +1539,7 @@ void battco::Light_Control()
 			}
 			*/
 			/*设置闪灯*/
-			if() //闪灯频率为1s一次，不设置闪灯
+			if(1==1) //闪灯频率为1s一次，不设置闪灯
 			{
 
 			}
@@ -1534,13 +1551,42 @@ void battco::Light_Control()
 		else
 		{
 			/*取消闪灯*/
-			if() //取消待机产生的闪灯，检测频率
+			if(1==1) //取消待机产生的闪灯，检测频率
 			{
 			}
 		}
 	}
 }
 
+void battco::calCapJudge()
+{
+	//周期核容使能开启 手动模式下全选开启核容 
+	if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
+	{
+		if(capCalPara.CycleEnableStaus == 1)
+		{
+			capCalPara.CurDCDCStatus = 0xFF;		//标志全部电池开启核容
+		}
+		else
+		{
+			capCalPara.CurDCDCStatus = 0;			//标志全部电池关闭核容
+		}
+	}
+	else if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
+	{
+		if(capCalPara.MannualMode == MANNUALMODE_ALL)
+		{
+			capCalPara.CurDCDCStatus = 0xFF;		//标志全部电池开启核容
+		}
+	}
+	
+	//若存在DCDC需要核容则开启核容
+	if(capCalPara.CurDCDCStatus != capCalPara.PreDCDCStatus)
+	{
+		CalBattCap();
+	}
+	
+}
 void battco::Batt_Co()
 {
 	if (pModule->m_batdcCount > 0) // 双向DCDC在线数>0
@@ -1548,57 +1594,60 @@ void battco::Batt_Co()
 		Batt_CoPara(); // 电池共管参数设置
 		SOC_cal();
 		Light_Control();
-
-		if(gu8_CapCalStart)
-		{
-			if(gu8_CapCalEnd)
-			{
-				gu8_CapCalStart = 0;
-				return;
-			}
-			CalBattCap();
-		}
+		calCapJudge();//核容判断
 		
 		// 整流模块掉线不能用gAcFlag=0判断停电,用DCDC模块低于下限值判断停电，高于上限值判断来电
-		if(ShutDownFlag == 1 && Pho_ExcessPower_Charge_Flag == NORMAL_MODEL)
+		if(ShutDownFlag == 1)
 		{
-			Batt_DisChargeCo();
-		}
-		else
-		{
-			if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0) // 放电
+			if(Pho_ExcessPower_Charge_Flag == NORMAL_MODEL)
 			{
 				Batt_DisChargeCo();
 			}
-			else // 充电
+			else
 			{
-				if(Pho_ExcessPower_Charge_Flag != NORMAL_MODEL)
+				Batt_ChargeCo();
+			}
+			
+		}
+		else
+		{
+			if(capCalPara.ActualValue == 0)
+			{
+				if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0) // 放电
 				{
-					gu8_SetChargeNum = 0;
+					Batt_DisChargeCo();
 				}
-				if(ShutDownFlag != 1)
+				else // 充电
 				{
-					if (gu8_SetChargeNum == 15)
+					if(Pho_ExcessPower_Charge_Flag != NORMAL_MODEL)
 					{
-						for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
+						gu8_SetChargeNum = 0;
+					}
+					if(ShutDownFlag != 1)
+					{
+						if (gu8_SetChargeNum == 15)
 						{
-							u8 k = Deal_OnlineFun(k_num);
-							if (k == 0xFF)
+							for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
 							{
-								continue;
-							}
+								u8 k = Deal_OnlineFun(k_num);
+								if (k == 0xFF)
+								{
+									continue;
+								}
 
-							if (gCoBattPara.gCoBattId[k].DCMode == 1) // 大于15并且有放电模式则认为是模块自动放电，没市电，进入放电控制逻辑
-							{
-								ShutDownFlag = 1; // 避免停电标志位失效或无停电标志位
-								return;
+								if (gCoBattPara.gCoBattId[k].DCMode == 1) // 大于15并且有放电模式则认为是模块自动放电，没市电，进入放电控制逻辑
+								{
+									ShutDownFlag = 1; // 避免停电标志位失效或无停电标志位
+									return;
+								}
 							}
 						}
 					}
+					
+					Batt_ChargeCo();
 				}
-				
-				Batt_ChargeCo();
 			}
+			
 		}
 		
 	}

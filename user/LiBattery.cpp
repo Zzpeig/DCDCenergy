@@ -2396,104 +2396,112 @@ u16 Fun_Set_CLR_Now(void)
 	}
 	else // 存在光伏模块
 	{
-		if (sec_now > sec_pre && sec_now - sec_pre >= 15) // 每隔30s进入一次逻辑
-			change_flag = 1;
-		else if (sec_now <= sec_pre)
-			sec_pre = sec_now;
-
-		static s32 delay_check_time = 0; // 延迟检查时间
-
-		if (change_flag == 1)
+		if(capCalPara.ActualValue == 0)
 		{
-			//================光伏开启电压 > 系统电压 -> 光伏不足====================//
-			if ((*(pMonitor->m_psysV)) < PHO_EXCESS_CHARGE_VOL_Stable) // 54.3 > 系统电压
-			{
-				delay_check_time = sec_now; // 记录时间
+					if (sec_now > sec_pre && sec_now - sec_pre >= 15) // 每隔30s进入一次逻辑
+					change_flag = 1;
+				else if (sec_now <= sec_pre)
+					sec_pre = sec_now;
 
-				if (HisRecord.GetCount() > 0)
+				static s32 delay_check_time = 0; // 延迟检查时间
+
+				if (change_flag == 1)
 				{
-					Pho_ExcessPower_Charge_Flag = RETURN_BACK;
-					// Active_CLR = 20;		//保证充电模式
-					SysCurState_para.cur_typeAndclr.st_type = 1;
-
-//					if (HisRecord.GetCount() >= 2)
-//					{
-//						HisRecord.pop(); // 出栈
-//						HisRecord.pop(); // 出栈
-//					}
-//					else // count == 1
-//					{
-//						HisRecord.pop(); // 出栈
-//					}
-					HisRecord.pop(); // 出栈
-
-					if (HisRecord.GetCount() > 0)
-						HisRecord.GetTop(Pho_ExcessPower_ChargeCur); // 获取上一步的充电电流  获取上次32组电池的数据
-				}
-
-				if (HisRecord.GetCount() == 0)
-				{
-					Pho_ExcessPower_Charge_Flag = NORMAL_MODEL;
-					Fun_Clear_Pho_ChargeCur(); // 清空充电电流和记录
-
-					// 退出光伏 还原刚进入光伏时的情况
-					if (SafePowerFlag == 1 || AHUsedOutFlag == 1)
+					//================光伏开启电压 > 系统电压 -> 光伏不足====================//
+					if ((*(pMonitor->m_psysV)) < PHO_EXCESS_CHARGE_VOL_Stable) // 54.3 > 系统电压
 					{
-						SysCurState_para.cur_typeAndclr.st_type = 3;
-					}
-					else if (char_error_flag > 0)
-					{
-						SysCurState_para.cur_typeAndclr.st_type = 0;
-					}
-					// Active_CLR = SysCurState_para.cur_typeAndclr.st_clr;//直接返回当时所处时段的系数
-				}
-			}
+						delay_check_time = sec_now; // 记录时间
 
-			//================光伏稳定电压 < 系统电压 -> 光伏充足====================//
-			else if ((*(pMonitor->m_psysV)) > Cur_BusV + 50 && Cur_BusV > 0) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
-			{
-				// Battery_Record_Type = Sufficient_PV;
-				if (sec_now <= delay_check_time)
-				{
-					delay_check_time = 0;
-				}
-
-				if (sec_now - delay_check_time >= 120) // 光伏功率不足延迟120s充电
-				{
-
-					Pho_ExcessPower_Charge_Flag = INCREASE_CHARGE_CUR;
-					// Active_CLR = 20;		//保证充电模式
-					SysCurState_para.cur_typeAndclr.st_type = 1;
-					if(battHasComm == 0)
-						gCoBattPara.Charge_Mode = 1;
-					
-
-					Single_ChargeBat_Add = Fun_Get_AbleCharge_BatteryAdd(); // 获取充电电池地址
-
-					if (Single_ChargeBat_Add == -1) // 没有电池组满足条件
-					{
-						Pho_ExcessPower_Charge_Flag = KEEP_NOW_CUR;
-					}
-					else
-					{
-						if(battHasComm == 0)
-							Single_ChargeBat_Add+=1;
-						
-						
-						if (Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] == 0) // 该地址电池第一次充，则先充1A，其余1A往上累加充
-							Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] = 2;  // 增加1A电流(BMS最低有效2A)
-						else if (model_check1 == 1 || gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI/100 == Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1])
+						if (HisRecord.GetCount() > 0)
 						{
-							 Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] += 1; // 增加1A电流
-						}
-						HisRecord.push(Pho_ExcessPower_ChargeCur); // 入栈  将当前32组电池的充电电流信息都进行了保存（这算一次入栈）
-					}
-				}
-			}
+							Pho_ExcessPower_Charge_Flag = RETURN_BACK;
+							// Active_CLR = 20;		//保证充电模式
+							SysCurState_para.cur_typeAndclr.st_type = 1;
 
-			sec_pre = sec_now; // 保存此次修改Active_CLR时间点
-			change_flag = 0;
+		//					if (HisRecord.GetCount() >= 2)
+		//					{
+		//						HisRecord.pop(); // 出栈
+		//						HisRecord.pop(); // 出栈
+		//					}
+		//					else // count == 1
+		//					{
+		//						HisRecord.pop(); // 出栈
+		//					}
+							HisRecord.pop(); // 出栈
+
+							if (HisRecord.GetCount() > 0)
+								HisRecord.GetTop(Pho_ExcessPower_ChargeCur); // 获取上一步的充电电流  获取上次32组电池的数据
+						}
+
+						if (HisRecord.GetCount() == 0)
+						{
+							Pho_ExcessPower_Charge_Flag = NORMAL_MODEL;
+							Fun_Clear_Pho_ChargeCur(); // 清空充电电流和记录
+
+							// 退出光伏 还原刚进入光伏时的情况
+							if (SafePowerFlag == 1 || AHUsedOutFlag == 1)
+							{
+								SysCurState_para.cur_typeAndclr.st_type = 3;
+							}
+							else if (char_error_flag > 0)
+							{
+								SysCurState_para.cur_typeAndclr.st_type = 0;
+							}
+							// Active_CLR = SysCurState_para.cur_typeAndclr.st_clr;//直接返回当时所处时段的系数
+						}
+					}
+
+					//================光伏稳定电压 < 系统电压 -> 光伏充足====================//
+					else if ((*(pMonitor->m_psysV)) > Cur_BusV + 50 && Cur_BusV > 0) // 光伏稳定电压 < 系统电压   RealTimeBatcur/100为实际锂电BUS电流
+					{
+						// Battery_Record_Type = Sufficient_PV;
+						if (sec_now <= delay_check_time)
+						{
+							delay_check_time = 0;
+						}
+
+						if (sec_now - delay_check_time >= 120) // 光伏功率不足延迟120s充电
+						{
+
+							Pho_ExcessPower_Charge_Flag = INCREASE_CHARGE_CUR;
+							// Active_CLR = 20;		//保证充电模式
+							SysCurState_para.cur_typeAndclr.st_type = 1;
+							if(battHasComm == 0)
+								gCoBattPara.Charge_Mode = 1;
+							
+
+							Single_ChargeBat_Add = Fun_Get_AbleCharge_BatteryAdd(); // 获取充电电池地址
+
+							if (Single_ChargeBat_Add == -1) // 没有电池组满足条件
+							{
+								Pho_ExcessPower_Charge_Flag = KEEP_NOW_CUR;
+							}
+							else
+							{
+								if(battHasComm == 0)
+									Single_ChargeBat_Add+=1;
+								
+								
+								if (Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] == 0) // 该地址电池第一次充，则先充1A，其余1A往上累加充
+									Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] = 2;  // 增加1A电流(BMS最低有效2A)
+								else if (model_check1 == 1 || gCoBattPara.gCoBattId[Single_ChargeBat_Add - 1].Charge_LimitI/100 == Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1])
+								{
+									 Pho_ExcessPower_ChargeCur[Single_ChargeBat_Add - 1] += 1; // 增加1A电流
+								}
+								HisRecord.push(Pho_ExcessPower_ChargeCur); // 入栈  将当前32组电池的充电电流信息都进行了保存（这算一次入栈）
+							}
+						}
+					}
+
+					sec_pre = sec_now; // 保存此次修改Active_CLR时间点
+					change_flag = 0;
+				}
 		}
+		else
+		{
+			memset(&Pho_ExcessPower_ChargeCur,0,sizeof(Pho_ExcessPower_ChargeCur));		//清除光伏电流
+		}
+		
 
 		return Active_CLR;
 	}
@@ -3348,7 +3356,7 @@ void BMS_Task_manual()
 		}
 
 		GetUsedPower();	 // 计算收益
-
-
 		Fun_Set_CLR_Now(); // 光伏逻辑
+		
+		
 }

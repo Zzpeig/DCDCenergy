@@ -18,6 +18,13 @@ typedef uint64_t u64;
 
 #define PowerOutageTime 20 //充电时放电10s
 #define PullDownTime 300   //300s下拉一次电压
+
+#define CAPCALMODE_MANNUAL 0		//手动核容
+#define CAPCALMODE_CYCLE 1			//周期核容
+#define MANNUALMODE_ALL 0				//手动模式下全选
+#define MANNUALMODE_SINGLE 1		//手动模式下单点
+#define ALLMODE_ON 1						//手动模式下全选开启
+#define ALLMODE_OFF 0						//手动模式下全选关闭
 class battco
 {
 public:
@@ -36,6 +43,9 @@ public:
 	void Batt_CoPara();
 	u8 Deal_OnlineFun(u8 num);
 	void SOC_cal();
+	void CalBattCap();
+	void Light_Control();
+  void calCapJudge();
 	//	Queue<CanBuf> *m_dcdcpsenddat;
 };
 
