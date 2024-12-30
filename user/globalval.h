@@ -234,47 +234,50 @@ enum AlarmType
 	DOOR_OPEN,		// 门禁           16  //28
 	WATER_INVASION, // 水侵      17  //26
 	SMOKE,			// 烟雾               18  //27
-	SPD,			// 防雷                 20  //20
-	FAN,			// 风机                 21
-	AC,				// 空调                  22  //23
-	ACINPUT,		// 市电输入         23  //21
-	OILINPUT,		// 油机输入        24  //22
-	SPDSW,			// 防雷开关        25  //19
-	BATTFUSR_BREAK, // 电池熔丝  26  //29
-	LOAD_FUSE1,		// 负载熔丝1     27  //30
-	LOAD_FUSE2,		// 负载熔丝1     28  //31
+	SPD,			// 防雷                 19  //20
+	FAN,			// 风机                 20
+	AC,				// 空调                  21  //23
+	ACINPUT,		// 市电输入         22  //21
+	OILINPUT,		// 油机输入        23  //22
+	SPDSW,			// 防雷开关        24  //19
+	BATTFUSR_BREAK, // 电池熔丝  25  //29
+	LOAD_FUSE1,		// 负载熔丝1     26  //30
+	LOAD_FUSE2,		// 负载熔丝1     27  //31
 
 	// 锂电部分告警
-	BATTERY_REVERSE,   // 电池反接告警																					32
-	SENSOR,			   // 传感器损坏（电压采样线 电压元件 NTC断线 ADC损坏）			33
-	MOS,			   // MOS损坏（充放电MOS管损坏,1:充MOS 2：放MOS）						34
-	FUSES,			   // 熔丝告警																							35
-	BMS_ENV_LOWTEMP,   // BMS环境低温保护																			  36
-	MONOMER_OverVOL,   // 单体过压保护																					37
-	TOTVOL_OverVOL,	   // 总压过压保护																					38
-	Cell_OverTEMP,	   // 电芯过温保护																					39
-	Cell_LowTEMP,	   // 电芯低温保护																					40
-	DisOverCurrent,	   // 电芯放电过流保护																			41
-	ChargeOverCurrent, // 电芯充电过流保护																			42
-	MosOverTemp,	   // MOS过温保护																						43
-	MosLowTemp,		   // MOS欠温保护																						44
-	SOC,			   // SOC过低告警																						45
-	DiffVol,		   // 压差过大告警																					46
-	BMS_ENV_OVERTEMP, // BMS环境高温保护					47
-	MONOMER_LowVOL,	  // 单体欠压保护						48
-	TOTVOL_LowVOL,	  // 总压欠压保护						49
-	BATSAFEOUT,		  // 安全电量								50
-	BATOFFLINE,		  // 锂电通讯故障 						51
+	BATTERY_REVERSE,   // 电池反接告警																					28
+	SENSOR,			   // 传感器损坏（电压采样线 电压元件 NTC断线 ADC损坏）			29
+	MOS,			   // MOS损坏（充放电MOS管损坏,1:充MOS 2：放MOS）						30
+	FUSES,			   // 熔丝告警																							31
+	BMS_ENV_LOWTEMP,   // BMS环境低温保护																			  32
+	MONOMER_OverVOL,   // 单体过压保护																					33
+	TOTVOL_OverVOL,	   // 总压过压保护																					34
+	Cell_OverTEMP,	   // 电芯过温保护																					35
+	Cell_LowTEMP,	   // 电芯低温保护																					36
+	DisOverCurrent,	   // 电芯放电过流保护																			37
+	ChargeOverCurrent, // 电芯充电过流保护																			38
+	MosOverTemp,	   // MOS过温保护																						39
+	MosLowTemp,		   // MOS欠温保护																						40
+	SOC,			   // SOC过低告警																						41
+	DiffVol,		   // 压差过大告警																					42
+	BMS_ENV_OVERTEMP, // BMS环境高温保护					43
+	MONOMER_LowVOL,	  // 单体欠压保护						44
+	TOTVOL_LowVOL,	  // 总压欠压保护						45
+	BATSAFEOUT,		  // 安全电量								46
+	BATOFFLINE,		  // 锂电通讯故障 						47
 	
 	//DCDC Warnning
-	RELAY,            // 继电器
-	BUS_SIDE,
-	BATTERY_SIDE,
-	MODULE_FAN,
-	MODULE_TEMP,
-	DC_E2,
-	FLOW_EQUAL,
-	FAN_DRIVE,
+	RELAY,            // 继电器  48
+	BUS_SIDE,					//49
+	BATTERY_SIDE,			//50
+	MODULE_FAN,				//51
+	MODULE_TEMP,			//52
+	DC_E2,						//53
+	FLOW_EQUAL,				//54
+	FAN_DRIVE,				//55
+	
+	//核容告警
+	CAPCAL,						//核容 56
 
 	MAX_TYPE
 };
@@ -311,12 +314,13 @@ enum AlarmBehavior
 	BROKEN,			// 故障
 	COMM_BROKEN,	// 通信故障
 	STOP_SUPPLY,	// 到期
-	RECOVER_SUPPLY, // 恢复
 	LOW_VOLT,		// 低压
 	HIGH_VOLT,		// 高压
 	PROTECT,		// 保护
 	OVERCUR,		// 过流
 	SHORT_CIRCUIT,	// 短路
+	SUCCESSFUL,			//成功
+	FAIL,						//失败
 	MAX_BEH
 };
 
@@ -499,7 +503,7 @@ typedef struct
 	u8 CapCalMode;  // 核容模式 0手动 1周期
 	u8 MannualMode; // 手动模式 0全部 1单点
 	u8 MannualAllStatus;	   // 全部一键开启 0关闭 1开启
-	u8 CurDCDCStatus;					//当前对应DCDC模块设置是否开启核容
+	u8 SetDCDCStatus;					//当前对应DCDC模块设置是否开启核容
 	u8 PreDCDCStatus;					//之前对应DCDC模块设置是否开启核容
 	u8 ActualValue;						//实际DCDC核容状态
 	u8 CycleEnableStaus;	   // 周期使能状态 0否 1是
@@ -546,7 +550,7 @@ u8 setMenu(Item **ppItem);
 void OnTickSetPara(Screen *pCurrentScreen);
 void SpeakOnTick(void); // 错峰时间切换
 void removeModule(u8 nb);
-void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior);
+void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoShow=0);
 void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoRecord=0);
 void SoftReset(void);
 // void SetUserName(u8 user,u8 *pdat,u8 ydt);

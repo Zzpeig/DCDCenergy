@@ -126,23 +126,28 @@ void minusAlarm(AlarmType type, u8 nb, AlarmBehavior behavior ,u8 NoRecord)
 	
 }
 
-void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior)
+void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoShow)
 {
-	u16 count = 0;
-
 	u16 Altype;
+	u16 count = 0;
 	((WarnStruct *)&Altype)->wtype = type;
 	((WarnStruct *)&Altype)->wstatus = 0;
 	((WarnStruct *)&Altype)->nb = nb;
 	((WarnStruct *)&Altype)->behavior = behavior;
+	
+	//不加入实时告警
+	if(NoShow == 1)
+	{
+		
 
-	palarmtable[alarmCount[0]] = Altype;
-	alarmCount[0]++;
-	if (alarmCount[0] > 99)
-		alarmCount[0] = 0;
-	if (alarmCount[2] < 100)
-		alarmCount[2]++;
-	alarmCount[1] = alarmCount[2];
+		palarmtable[alarmCount[0]] = Altype;
+		alarmCount[0]++;
+		if (alarmCount[0] > 99)
+			alarmCount[0] = 0;
+		if (alarmCount[2] < 100)
+			alarmCount[2]++;
+		alarmCount[1] = alarmCount[2];
+	}
 
 	u8 tmpSave[12];
 	*((uTIME *)&tmpSave[0]) = gTimer; // 保存时间

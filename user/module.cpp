@@ -150,8 +150,8 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 
 		if ((addr == m_pmoduleaddr[2]) || (counter == 0))
 		{
-			m_pmoduleaddr[1] = ((CanRuleLn *)pruleCtrl)->m_MoudleCount;	   //????????
-			m_pmoduleaddr[2] = ((CanRuleLn *)pruleCtrl)->m_MoudleAccCount; //???????
+			m_pmoduleaddr[1] = ((CanRuleLn *)pruleCtrl)->m_MoudleCount;	  
+			m_pmoduleaddr[2] = ((CanRuleLn *)pruleCtrl)->m_MoudleAccCount; 
 			return;
 		}
 

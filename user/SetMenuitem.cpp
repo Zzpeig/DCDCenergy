@@ -1375,9 +1375,6 @@ void SetStaggerPeak(Screen *pCurrentScreen) // 错峰设置
 
 void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 {
-
-	u16 I_tmp = 0;
-	u16 Avr_tmp = 0; // 均流值
 	// 消除由于第一行产生意外产生的确认标志
 	if (((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &DCDC_List) && (genterflag == 1))
 	{
@@ -1816,7 +1813,34 @@ void SetCapCalPara(Screen *pCurrentScreen)
 			capCalPara.CapCalMode = pdisDisPlayData[0];
 		}
 		pgh52c0->savePara(&capCalPara.CapCalMode); // 保存核容模式
-		setMenu(&pCAPCALMenu);
+		
+		if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
+		{
+			if(capCalPara.MannualMode == MANNUALMODE_ALL)
+			{
+				capCalPara.SetDCDCStatus = 0xFF;		//标志全部电池开启核容
+			}
+			
+			for(u8 i=0;i<8;i++)
+			{
+				if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[3+i] && genterflag == 1)
+				{
+					genterflag = 0;
+					if(pdisDisPlayData[3+i] == 0)
+					{
+						capCalPara.SetDCDCStatus &= ~(1<<pdisDisPlayData[3+i]);
+					}
+					else if(pdisDisPlayData[3+i] == 1)
+					{
+						capCalPara.SetDCDCStatus |= (1<<pdisDisPlayData[3+i]);
+					}
+					pgh52c0->savePara(&capCalPara.SetDCDCStatus); // 保存单个DCDC核容标志
+					break;
+				}
+			}
+		}
+		
+		setMenu(&pCAPCALMenu);	//重新刷新页面
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1)
 	{
@@ -1845,34 +1869,33 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		}
 		pgh52c0->savePara(&capCalPara.CycleEnableStaus); // 周期使能
 	}
-	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12] && genterflag == 1)
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12])
 	{
-		genterflag = 0;
-		if(pdisDisPlayData[12]>=1 && pdisDisPlayData[12]<=240)
+		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 1, 3650);
+		if(genterflag == 1)
 		{
-			capCalPara.CycleTime = pdisDisPlayData[12];
+			genterflag = 0;
+			capCalPara.CycleTime = *(u16 *)&pdisDisPlayData[12];
 		}
 		pgh52c0->savePara(&capCalPara.CycleTime); // 周期时长
 	}
 	else
 	{
+		pdisDisPlayData[0] = capCalPara.CapCalMode;
+		pdisDisPlayData[1] = capCalPara.MannualMode;
+		
 		for(u8 i=0;i<8;i++)
 		{
-			if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[3+i] && genterflag == 1)
+			u8 tmp = (capCalPara.SetDCDCStatus >> i) & 0x01;
+			if(tmp == 0 || tmp == 1)
 			{
-				genterflag = 0;
-				if(pdisDisPlayData[3+i] == 0)
-				{
-					capCalPara.CurDCDCStatus &= ~(1<<pdisDisPlayData[3+i]);
-				}
-				else if(pdisDisPlayData[3+i] == 1)
-				{
-					capCalPara.CurDCDCStatus |= (1<<pdisDisPlayData[3+i]);
-				}
-				pgh52c0->savePara(&capCalPara.CurDCDCStatus); // 保存单个DCDC核容标志
-				break;
+				pdisDisPlayData[3+i] = tmp;
 			}
 		}
+		
+		pdisDisPlayData[11] = capCalPara.CycleEnableStaus;
+		*(u16*)&pdisDisPlayData[12] = capCalPara.CycleTime;
+		
 	}
 }
 

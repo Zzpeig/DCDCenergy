@@ -129,7 +129,7 @@ const u8 *ALarmList[] = {(const u8 *)"无", (const u8 *)"输出电压", (const u8 *)"
 						(const u8 *)"电芯放电过流", (const u8 *)"电芯充电过流", (const u8 *)"MOS过温", (const u8 *)"MOS欠温", (const u8 *)"SOC",
 						(const u8 *)"压差", (const u8 *)"环境高温", (const u8 *)"单体欠压", (const u8 *)"总压欠压", (const u8 *)"到达安全电量", (const u8 *)"锂电", 
 						(const u8 *)"继电器", (const u8 *)"母线测", (const u8 *)"电池测", (const u8 *)"模块风扇", (const u8 *)"模块温度", 
-						(const u8 *)"均流", (const u8 *)"风扇驱动", (const u8 *)"无", NULL,
+						(const u8 *)"均流", (const u8 *)"风扇驱动", (const u8 *)"核容", (const u8 *)"无", NULL,
 						(const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", 
 						(const u8 *)"Volt C", (const u8 *)"Curr A", (const u8 *)"Curr B", (const u8 *)"Curr C", (const u8 *)"ACFreq", 
 						(const u8 *)"Lack A", (const u8 *)"Lack B", (const u8 *)"Lack C", (const u8 *)"BranchFuse", (const u8 *)"Branch", 
@@ -148,9 +148,10 @@ const u8 *ALarmnbList[] = {(const u8 *)" ", (const u8 *)"1", (const u8 *)"2", (c
 };
 
 const u8 *BehaviorList[] = {(const u8 *)" ", (const u8 *)"过低", (const u8 *)"过高", (const u8 *)"异常", (const u8 *)"断开", (const u8 *)"下电", (const u8 *)"故障", (const u8 *)"通信故障", 
-							(const u8 *)"停电", (const u8 *)"供电", (const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", (const u8 *)"过流", (const u8 *)"短路", NULL,
+							(const u8 *)"停电",(const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", (const u8 *)"过流", (const u8 *)"短路", (const u8 *)"成功",(const u8 *)"失败",NULL,
 							(const u8 *)" ", (const u8 *)" Low", (const u8 *)" High", (const u8 *)" Abnormal", (const u8 *)" OFF", (const u8 *)" Down", (const u8 *)" Fault", (const u8 *)" COMMError", 
-							(const u8 *)" AC OFF", (const u8 *)" PowerSupply", (const u8 *)" LowVolt", (const u8 *)" HighVolt", (const u8 *)" Protect", (const u8 *)"Overcur", (const u8 *)"Short_cir",NULL};
+							(const u8 *)" AC OFF", (const u8 *)" LowVolt", (const u8 *)" HighVolt", (const u8 *)" Protect", (const u8 *)"Overcur", (const u8 *)"Short_cir",
+							(const u8 *)"Successful",(const u8 *)"Fail",NULL};
 
 void *AlarmMunklis[] = {ALarmList, ALarmnbList, BehaviorList};
 
@@ -187,6 +188,9 @@ void *Workstatuslist[] = {limtCurlist, swlist};
 const u8 *limtCurlist1[] = {(const u8 *)"放电", (const u8 *)"充电", (const u8 *)"故障", (const u8 *)"待机", (const u8 *)"--", NULL,
 							(const u8 *)"Discharge", (const u8 *)"Charge", (const u8 *)"Fault", (const u8 *)"Standby", (const u8 *)"--", NULL};
 void *Workstatuslist1[] = {limtCurlist1, swlist};
+
+const u8 *capcallist[] = {(const u8 *)"未核容", (const u8 *)"核容中",NULL,(const u8 *)"NoCalCap", (const u8 *)"CalCap", NULL};
+void *CapCallist[] = {capcallist};
 
 const u8 *DcdcMode[] = {(const u8 *)"共充", (const u8 *)"优先充", NULL,
 						(const u8 *)"Co_Charge", (const u8 *)"Pri_Charge", NULL};
@@ -394,7 +398,7 @@ u8 setMenu(Item **ppItem)
 			else if(capCalPara.CapCalMode == CAPCALMODE_CYCLE )
 			{
 				SetScreenItem(NULL, (u8 *)"周期使能   %l", NULL, OnOffLis, &pdisDisPlayData[11], MODIFI_PARA); // 0否 1是
-				SetScreenItem(NULL, (u8 *)"周期时长   %d月", NULL, CapCalSetMode, &pdisDisPlayData[12], MODIFI_PARA); 
+				SetScreenItem(NULL, (u8 *)"周期时长   %d天", NULL, &pdisDisPlayData[12], 0, MODIFI_PARA|SCREEN_TWO_BYTE); 
 			}
 			SetScreenItem(NULL); // 结束
 			return 1;
@@ -588,6 +592,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(pBDCDCMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &ModuleOnlineMessage[4], 0, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[38], NONE_DO);						 // 0
 			SetScreenItem(NULL, (u8 *)"工作状态  %l/%l", (u8 *)"WorkStatus   %l/%l", Workstatuslist1, &pdisDisPlayData[0], NONE_DO);		// 0 1
+			SetScreenItem(NULL, (u8 *)"核容状态  %l", (u8 *)"CapCalStatus   %l", CapCallist, &pdisDisPlayData[22], NONE_DO);		// 0 1
 			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[2], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
 			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.2V  %F.2A", &pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[36], NULL, SCREEN_TWO_BYTE); // 36 37
@@ -1195,10 +1200,12 @@ void OnTickSetPara(Screen *pCurrentScreen)
 	{
 		setSMRONOFF(pCurrentScreen);
 		isSetModule = 0x41;
+		pdisDisPlayData[12] = (capCalPara.ActualValue >> (ModuleOnlineMessage[4] - 1)) & 0x01;
 		if (genableTP == 1)
 		{
 			SetModuleTP(pCurrentScreen);
 		}
+		
 	}
 	else if (CurrentPpItem == &pPeakTimeMenu) // 错峰时段设置
 	{
