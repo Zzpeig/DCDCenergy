@@ -160,6 +160,7 @@ u8 gbattType=0;
 u8 gRecworkmode = 1;
 u16 gRecMenuOutputV = 0;
 SysProfit gMOnCal = {0,0,0,{0,0,0},{0,0,0,0,0}};
+u8 PreActualVal; //上电的时候读取一次，如果上次没有核容完，则继续周期核容
 // 在此处以上增加单字节参数
 u8 locatFlag_day = 0;
 u8 dayFullFlag = 0;

@@ -29,21 +29,19 @@ extern "C"
 			Overtime=5;		
 		}
 
-		if(RunMode == RunningMode_Charge)
-		{
-			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-			{
-				u8 i = gbattco.Deal_OnlineFun(j_num);
-				if (i == 0xFF)
-				{
-					continue;
-				}
 
-				if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0)
-				{
-					ShutDown_Delay--;
-					break;
-				}
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = gbattco.Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0)
+			{
+				ShutDown_Delay--;
+				break;
 			}
 		}
 

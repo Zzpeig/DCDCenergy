@@ -956,23 +956,30 @@ void battco::Batt_ChargeCo()
 			count++;
 			if(count == pModule->m_batdcCount)
 			{
-				if(Charge_flag == 1)
+				if(capCalPara.ActualValue != 0)
 				{
 					this->SetCharge(); // 设置充电
 				}
 				else
 				{
-					if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode)
+					if(Charge_flag == 1)
 					{
 						this->SetCharge(); // 设置充电
 					}
-					else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag)
+					else
 					{
-						this->SetStandby(); // 设置待机
-					}
-					else if(SysCurState_para.cur_typeAndclr.st_type == Standby_mode)
-					{
-						this->SetStandby(); // 设置待机
+						if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode)
+						{
+							this->SetCharge(); // 设置充电
+						}
+						else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag)
+						{
+							this->SetStandby(); // 设置待机
+						}
+						else if(SysCurState_para.cur_typeAndclr.st_type == Standby_mode)
+						{
+							this->SetStandby(); // 设置待机
+						}
 					}
 				}
 			}
@@ -1315,24 +1322,23 @@ void battco::SOC_cal()
 					{
 						//电池放空，计算SOH
 						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
-						if(ChargeFUll[i] == 1)
+						
+						if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP && (BattCapacity[i] / 36) >= 0)
 						{
-							if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP && (BattCapacity[i] / 36) >= 0)
-							{
-								gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0 * 1.065);
-							}
-							else if((u16)(BattCapacity[i] / 36.0) > gCoBattPara.gCoBattId[i].Batt_CAP)
-							{
-								gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
-							}
-							if(gCoBattPara.gCoBattId[i].BattEle > gCoBattPara.gCoBattId[i].Batt_CAP)
-							{
-								gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
-							}
-							pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);   
-							capCalPara.ActualValue &= ~(1 << i);
-							gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%   
+							gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0 * 1.065);
 						}
+						else if((u16)(BattCapacity[i] / 36.0) > gCoBattPara.gCoBattId[i].Batt_CAP)
+						{
+							gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
+						}
+						if(gCoBattPara.gCoBattId[i].BattEle > gCoBattPara.gCoBattId[i].Batt_CAP)
+						{
+							gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
+						}
+						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);   
+						capCalPara.ActualValue &= ~(1 << i);
+						pgh52c0->savePara(&PreActualVal); // 保存核容模式
+						gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%   
 						
 						if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)
 						{
@@ -1402,12 +1408,13 @@ void battco::CalBattCap()
 								}
 								capCalPara.ActualValue = capCalPara.SetDCDCStatus & ~((u8)1 << i);
 								
-								capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;		//不在执行核容逻辑
+								capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;		//不再执行核容逻辑
 							}
 					}
 					else
 					{
-						capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;			//不在执行核容逻辑
+						capCalPara.ActualValue = capCalPara.SetDCDCStatus | (u8)1 << i;
+						capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;			//不再执行核容逻辑
 					}
 				}
 			}
@@ -1426,12 +1433,10 @@ void battco::CalBattCap()
 		
 		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
 		{
-			RunMode = RunningMode_Charge;
-			SetCharge();
+			Batt_ChargeCo();
 		}
 		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && BattCharegeFullNum == pModule->m_batdcCount)
 		{
-			RunMode = RunningMode_Charge;
 			Batt_DisChargeCo();
 		}
 	}
@@ -1495,9 +1500,10 @@ void battco::calCapJudge()
 			//开始计时
 			static u32 CurTime = gtimeCount1s;
 			//周期到达时
-			if(capCalPara.CycleTime == (gtimeCount1s - CurTime) / 1440)
+			if(capCalPara.CycleTime == (gtimeCount1s - CurTime) / 1440 || PreActualVal)
 			{
 				capCalPara.SetDCDCStatus = 0xFF;		//标志全部电池开启核容
+				PreActualVal = 0;
 				CurTime = gtimeCount1s;
 			}
 		}
@@ -1626,12 +1632,10 @@ void battco::Batt_Co()
 			{
 				if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0) // 放电
 				{
-					RunMode = RunningMode_Discharge;
 					Batt_DisChargeCo();
 				}
 				else // 充电
 				{
-					RunMode = RunningMode_Charge;
 					Batt_ChargeCo();
 				}
 			}
