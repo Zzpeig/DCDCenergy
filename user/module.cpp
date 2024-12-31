@@ -6,6 +6,7 @@ u16 tatalRateI = 0;
 u8 ModuleCap;
 s8 gmoduleTPdeay2 = -1;
 u8 TPaddr = 0;
+u16 DCDCLightFlag = 0;		//[15:8]是否在模块显示页面 1是 0否 [7:0]是否存在突发指令
 
 extern u8 gmoduleSN[17];
 Module gModule(ModuleOnlineMessage);
@@ -401,25 +402,38 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 
 		if (lastlight != addr) // 当前的位置不等于上一个位置
 		{
-
-			lightstatus = 1;
-
-			// 上一个位置的常亮灯
-			((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
-			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-			((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-			((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
+			
+			if((((DCDCLightFlag & 0x0F) >> addr) & 0x01) == 0)	//之前不是待机状态
+			{
+				lightstatus = 1;
+				// 上一个位置的常亮灯
+				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
+				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
+			}
+			else				//之前是待机状态
+			{
+				lightstatus = 1;
+				// 上一个位置的常亮灯
+				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
+				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+				((CanRuleLn *)pruleCtrl)->m_setData = 2; // 常亮
+			}
+			
 		}
 		else
 		{
-			// 开当前位置的开闪灯
+			DCDCLightFlag |= (1<<8);		//标志在模块信息页面
+			// 离开当前位置的开闪灯
 			if (lightstatus == 1)
 			{
 				lightstatus = 2;
 				((CanRuleLn *)pruleCtrl)->m_setAddr = addr + 1;
 				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
 				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-				((CanRuleLn *)pruleCtrl)->m_setData = 2; // 闪灯
+				((CanRuleLn *)pruleCtrl)->m_setData = 1; // 闪灯 1s闪两次
 				
 				if(genableTP==1)
 				{
@@ -432,6 +446,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 	}
 	else
 	{
+		DCDCLightFlag &= ~(1<<8);	//标志退出模块信息页面
 		if (lightstatus == 2) // 退出模块界面时，使闪灯常亮
 		{
 			lightstatus = 1;

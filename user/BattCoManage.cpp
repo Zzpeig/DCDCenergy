@@ -1436,39 +1436,50 @@ void battco::CalBattCap()
 		}
 	}
 }
-
+extern u8 DCDCLightFlag;
+u8 lightCount[DCDC_NUM] = {0};
 void battco::Light_Control()
 {
 	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // 电池电流
-	for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
+	/*非模块信息页面*/
+	if(((DCDCLightFlag >> 8)&0X0F) == 0) //闪灯频率为1s一次，不设置闪灯
 	{
-		/*注意电流波动问题，模块选中闪灯优先级高于待机闪灯*/
-		if(BattI[Online_addr[k_num]] > -100 && BattI[Online_addr[k_num]] < 100)
+		for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
 		{
-			/*可以通过延时来过滤瞬时的波动
-			if(current_time - pre_time >= 2)
+			if(BattI[Online_addr[k_num]] > -100 && BattI[Online_addr[k_num]] < 100)
 			{
-				if(BattI[Online_addr[k_num]] > -100 && BattI[Online_addr[k_num]] < 100)
+				//未发过指令 
+				if((((DCDCLightFlag & 0x0F) >> k_num) & 0x01) == 0 )
 				{
-
+					lightCount[k_num] = 4;
+					//延时已到
+					if(lightCount[k_num] == 0)
+					{
+						pcanruleln->m_setAddr = k_num + 1;
+						pcanruleln->m_setCmd = SET__LED_FLASH;
+						pcanruleln->m_isCmd = 1;
+						pcanruleln->m_setData = 2; // 闪灯 1s闪1次
+						
+						DCDCLightFlag |= (1<<k_num);
+					}
+					else
+					{
+						if(lightCount[k_num]!=0)
+							lightCount[k_num]--;
+					}
 				}
 			}
-			*/
-			/*设置闪灯*/
-			if(1==1) //闪灯频率为1s一次，不设置闪灯
+			else
 			{
-
-			}
-			else //常亮无模式即可设置
-			{
-
-			}
-		}
-		else
-		{
-			/*取消闪灯*/
-			if(1==1) //取消待机产生的闪灯，检测频率
-			{
+				if((((DCDCLightFlag & 0x0F) >> k_num) & 0x01) == 1)
+				{
+					pcanruleln->m_setAddr = k_num + 1;
+					pcanruleln->m_setCmd = SET__LED_FLASH;
+					pcanruleln->m_isCmd = 1;
+					pcanruleln->m_setData = 0; // 常亮
+					
+					DCDCLightFlag &= ~(1<<k_num);
+				}
 			}
 		}
 	}
