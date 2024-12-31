@@ -3,8 +3,7 @@
 
 u16 gtimeCount100ms = 0;
 u32 gtimeCount1s = 0;
-extern u16 Delayboot_Time[DCDC_NUM];
-extern u16 countdown;
+extern u8 RunMode;
 
 #ifdef __cplusplus
 extern "C"
@@ -30,24 +29,27 @@ extern "C"
 			Overtime=5;		
 		}
 
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		if(RunMode == RunningMode_Charge)
 		{
-			u8 i = gbattco.Deal_OnlineFun(j_num);
-			if (i == 0xFF)
+			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
-				continue;
-			}
+				u8 i = gbattco.Deal_OnlineFun(j_num);
+				if (i == 0xFF)
+				{
+					continue;
+				}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0)
-			{
-				ShutDown_Delay--;
-				break;
+				if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0)
+				{
+					ShutDown_Delay--;
+					break;
+				}
 			}
 		}
 
-		if(ShutDown_Delay==0)
+		if(ShutDown_Delay == 0)
 		{
-			ShutDownFlag = 1;
+			DownAcFlag = 1;
 		}
 
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
@@ -106,7 +108,6 @@ extern "C"
 				BattCoManageDealy();
 				Swtmr1_Callback(NULL);
 				gtimeCount1s++;
-				countdown--;
 			}
 			Swtmr2_Callback(NULL);
 		}

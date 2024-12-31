@@ -1200,7 +1200,7 @@ void OnTickSetPara(Screen *pCurrentScreen)
 	{
 		setSMRONOFF(pCurrentScreen);
 		isSetModule = 0x41;
-		pdisDisPlayData[12] = (capCalPara.ActualValue >> (ModuleOnlineMessage[4] - 1)) & 0x01;
+		pdisDisPlayData[22] = (capCalPara.ActualValue >> (ModuleOnlineMessage[4] - 1)) & 0x01;
 		if (genableTP == 1)
 		{
 			SetModuleTP(pCurrentScreen);

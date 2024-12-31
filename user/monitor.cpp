@@ -56,7 +56,6 @@ void Monitor::Init()
 	m_nolimitIflag = 1;
 }
 
-u16 countdown = 120;
 extern u8 standby_flag;
 extern u8 Charge_flag;
 extern u8 rec_module_flag;

@@ -445,7 +445,7 @@ void OnTickAlarm(void)
 				
 				if (gpAlarmbit->bit_OWR_PHA == 1 && (rectPhase & 0x01) == 1)
 				{
-					if(ShutDownFlag == 0)
+					if(gAcFlag == 1)
 					{
 						minusAlarm(OWR_PHA, 0, NO);		//写入告警记录
 					}
@@ -457,7 +457,7 @@ void OnTickAlarm(void)
 				
 				if (gpAlarmbit->bit_OWR_PHB == 1 && ((rectPhase >> 1) & 0x01) == 1)
 				{
-					if(ShutDownFlag == 0)
+					if(gAcFlag == 1)
 					{
 						minusAlarm(OWR_PHB, 0, NO);
 					}
@@ -469,7 +469,7 @@ void OnTickAlarm(void)
 				
 				if (gpAlarmbit->bit_OWR_PHC == 1 && ((rectPhase >> 2) & 0x01) == 1 )
 				{
-					if(ShutDownFlag == 0)
+					if(gAcFlag == 1)
 					{
 						minusAlarm(OWR_PHC, 0, NO);
 					}
@@ -508,7 +508,7 @@ void OnTickAlarm(void)
 				//在有市电的情况下，才出缺相告警
 				//有交流检测板且低压  无交流检测板且模块返回低压告警
 				if (((pgACmointor->st_Ua < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // A相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Ua < 5000) && ShutDownFlag == 0  && (rectPhase & 0x01) == 1))
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Ua < 5000) && gAcFlag == 1  && (rectPhase & 0x01) == 1))
 				{
 					if (gpAlarmbit->bit_OWR_PHA == 0)
 						addAlarm(OWR_PHA, 0, NO);
@@ -520,7 +520,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_OWR_PHA == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(OWR_PHA, 0, NO);		//写入告警记录
 						}
@@ -545,7 +545,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_IN_OWR_VA == 1 && (rectPhase & 0x01) == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(IN_VA, 0, LOW_);		//写入告警记录
 						}
@@ -559,7 +559,7 @@ void OnTickAlarm(void)
 				}
 
 				if (((pgACmointor->st_Ub < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // B相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Ub < 5000) && ShutDownFlag == 0 && ((rectPhase >> 1) & 0x01) == 1))
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Ub < 5000) && gAcFlag == 1 && ((rectPhase >> 1) & 0x01) == 1))
 				{
 					if (gpAlarmbit->bit_OWR_PHB == 0 )
 						addAlarm(OWR_PHB, 0, NO);
@@ -570,7 +570,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_OWR_PHB == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(OWR_PHB, 0, NO);
 						}
@@ -594,7 +594,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_IN_OWR_VB == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(IN_VB, 0, LOW_);
 						}
@@ -608,7 +608,7 @@ void OnTickAlarm(void)
 				}
 
 				if (((pgACmointor->st_Uc < 5000) && ((gAcOnLineFlag == 1) || (usart3ConnetTimeOut == 1))) || // C相缺相
-					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Uc < 5000) && ShutDownFlag == 0 && ((rectPhase >> 2) & 0x01) == 1))
+					((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0) && (pgACmointor->st_Uc < 5000) && gAcFlag == 1 && ((rectPhase >> 2) & 0x01) == 1))
 				{
 
 					if (gpAlarmbit->bit_OWR_PHC == 0)
@@ -620,7 +620,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_OWR_PHC == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(OWR_PHC, 0, NO);
 						}
@@ -644,7 +644,7 @@ void OnTickAlarm(void)
 				{
 					if (gpAlarmbit->bit_IN_OWR_VC == 1)
 					{
-						if(ShutDownFlag == 0)
+						if(gAcFlag == 1)
 						{
 							minusAlarm(IN_VC, 0, LOW_);
 						}

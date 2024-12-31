@@ -156,7 +156,7 @@ void DownElectronicDetectAC(void)
 
 		if (
 			((pgACmointor->st_Ua < 5000) && (pgACmointor->st_Ub < 5000) && (pgACmointor->st_Uc < 5000) && (gSinglePhase == 0)) || ////交流停电 三相电压都小于50v
-			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1)) || (ShutDownFlag == 1)														  // 单相
+			((pgACmointor->st_Ua < 5000) && (gSinglePhase == 1))													  // 单相
 		)
 		{
 

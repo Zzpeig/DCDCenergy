@@ -36,17 +36,15 @@ public:
 	void SetStandby();
 	void DealDisCharge();
 	void DealCharge();
-	//void Deal_ImpCap();
 	void Set_UpLimitBus();
 	void Deal_PriSwit(u8 Dtype); // 0:³äµç   1£º·Åµç
-	//void Deal_NuJud();
 	void Batt_CoPara();
 	u8 Deal_OnlineFun(u8 num);
 	void SOC_cal();
 	void CalBattCap();
 	void Light_Control();
-  void calCapJudge();
-	//	Queue<CanBuf> *m_dcdcpsenddat;
+	void calCapJudge();
+	void PowerJudge();
 };
 
 typedef struct
@@ -115,6 +113,13 @@ enum DCDCPARA_index
 	Total_Bat_Cap = 8,
 	DCDCgenableTP =10,
 	DCDCpara_array = 12
+};
+
+enum DCDCRunningMode
+{
+	RunningMode_Charge = 0,
+	RunningMode_Discharge,
+	RunningMode_None
 };
 
 typedef struct
