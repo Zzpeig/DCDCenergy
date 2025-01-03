@@ -6,7 +6,7 @@ u16 tatalRateI = 0;
 u8 ModuleCap;
 s8 gmoduleTPdeay2 = -1;
 u8 TPaddr = 0;
-u16 DCDCLightFlag = 0;		//[15:8]是否在模块显示页面 1是 0否 [7:0]是否存在突发指令
+u16 DCDCLightFlag = 0;		//[15:8]是否在模块显示页面 1是 0否 [7:0]是否存在突发指令 物理地址
 
 extern u8 gmoduleSN[17];
 Module gModule(ModuleOnlineMessage);
@@ -290,11 +290,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		{
 			if (typedata[addr] == BATTDCDC)
 			{
-				(*(u16 *)(&m_prfreshdata[6])) = vAccpdata[addr];
+				(*(u16 *)(&m_prfreshdata[6])) = v16pdata[addr];
 			}
 			else
 			{
-				(*(u16 *)(&m_prfreshdata[6])) = vAccpdata[addr] / 10;
+				(*(u16 *)(&m_prfreshdata[6])) = v16pdata[addr] / 10;
 			}
 		}
 
@@ -317,9 +317,6 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			(*(u16 *)(&m_prfreshdata[32])) = gCoBattPara.gCoBattId[gid].Batt_SOC;
 			(*(u16 *)(&m_prfreshdata[34])) = gCoBattPara.gCoBattId[gid].Batt_SOH;
 			(*(u16 *)(&m_prfreshdata[36])) = gCoBattPara.gCoBattId[gid].BattEle;
-
-			(*(u32 *)&m_prfreshdata[22]) = gCoBattPara.gCoBattId[gid].DCDC_ChargeCAP / 36;	  // 累积充电电量
-			(*(u32 *)&m_prfreshdata[26]) = gCoBattPara.gCoBattId[gid].DCDC_DisChargeCAP / 36; // 累积放电电量
 
 			(*(u32 *)&m_prfreshdata[38]) = gCoBattPara.gCoBattId[gid].Batt_Mode;
 		}
@@ -398,30 +395,44 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 
 			pdisDisPlayData[31] = (pv8[addr] & 0xf0) >> 4;
 		}
-		// 闪灯
+		// 闪灯 addr是模块软件地址
 
 		if (lastlight != addr) // 当前的位置不等于上一个位置
 		{
+			u8 i = gbattco.Deal_OnlineFun(lastlight);
 			
-			if((((DCDCLightFlag & 0x0F) >> addr) & 0x01) == 0)	//之前不是待机状态
+			if(typedata[lastlight] == BATTDCDC)
 			{
-				lightstatus = 1;
-				// 上一个位置的常亮灯
+				if((((DCDCLightFlag & 0x0F) >> i) & 0x01) == 0)	//之前不是待机状态
+				{
+					lightstatus = 1;
+					// 上一个位置的常亮灯
+	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
+	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+	//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+	//				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
+					
+					pcanruleln->SetDCDC_Para(lastlight+1, 0, SET__LED_FLASH);
+				}
+				else				//之前是待机状态
+				{
+					lightstatus = 1;
+					// 上一个位置的常亮灯
+	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
+	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+	//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+	//				((CanRuleLn *)pruleCtrl)->m_setData = 2; // 闪灯
+					
+					pcanruleln->SetDCDC_Para(lastlight+1, 2, SET__LED_FLASH);
+				}
+			}
+			else
+			{
 				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
 				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
 				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
 				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
-			}
-			else				//之前是待机状态
-			{
-				lightstatus = 1;
-				// 上一个位置的常亮灯
-				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
-				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-				((CanRuleLn *)pruleCtrl)->m_setData = 2; // 常亮
-			}
-			
+			}	
 		}
 		else
 		{
@@ -430,10 +441,22 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			if (lightstatus == 1)
 			{
 				lightstatus = 2;
-				((CanRuleLn *)pruleCtrl)->m_setAddr = addr + 1;
-				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-				((CanRuleLn *)pruleCtrl)->m_setData = 1; // 闪灯 1s闪两次
+//				((CanRuleLn *)pruleCtrl)->m_setAddr = addr + 1;
+//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+//				((CanRuleLn *)pruleCtrl)->m_setData = 4; // 闪灯 
+				if(typedata[addr] == BATTDCDC)
+				{
+					pcanruleln->SetDCDC_Para(addr+1, 4, SET__LED_FLASH);
+				}
+				else
+				{
+					((CanRuleLn *)pruleCtrl)->m_setAddr = addr + 1;
+					((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+					((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+					((CanRuleLn *)pruleCtrl)->m_setData = 4; // 闪灯 
+				}
+				
 				
 				if(genableTP==1)
 				{
@@ -446,9 +469,10 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 	}
 	else
 	{
-		DCDCLightFlag &= ~(1<<8);	//标志退出模块信息页面
+		
 		if (lightstatus == 2) // 退出模块界面时，使闪灯常亮
 		{
+			DCDCLightFlag = 0;	//标志退出模块信息页面,同时清零标志重新设置灯
 			lightstatus = 1;
 			((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
 			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;

@@ -385,7 +385,7 @@ u8 setMenu(Item **ppItem)
 			if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
 			{
 				SetScreenItem(NULL, (u8 *)"手动模式   %l", NULL, MannualMode, &pdisDisPlayData[1], MODIFI_PARA); // 0全部 1单点
-				SetScreenItem(NULL, (u8 *)"全部状态模式   %l", NULL, MannualMode, &pdisDisPlayData[2], MODIFI_PARA); // 0全部 1单点
+				SetScreenItem(NULL, (u8 *)"全部状态模式   %l", NULL, SingleStatus, &pdisDisPlayData[2], MODIFI_PARA); // 0全部 1单点
 				SetScreenItem(NULL, (u8 *)"模块1   %l", NULL, SingleStatus, &pdisDisPlayData[3], MODIFI_PARA); // 0开启 1关闭
 				SetScreenItem(NULL, (u8 *)"模块2   %l", NULL, SingleStatus, &pdisDisPlayData[4], MODIFI_PARA); 
 				SetScreenItem(NULL, (u8 *)"模块3   %l", NULL, SingleStatus, &pdisDisPlayData[5], MODIFI_PARA); 

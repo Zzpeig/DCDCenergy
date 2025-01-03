@@ -136,7 +136,7 @@ void addAlarm(AlarmType type, u8 nb, AlarmBehavior behavior,u8 NoShow)
 	((WarnStruct *)&Altype)->behavior = behavior;
 	
 	//不加入实时告警
-	if(NoShow == 1)
+	if(NoShow == 0)
 	{
 		
 
