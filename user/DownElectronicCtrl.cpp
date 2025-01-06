@@ -121,12 +121,12 @@ void DownElectronicDetectAC(void)
 					gAcFlag = 0;
 				}
 			}
-			else if((gVac[0] != 0 || gVac[1] != 0 || gVac[2] != 0) && DownAcFlag == 0)
+			else
 			{
-				if (gAcFlag == 0)
-				{
-					gAcFlag = 1;
-				}
+					if (gAcFlag == 0)
+					{
+						gAcFlag = 1;
+					}
 			}
 		}
 		else
