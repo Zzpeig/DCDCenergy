@@ -540,7 +540,7 @@ void battco::Batt_DisChargeCo()
 	// 计算相关数据SOC
 	//this->DealDisCharge();
 
-	if(gAcFlag == 0 && capCalPara.ActualValue != 0)
+	if(gAcFlag == 1 && capCalPara.ActualValue == 0)
 	{
 		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
 		{
@@ -956,7 +956,7 @@ void battco::Batt_ChargeCo()
 			count++;
 			if(count == pModule->m_batdcCount)
 			{
-				if(capCalPara.ActualValue != 0)
+				if(capCalPara.SetDCDCStatus != 0)
 				{
 					this->SetCharge(); // 设置充电
 				}
@@ -1161,7 +1161,7 @@ void battco::Batt_CoPara()
 	}
 
 	//回充
-	if(gAcFlag == 0 && capCalPara.ActualValue != 0)
+	if(gAcFlag == 1 && capCalPara.ActualValue == 0)
 	{
 		if(Total_SOC < syspara_setting.SafeCap_Coe * 10)
 		{
@@ -1332,7 +1332,6 @@ void battco::SOC_cal()
 						}
 						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);   
 						capCalPara.ActualValue &= ~(1 << i);
-						PreActualVal = capCalPara.ActualValue;
 						pgh52c0->savePara(&PreActualVal, 1); // 保存核容模式
 						gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%   
 						
@@ -1439,10 +1438,18 @@ void battco::CalBattCap()
 		{
 			Batt_ChargeCo();
 		}
-		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && BattCharegeFullNum == pModule->m_batdcCount)
+		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
 		{
-			Batt_DisChargeCo();
-		}
+			if(BattCharegeFullNum == pModule->m_batdcCount)
+			{
+				Batt_DisChargeCo();
+				capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;
+			}
+			else
+			{
+				SetStandby(); // 设置待机
+			}
+		}		
 	}
 }
 extern u8 DCDCLightFlag;
@@ -1468,7 +1475,7 @@ void battco::Light_Control()
 					else
 					{
 						lightCount[k_num] = 4;
-					}
+					}                                             
 					
 					
 					//延时已到
@@ -1511,25 +1518,44 @@ void battco::Light_Control()
 
 void battco::calCapJudge()
 {
+	static u32 StartTime = 0;
 	//周期核容使能开启 手动模式下全选开启核容 
 	if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
 	{
 		if(capCalPara.CycleEnableStaus == 1)
 		{
 			//开始计时
-			static u32 CurTime = gtimeCount1s;
-			//周期到达时
-			if(capCalPara.CycleTime == (gtimeCount1s - CurTime) / 1440 || PreActualVal)
+			if(StartTime == 0)
 			{
-				capCalPara.SetDCDCStatus = 0xFF;		//标志全部电池开启核容
-				PreActualVal = 0;
-				CurTime = gtimeCount1s;
+				StartTime = gtimeCount1s;
+			}
+			//周期到达时
+			if(capCalPara.CycleTime <= (gtimeCount1s - StartTime) / 1440  || capCalPara.ActualValue != 0)
+			{
+				if(capCalPara.ActualValue == 0)
+				{
+					for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+					{
+						u8 i = Deal_OnlineFun(j_num);
+						if (i == 0xFF)
+						{
+							continue;
+						}
+						capCalPara.SetDCDCStatus |= (1 << i);
+						capCalPara.ActualValue |= (1 << i);
+					}
+				}
 			}
 		}
 		else
 		{
 			capCalPara.SetDCDCStatus = 0;			//标志全部电池关闭核容
+			StartTime = 0;                    //周期核容手动关闭，下次开始重新计时
 		}
+	}
+	else
+	{
+		StartTime = 0;  //切换模式，重新计时
 	}
 	
 	//若存在DCDC需要核容则开启核容
@@ -1547,6 +1573,7 @@ void battco::calCapJudge()
 			capCalPara.SetDCDCStatus = 0;
 			capCalPara.ActualValue = 0;
 			capCalPara.AlarmStatus = 0;
+			StartTime = 0; //核容退出，下回周期重新计时
 			//消除告警
 			for(u8 j=0;j < pModule->m_batdcCount;j++)
 			{
@@ -1561,7 +1588,6 @@ void battco::calCapJudge()
 			}
 		}
 	}
-	
 }
 
 void battco::PowerJudge()
@@ -1632,7 +1658,7 @@ void battco::Batt_Co()
 		SOC_cal();
 		Light_Control();
 		PowerJudge();
-		calCapJudge(); //核容判断
+		
 
 		if(gAcFlag == 0)
 		{
@@ -1647,17 +1673,29 @@ void battco::Batt_Co()
 		}
 		else
 		{
-			if(capCalPara.ActualValue == 0)
+			if(Charge_flag == 1)
 			{
-				if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && gWorkShiftMode != 0 && standby_flag == 0 && Charge_flag == 0) // 放电
+				Batt_ChargeCo();		//市电回充
+			}
+			else
+			{
+				calCapJudge(); //核容判断
+				if(capCalPara.ActualValue == 0) //有市电 无核容
+				{
+					if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag == 0) // 放电
+					{
+						Batt_DisChargeCo();
+					}
+					else // 充电
+					{
+						Batt_ChargeCo();
+					}
+				}
+				else			//有市电 有核容
 				{
 					Batt_DisChargeCo();
 				}
-				else // 充电
-				{
-					Batt_ChargeCo();
-				}
-			}
+			}		
 		}
 		
 	}
