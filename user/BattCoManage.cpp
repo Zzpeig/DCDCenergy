@@ -956,30 +956,23 @@ void battco::Batt_ChargeCo()
 			count++;
 			if(count == pModule->m_batdcCount)
 			{
-				if(capCalPara.SetDCDCStatus != 0)
+				if(Charge_flag == 1 || capCalPara.SetDCDCStatus != 0)
 				{
 					this->SetCharge(); // 设置充电
 				}
 				else
 				{
-					if(Charge_flag == 1)
+					if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode)
 					{
 						this->SetCharge(); // 设置充电
 					}
-					else
+					else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag)
 					{
-						if(SysCurState_para.cur_typeAndclr.st_type == Charge_mode)
-						{
-							this->SetCharge(); // 设置充电
-						}
-						else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag)
-						{
-							this->SetStandby(); // 设置待机
-						}
-						else if(SysCurState_para.cur_typeAndclr.st_type == Standby_mode)
-						{
-							this->SetStandby(); // 设置待机
-						}
+						this->SetStandby(); // 设置待机
+					}
+					else if(SysCurState_para.cur_typeAndclr.st_type == Standby_mode)
+					{
+						this->SetStandby(); // 设置待机
 					}
 				}
 			}
@@ -1371,10 +1364,10 @@ void battco::CalBattCap()
 		
 			if(((capCalPara.SetDCDCStatus >> i) & 0x01) == 1)
 			{
-				/*符合条件的电池直接开启放电，其他电池待机*/
+				/*不符合条件满电条件*/
 				if(BattStatusFlag[i] == 0)
 				{
-					capCalPara.ActualValue = capCalPara.SetDCDCStatus & ~((u8)1 << i);
+					// capCalPara.ActualValue = capCalPara.SetDCDCStatus & ~((u8)1 << i);
 					//出核容失败告警
 					if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
 					{
@@ -1387,38 +1380,44 @@ void battco::CalBattCap()
 						pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE);
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
 					}
+					capCalPara.SetDCDCStatus = capCalPara.SetDCDCStatus & ~((u8)1 << i);
 					capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;
 				}
-				else if(BattStatusFlag[i] == 1)
+				else if(ChargeFUll[i] == 1)
 				{
 					/*符合条件的电池开启放电,若无法开启放电，出核容失败告警*/
-					if (gCoBattPara.gCoBattId[i].DCMode != 1) // 不是放电模式的话继续设置
+					if (gCoBattPara.gCoBattId[i].DCMode == 0 && BattStatusFlag[i] == 1) // 充电模式，且充满
 					{
-							pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
-							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-							tmpTimes++;
-							if(tmpTimes == 5 && gCoBattPara.gCoBattId[i].DCMode != 1)
+						pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
+						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+						tmpTimes++;
+						if(tmpTimes == 5 && gCoBattPara.gCoBattId[i].DCMode != 1)
+						{
+							//出核容失败告警,对对应位的实际值清零
+							if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
 							{
-								//出核容失败告警,对对应位的实际值清零
-								if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
-								{
-									capCalPara.AlarmStatus |= (1<<i);
-									addAlarm(CAPCAL,i,FAIL);
-								}
-								capCalPara.ActualValue = capCalPara.SetDCDCStatus & ~((u8)1 << i);
-								
-								capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;		//不再执行核容逻辑
+								capCalPara.AlarmStatus |= (1<<i);
+								addAlarm(CAPCAL,i,FAIL);
 							}
+							capCalPara.SetDCDCStatus = capCalPara.SetDCDCStatus & ~((u8)1 << i);
+							capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;		//不再执行核容逻辑
+						}
 					}
-					else
+					else if(gCoBattPara.gCoBattId[i].DCMode == 1)
 					{
 						capCalPara.ActualValue = capCalPara.SetDCDCStatus | (u8)1 << i;
 						capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;			//不再执行核容逻辑
 					}
 				}
+				else
+				{
+					capCalPara.SetDCDCStatus = capCalPara.SetDCDCStatus & ~((u8)1 << i);
+					capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;			//不再执行核容逻辑
+				}
 			}
 			else
 			{
+				/*手动关闭*/
 				if(((capCalPara.PreDCDCStatus >> i) & 0x01) != ((capCalPara.SetDCDCStatus >> i) & 0x01))
 				{
 					capCalPara.ActualValue = capCalPara.SetDCDCStatus & ~((u8)1 << i);
@@ -1434,22 +1433,22 @@ void battco::CalBattCap()
 		/*2、周期到了为充电模式，直接充满*/
 		/*3、充满后等待放电时才开始放电，直到放空*/
 		
-		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
-		{
-			Batt_ChargeCo();
-		}
-		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
-		{
-			if(BattCharegeFullNum == pModule->m_batdcCount)
-			{
-				Batt_DisChargeCo();
-				capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;
-			}
-			else
-			{
-				SetStandby(); // 设置待机
-			}
-		}		
+		// if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+		// {
+		// 	Batt_ChargeCo();
+		// }
+		// else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
+		// {
+		// 	if(BattCharegeFullNum == pModule->m_batdcCount)
+		// 	{
+		// 		Batt_DisChargeCo();
+		// 		capCalPara.PreDCDCStatus = capCalPara.SetDCDCStatus;
+		// 	}
+		// 	else
+		// 	{
+		// 		SetStandby(); // 设置待机
+		// 	}
+		// }		
 	}
 }
 extern u8 DCDCLightFlag;
@@ -1516,6 +1515,7 @@ void battco::Light_Control()
 	}
 }
 
+// static u32 StartTime = 0;作为全局变量保存
 void battco::calCapJudge()
 {
 	static u32 StartTime = 0;
@@ -1530,20 +1530,17 @@ void battco::calCapJudge()
 				StartTime = gtimeCount1s;
 			}
 			//周期到达时
-			if(capCalPara.CycleTime <= (gtimeCount1s - StartTime) / 1440  || capCalPara.ActualValue != 0)
+			if(capCalPara.CycleTime <= (gtimeCount1s - StartTime) / 1440)
 			{
-				if(capCalPara.ActualValue == 0)
+				for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 				{
-					for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+					u8 i = Deal_OnlineFun(j_num);
+					if (i == 0xFF)
 					{
-						u8 i = Deal_OnlineFun(j_num);
-						if (i == 0xFF)
-						{
-							continue;
-						}
-						capCalPara.SetDCDCStatus |= (1 << i);
-						capCalPara.ActualValue |= (1 << i);
+						continue;
 					}
+					capCalPara.SetDCDCStatus |= (1 << i);
+					// capCalPara.ActualValue |= (1 << i);
 				}
 			}
 		}
@@ -1565,12 +1562,11 @@ void battco::calCapJudge()
 	}
 	
 	//核容结束，退出核容，清除标志位
-	if(capCalPara.SetDCDCStatus != 0)
+	// if(capCalPara.SetDCDCStatus != 0)
+	if(capCalPara.SetDCDCStatus != capCalPara.PreDCDCStatus)
 	{
-		if(capCalPara.ActualValue == 0)
+		if(capCalPara.SetDCDCStatus == 0)
 		{
-			//计算soh后，将正在核容标志位清除
-			capCalPara.SetDCDCStatus = 0;
 			capCalPara.ActualValue = 0;
 			capCalPara.AlarmStatus = 0;
 			StartTime = 0; //核容退出，下回周期重新计时
@@ -1587,6 +1583,26 @@ void battco::calCapJudge()
 				}
 			}
 		}
+		// if(capCalPara.ActualValue == 0)
+		// {
+		// 	//计算soh后，将正在核容标志位清除
+		// 	capCalPara.SetDCDCStatus = 0;
+		// 	capCalPara.ActualValue = 0;
+		// 	capCalPara.AlarmStatus = 0;
+		// 	StartTime = 0; //核容退出，下回周期重新计时
+		// 	//消除告警
+		// 	for(u8 j=0;j < pModule->m_batdcCount;j++)
+		// 	{
+		// 		u8 i = Deal_OnlineFun(j);
+		// 		if(((capCalPara.AlarmStatus >> i) & 0x01) == 1)
+		// 		{
+		// 			minusAlarm(CAPCAL,j,FAIL);
+		// 		}else
+		// 		{
+		// 			addAlarm(CAPCAL,i,SUCCESSFUL,1);	//不写实时告警，但写告警记录
+		// 		}
+		// 	}
+		// }
 	}
 }
 
@@ -1658,7 +1674,6 @@ void battco::Batt_Co()
 		SOC_cal();
 		Light_Control();
 		PowerJudge();
-		
 
 		if(gAcFlag == 0)
 		{
@@ -1679,8 +1694,7 @@ void battco::Batt_Co()
 			}
 			else
 			{
-				calCapJudge(); //核容判断
-				if(capCalPara.ActualValue == 0) //有市电 无核容
+				if(capCalPara.SetDCDCStatus == 0) //有市电 无核容
 				{
 					if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag == 0) // 放电
 					{
@@ -1691,13 +1705,31 @@ void battco::Batt_Co()
 						Batt_ChargeCo();
 					}
 				}
-				else			//有市电 有核容
+				else //有市电 有核容
 				{
-					Batt_DisChargeCo();
+					calCapJudge(); //手动
+					// 周期
+					if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
+					{
+						if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+						{
+							Batt_ChargeCo();
+						}
+						else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
+						{
+							if(BattCharegeFullNum == pModule->m_batdcCount)
+							{
+								Batt_DisChargeCo();
+							}
+							else
+							{
+								SetStandby(); // 设置待机
+							}
+						}
+					}
 				}
 			}		
 		}
-		
 	}
 	// 每隔六分写入EEPROM中
 	if (gu16_E2Ptime == 0)
