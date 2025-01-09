@@ -183,4 +183,5 @@ extern u16 Total_SOC;
 extern u16 UplimitV;
 extern u8 GetBattv_Flag[DCDC_NUM];
 extern u8 DownAcFlag;
+extern u16 delay_save;
 #endif

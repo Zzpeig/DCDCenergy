@@ -1801,8 +1801,13 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1)
 	{
 		genterflag = 0;
-		capCalPara.MannualMode = pdisDisPlayData[1];
-		pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
+		// 核容中不允许修改核容模式
+		if(capCalPara.ActualValue != 0)
+		{
+			capCalPara.MannualMode = pdisDisPlayData[1];
+			pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
+		}
+		
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[2] && genterflag == 1)
 	{

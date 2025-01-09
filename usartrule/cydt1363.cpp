@@ -3205,6 +3205,8 @@ void CYDT1363::set4345F(void)
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
+
+
 void CYDT1363::set4445F(void)
 {
 	u8 cmd_type = 0;
@@ -3223,7 +3225,7 @@ void CYDT1363::set4445F(void)
 		return;
 	} // 无效命令;
 
-	if (cmd_type == 0x10) // 开机
+	if (cmd_type == 0x00) // 开启核容
 	{
 
 		if ((cmd_id > ModuleOnlineMessage[2]) || (cmd_id == 0))
@@ -3232,7 +3234,33 @@ void CYDT1363::set4445F(void)
 		}
 		else
 		{
-			pcanruleln->SetDCDC_Para(DCbuf[cmd_id-1] + 1, 0, SET_ONOFF);
+			//设置值
+			capCalPara.SetDCDCStatus |= (1<<(cmd_id-1)); 
+			if(capCalPara.SetDCDCStatus !=0 )
+			{
+				setFromYdtFlag = 1;
+			}	
+		}
+	}
+	else if (cmd_type == 0x01) // 关闭核容
+	{
+
+		if ((cmd_id > ModuleOnlineMessage[2]) || (cmd_id == 0))
+		{
+			m_rtn = 6;
+		}
+		else
+		{
+			//设置值
+			capCalPara.SetDCDCStatus &= ~(1<<(cmd_id-1));
+			if(capCalPara.SetDCDCStatus !=0 )
+			{
+				setFromYdtFlag = 1;
+			}
+			else
+			{
+				setFromYdtFlag = 0;				
+			}
 		}
 	}
 	else if (cmd_type == 0x1F) // 关机

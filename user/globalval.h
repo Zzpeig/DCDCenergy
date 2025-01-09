@@ -724,7 +724,6 @@ extern u8 genableTP;
 extern u8 gbattType;
 extern u8 gRecworkmode;
 extern u16 gRecMenuOutputV;
-extern u8 PreActualVal;
 extern u8 EndParaData; //   标记参数结束位置，本位置不使用
 
 extern DateTimeF33 SetTime, paraTimeStamp[4];
@@ -830,5 +829,6 @@ extern SysCurState SysCurState_para;
 //ydt用于计算DCDC总放
 extern float ydtAvrgV[DCDC_NUM];
 extern CapCalStru capCalPara;
-
+extern CapCalStru capCalPara;
+extern u8 setFromYdtFlag;
 #endif
