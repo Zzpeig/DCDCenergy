@@ -1788,21 +1788,13 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		capCalPara.CapCalMode = pdisDisPlayData[0];
 		pgh52c0->savePara(&capCalPara.CapCalMode); // 保存核容模式
 		
-		if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
-		{
-			if(capCalPara.MannualMode == MANNUALMODE_ALL)
-			{
-				capCalPara.SetDCDCStatus = 0xFF;		//标志全部电池开启核容
-			}
-		}
-		
 		setMenu(&pCAPCALMenu);	//重新刷新页面
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[1] && genterflag == 1)
 	{
 		genterflag = 0;
 		// 核容中不允许修改核容模式
-		if(capCalPara.ActualValue != 0)
+		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.MannualMode = pdisDisPlayData[1];
 			pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
@@ -1814,6 +1806,29 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		genterflag = 0;
 		capCalPara.MannualAllStatus = pdisDisPlayData[2];
 		pgh52c0->savePara(&capCalPara.MannualAllStatus); // 一键开启和关闭
+		if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)
+		{
+			if(capCalPara.MannualMode == MANNUALMODE_ALL)
+			{
+				if(capCalPara.MannualAllStatus == ALLMODE_ON)
+				{
+					for(u8 j=0;j < pModule->m_batdcCount;j++)
+					{
+						u8 i = gbattco.Deal_OnlineFun(j);
+						capCalPara.SetDCDCStatus |= 1 << i;
+					}
+				}
+				else if(capCalPara.MannualAllStatus == ALLMODE_OFF)
+				{
+					for(u8 j=0;j < pModule->m_batdcCount;j++)
+					{
+						u8 i = gbattco.Deal_OnlineFun(j);
+						capCalPara.SetDCDCStatus &= ~(1 << i);
+					}
+				}
+			}
+		}
+		pgh52c0->savePara(&capCalPara.SetDCDCStatus);
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[11] && genterflag == 1)
 	{
@@ -1828,6 +1843,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		{
 			genterflag = 0;
 			capCalPara.CycleTime = *(u16 *)&pdisDisPlayData[12];
+			StartTime = 0;
 		}
 		pgh52c0->savePara(&capCalPara.CycleTime); // 周期时长
 	}

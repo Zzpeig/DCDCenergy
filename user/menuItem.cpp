@@ -128,7 +128,7 @@ const u8 *ALarmList[] = {(const u8 *)"无", (const u8 *)"输出电压", (const u8 *)"
 						(const u8 *)"环境低温", (const u8 *)"单体过压", (const u8 *)"总压过压", (const u8 *)"电芯过温", (const u8 *)"电芯低温", 
 						(const u8 *)"电芯放电过流", (const u8 *)"电芯充电过流", (const u8 *)"MOS过温", (const u8 *)"MOS欠温", (const u8 *)"SOC",
 						(const u8 *)"压差", (const u8 *)"环境高温", (const u8 *)"单体欠压", (const u8 *)"总压欠压", (const u8 *)"到达安全电量", (const u8 *)"锂电", 
-						(const u8 *)"继电器", (const u8 *)"母线测", (const u8 *)"电池测", (const u8 *)"模块风扇", (const u8 *)"模块温度", 
+						(const u8 *)"继电器", (const u8 *)"母线测", (const u8 *)"电池测", (const u8 *)"模块风扇", (const u8 *)"模块温度", (const u8 *)"DC_E2",
 						(const u8 *)"均流", (const u8 *)"风扇驱动", (const u8 *)"核容", (const u8 *)"无", NULL,
 						(const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", 
 						(const u8 *)"Volt C", (const u8 *)"Curr A", (const u8 *)"Curr B", (const u8 *)"Curr C", (const u8 *)"ACFreq", 
