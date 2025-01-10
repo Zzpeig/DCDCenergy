@@ -45,6 +45,7 @@ public:
 	void Light_Control();
 	void calCapJudge();
 	void PowerJudge();
+	void cycleCapCalJudge();
 };
 
 typedef struct

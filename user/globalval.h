@@ -796,6 +796,8 @@ extern u8 locatFlag_mon;
 extern u8 dayFullFlag;
 extern u8 monFullFlag;
 
+// 周期核容时间
+extern u32 StartTime;
 
 // 总放累计
 extern float TOT_Spike_Power; // 单位均为kwh
