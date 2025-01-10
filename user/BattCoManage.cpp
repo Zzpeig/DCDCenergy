@@ -1517,43 +1517,134 @@ void battco::CalBattCap()
 			else 
 //			if(capCalPara.ActualValue != 0)
 			{
-				u8 CapCalNum = 0;
-				for(u8 j=0;j<sizeof(capCalPara.ActualValue)*8;j++)
+				if(BattCharegeFullNum == pModule->m_batdcCount)
 				{
-					if(capCalPara.ActualValue >> j == 1)
+					u8 CapCalNum = 0;
+					u8 disPriMaxPhyAddr = DCDC_NUM;
+					for(u8 j=0;j<pModule->m_batdcCount;j++)
 					{
-						CapCalNum++;
-					}
-				}
-				for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-				{
-					u8 i = Deal_OnlineFun(j_num);
-					if (i == 0xFF)
-					{
-						continue;
-					}
-					if(CapCalNum == 1)
-					{
+						u8 i = Deal_OnlineFun(j);
 						if(capCalPara.ActualValue >> i == 1)
 						{
-							if(BattStatusFlag[i] == 1)
+							if(gCoBattPara.gCoBattId[i].DisCharge_priority < disPriMax)
 							{
-								if(gCoBattPara.gCoBattId[i].DCMode != 1)
+								disPriMaxPhyAddr = i;
+							}
+							CapCalNum++;
+						}
+					}
+					for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+					{
+						u8 i = Deal_OnlineFun(j_num);
+						if (i == 0xFF)
+						{
+							continue;
+						}
+						if(CapCalNum == 1)
+						{
+							if(capCalPara.ActualValue >> i & 0x01 == 1)
+							{
+								if(BattStatusFlag[i] == 1)
 								{
-									pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_DISCHARGE);				
-									pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+									if(gCoBattPara.gCoBattId[i].DCMode != 1)
+									{
+										pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_DISCHARGE);				
+										pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+										Set_UpLimitBus();
+									}
+								}
+								else
+								{
+									if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
+									{
+										pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
+										pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+										if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+										{
+											pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
+											pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+										}
+									}
 								}
 							}
-							else
+						}
+						else if(CapCalNum > 1)
+						{
+							if(gCoBattPara.DisCharge_Mode == 0) //共放
 							{
-								SetStandby();
+								if(capCalPara.ActualValue >> i & 0x01 == 1)
+								{
+									if(BattStatusFlag[i] == 1)
+									{
+										if(gCoBattPara.gCoBattId[i].DCMode != 1)
+										{
+											pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_DISCHARGE);				
+											pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+											Set_UpLimitBus();
+										}
+									}
+									else
+									{
+										if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
+										{
+											pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
+											pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+											if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+											{
+												pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
+												pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+											}
+										}
+									}
+								}
+							}
+							else if(gCoBattPara.DisCharge_Mode == 1)//优先级放
+							{
+								if(capCalPara.ActualValue >> i & 0x01 == 1 && disPriMaxPhyAddr == i)
+								{
+									if(BattStatusFlag[i] == 1)
+									{
+										if(gCoBattPara.gCoBattId[i].DCMode != 1)
+										{
+											pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_DISCHARGE);				
+											pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+											Set_UpLimitBus();
+										}
+									}
+									else
+									{
+										if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
+										{
+											pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
+											pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+											if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+											{
+												pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
+												pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+											}
+										}
+									}
+								}
+								else
+								{
+									if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
+									{
+										pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
+										pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+										if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+										{
+											pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
+											pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+										}
+									}
+								}
 							}
 						}
 					}
-					else if(CapCalNum > 1)
-					{
-						Batt_DisChargeCo();
-					}
+				}
+				else if(BattCharegeFullNum != pModule->m_batdcCount)
+				{
+					SetStandby(); // 设置待机
 				}
 			}
 		}		
