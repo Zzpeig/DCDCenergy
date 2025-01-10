@@ -257,7 +257,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		if (typedata[addr] == BATTDCDC)
 		{
 			gid = gbattco.Deal_OnlineFun(counter - 1); // 当前在线是在双向DCDC类型中的第gid个
-			addr = Online_addr[counter - 1];
+//			addr = Online_addr[counter - 1];
 			// E2Pstatus=1;
 		}
 		// 模块限流与故障
@@ -400,12 +400,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		if (lastlight != addr) // 当前的位置不等于上一个位置
 		{
 			u8 i = gbattco.Deal_OnlineFun(lastlight);
-			
+			lightstatus = 1;
 			if(typedata[lastlight] == BATTDCDC)
 			{
 				if((((DCDCLightFlag & 0x0F) >> i) & 0x01) == 0)	//之前不是待机状态
 				{
-					lightstatus = 1;
 					// 上一个位置的常亮灯
 	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
 	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
@@ -416,7 +415,6 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 				}
 				else				//之前是待机状态
 				{
-					lightstatus = 1;
 					// 上一个位置的常亮灯
 	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
 	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
@@ -474,10 +472,27 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		{
 			DCDCLightFlag = 0;	//标志退出模块信息页面,同时清零标志重新设置灯
 			lightstatus = 1;
-			((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
-			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-			((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-			((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
+//			((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
+//			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+//			((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+//			((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
+			
+			if(typedata[lastlight] == BATTDCDC)
+			{
+				pcanruleln->SetDCDC_Para(0, 0, SET__LED_FLASH);
+			}
+			else if(typedata[lastlight] == ACDC)
+			{
+//				((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
+//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
+//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
+//				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 闪灯 
+				pcanruleln->SetDCDC_Para(0, 0, SET__LED_FLASH, ACDC);
+			}
+			else if(typedata[lastlight] == DCDC)
+			{
+				pcanruleln->SetDCDC_Para(0, 0, SET__LED_FLASH, DCDC);
+			}
 		}
 	}
 

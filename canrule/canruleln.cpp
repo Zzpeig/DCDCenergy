@@ -1623,7 +1623,7 @@ void CanRuleLn::SetModuleOnOff(u8 sn, u8 act, u8 type)
 	m_setData = act; // 开机
 }
 
-void CanRuleLn::SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type)
+void CanRuleLn::SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type, u8 moduleType)
 {
 
 	CanBuf pCanBuf;
@@ -1636,7 +1636,7 @@ void CanRuleLn::SetDCDC_Para(u8 sn, u16 act, u8 dcdc_type)
 	pCanBuf.rtr = 0;
 
 	pid->st_protocol = NORMAL;
-	pid->st_systemType = BATTDCDC; // 双向DCDC;
+	pid->st_systemType = moduleType; // 双向DCDC;
 
 	pid->st_dAddr = sn;
 
