@@ -1797,9 +1797,12 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.MannualMode = pdisDisPlayData[1];
+			if(capCalPara.MannualMode == CAPCALMODE_MANNUAL)
+			{
+				capCalPara.CycleEnableStaus = 0;
+			}
 			pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
 		}
-		
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[2] && genterflag == 1)
 	{
@@ -1834,9 +1837,13 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	{
 		genterflag = 0;
 		capCalPara.CycleEnableStaus = pdisDisPlayData[11];
+		if(capCalPara.CycleEnableStaus == 0)
+		{
+			chargeWhenCalCap = 0;
+		}
 		pgh52c0->savePara(&capCalPara.CycleEnableStaus); // 周期使能
 	}
-	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12])
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12] && genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 1, 3650);
 		if(genterflag == 1)

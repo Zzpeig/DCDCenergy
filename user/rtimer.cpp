@@ -42,7 +42,7 @@ extern "C"
 				continue;
 			}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.CapCalMode != CAPCALMODE_MANNUAL)
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.CapCalMode != CAPCALMODE_MANNUAL && capCalPara.CapCalMode != CAPCALMODE_CYCLE)
 			{
 				ShutDown_Delay--;
 				break;
@@ -95,6 +95,31 @@ extern "C"
 				gu16_E2Ptime = 360;
 			}
 		}
+
+		if(capCalPara.SetDCDCStatus != 0)
+		{
+			if( gCoBattPara.DisCharge_Mode==0)//共放
+			{
+				for(u8 i=0;i<DCDC_NUM;i++)
+				{
+					if(gu8_Itime[i]>0)
+					{
+						gu8_Itime[i]--;
+					}
+				}
+			}
+			else  //优先级放电
+			{
+				for(u8 i=0;i<DCDC_NUM;i++)
+				{
+					if(gCoBattPara.gCoBattId[i].DisCharge_priority==DisChargePri_Now && gu8_Itime[i] > 0)
+					{
+						gu8_Itime[i]--;
+					}
+				}
+			}
+		}
+
 	}
 	void TIMER1_IRQHandler(void)
 	{

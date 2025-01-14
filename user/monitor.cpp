@@ -61,6 +61,7 @@ extern u8 Charge_flag;
 extern u8 rec_module_flag;
 u8 RecStatus_Flag = 0; //0 开机 1关机
 u8 Pre_RecNum = 0;
+extern u8 chargeWhenCalCap;
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
@@ -94,7 +95,7 @@ void Monitor::MonitorOnTick(void *prule)
 
 	if(pModule->m_batdcCount > 0 && rec_module_flag && pModule->m_smrCount > 0)
 	{
-		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1)
+		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1 || chargeWhenCalCap == 1)
 		{
 			u8 rec_count = 0;
 			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
@@ -450,7 +451,10 @@ void Monitor::Module_Cur(void *prule)
 			}
 		}
 	}
-	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+	if(*((u16 *)&gpSysData[LOADCURR]) != 0)
+	{
+		(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+	}
 }
 
 void Monitor::LimitI(void *prule)
