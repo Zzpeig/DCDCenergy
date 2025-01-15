@@ -1666,6 +1666,7 @@ void GetBat(Screen *pCurrentScreen) //储能电池界面
 
 	}
 	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //电池实际容量
+	pdisDisPlayData[22] = (u8)((capCalPara.ActualValue >> (array_address[0] - 1)) & 0x01);
 }
 
 void GetElectriAccu(Screen *pCurrentScreen)
@@ -1826,6 +1827,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					for(u8 j=0;j < pModule->m_batdcCount;j++)
 					{
 						u8 i = gbattco.Deal_OnlineFun(j);
+						BattNuFlag[i] = 0;
 						capCalPara.SetDCDCStatus &= ~(1 << i);
 					}
 				}
@@ -1870,6 +1872,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					if(pdisDisPlayData[3+i] == 0)
 					{
 						capCalPara.SetDCDCStatus &= ~(1<<i);
+						BattNuFlag[i] = 0;
 					}
 					else if(pdisDisPlayData[3+i] == 1)
 					{

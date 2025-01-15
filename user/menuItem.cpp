@@ -592,7 +592,6 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(pBDCDCMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &ModuleOnlineMessage[4], 0, MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[38], NONE_DO);						 // 0
 			SetScreenItem(NULL, (u8 *)"工作状态  %l/%l", (u8 *)"WorkStatus   %l/%l", Workstatuslist1, &pdisDisPlayData[0], NONE_DO);		// 0 1
-			SetScreenItem(NULL, (u8 *)"核容状态  %l", (u8 *)"CapCalStatus   %l", CapCallist, &pdisDisPlayData[22], NONE_DO);		// 0 1
 			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[2], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
 			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.2V  %F.2A", &pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[36], NULL, SCREEN_TWO_BYTE); // 36 37
@@ -639,6 +638,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[0], NONE_DO);						 // 0
 			//SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[1], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
 			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
+			SetScreenItem(NULL, (u8 *)"核容状态  %l", (u8 *)"CapCalStatus   %l", CapCallist, &pdisDisPlayData[22], NONE_DO);		// 0 1
 			SetScreenItem(NULL, (u8 *)"SOC   %F.1 %", NULL, (u16 *)&pdisDisPlayData[9], NULL, SCREEN_TWO_BYTE);							// 32 33
 			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35
 			SetScreenItem(NULL, (u8 *)"电池实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[13], NULL, SCREEN_TWO_BYTE); // 36 37
@@ -1200,7 +1200,6 @@ void OnTickSetPara(Screen *pCurrentScreen)
 	{
 		setSMRONOFF(pCurrentScreen);
 		isSetModule = 0x41;
-		pdisDisPlayData[22] = (capCalPara.ActualValue >> (ModuleOnlineMessage[4] - 1)) & 0x01;
 		if (genableTP == 1)
 		{
 			SetModuleTP(pCurrentScreen);
