@@ -979,7 +979,7 @@ void OnTickAlarm(void)
 			{
 				if(!((DcdcAlarmFlag[i] >> 3) & dcdc_tmp))
 				{
-					addAlarm(BATTERY_REVERSE, i+1, HIGH_VOLT);
+					addAlarm(BATTERY_SIDE, i+1, HIGH_VOLT);
 					DcdcAlarmFlag[i] |= dcdc_tmp << 3;
 				}
 			}
@@ -987,7 +987,7 @@ void OnTickAlarm(void)
 			{
 				if((DcdcAlarmFlag[i] >> 3) & dcdc_tmp)
 				{
-					minusAlarm(BATTERY_REVERSE, i+1, HIGH_VOLT);
+					minusAlarm(BATTERY_SIDE, i+1, HIGH_VOLT);
 					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 3);
 				}
 				
@@ -997,7 +997,7 @@ void OnTickAlarm(void)
 			{
 				if(!((DcdcAlarmFlag[i] >> 4) & dcdc_tmp))
 				{
-					addAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+					addAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
 					DcdcAlarmFlag[i] |= dcdc_tmp << 4;
 				}
 			}
@@ -1005,7 +1005,7 @@ void OnTickAlarm(void)
 			{
 				if((DcdcAlarmFlag[i] >> 4) & dcdc_tmp)
 				{
-					minusAlarm(BATTERY_REVERSE, i+1, LOW_VOLT);
+					minusAlarm(BATTERY_SIDE, i+1, LOW_VOLT);
 					DcdcAlarmFlag[i] &= ~(dcdc_tmp << 4);
 				}
 			}
