@@ -451,10 +451,10 @@ void Monitor::Module_Cur(void *prule)
 			}
 		}
 	}
-	if(*((u16 *)&gpSysData[LOADCURR]) != 0)
-	{
-		(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
-	}
+	s16 tmpLoadCur = 0; 
+	tmpLoadCur = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+
+	(*m_ploadI) = (u16)(abs(tmpLoadCur));
 }
 
 void Monitor::LimitI(void *prule)
