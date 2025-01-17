@@ -1439,34 +1439,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			Save_Flag = 1;
 			gCoBattPara.gCoBattId[Addr_tmp].Charge_Count = *(u16 *)&pdisDisPlayData[5];
 			genterflag = 0;
-
-			// if (NuFinshFlag[Addr_tmp] == 1) // 有核容完成 则用实际容量
-			// {
-			// I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].BattEle / 10; // 避免超过u16
-			// if (I_tmp * 10 > 10000)
-			// {
-			// 	I_tmp = 1000;
-			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-			// 	pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
-			// }
-			// else
-			// {
-			// 	pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-			// 	pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
-			// }
-			// }
-			// else // 没核容过用额定容量
-			// {
-			// 	I_tmp = gCoBattPara.gCoBattId[Addr_tmp].Charge_Count * gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP / 10; // 避免超过u16
-			// 	if (I_tmp * 10 > 10000)
-			// 	{
-			// 		pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, 10000, SET_LIM_I);
-			// 	}
-			// 	else
-			// 	{
-			// 		pcanruleln->SetDCDC_Para(DCbuf[Addr_tmp] + 1, I_tmp * 10, SET_LIM_I);
-			// 	}
-			// }
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
 		}
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[4]) // 放电优先级
