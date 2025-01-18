@@ -1771,6 +1771,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.MannualMode = pdisDisPlayData[1];
+			cycleStart = 0;
 			if(capCalPara.MannualMode == CAPCALMODE_MANNUAL)
 			{
 				capCalPara.CycleEnableStaus = 0;
@@ -1815,6 +1816,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		if(capCalPara.CycleEnableStaus == 0)
 		{
 			chargeWhenCalCap = 0;
+			cycleStart = 0;
 		}
 		pgh52c0->savePara(&capCalPara.CycleEnableStaus); // 周期使能
 	}

@@ -202,7 +202,6 @@ bool battco::SetDisCharge()
 			{
 				Nu_OverLimitflag=0;
 			}
-	
 					
 			for(u8 id = 0; id < pModule->m_batdcCount; id++)
 			{
@@ -236,6 +235,15 @@ bool battco::SetDisCharge()
 								{
 									pcanruleln->SetDCDC_Para( DCbuf[i]+1,0,SET_CHARGE); 
 									pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
+								}
+
+								capCalPara.ActualValue &= (~ ((u8)1 << i));
+								BattNuFlag[i] = 0;
+								//出核容失败告警
+								if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
+								{
+									capCalPara.AlarmStatus |= (1<<i);
+									addAlarm(CAPCAL,i+1,FAIL);
 								}
 							}
 						}
@@ -312,6 +320,15 @@ bool battco::SetDisCharge()
 										pcanruleln->SetDCDC_Para( DCbuf[i]+1,0,SET_CHARGE); 
 										pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
 									}
+
+									capCalPara.ActualValue &= (~ ((u8)1 << i));
+									BattNuFlag[i] = 0;
+									//出核容失败告警
+									if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
+									{
+										capCalPara.AlarmStatus |= (1<<i);
+										addAlarm(CAPCAL,i+1,FAIL);
+									}
 								}
 							}	
 						}
@@ -337,7 +354,6 @@ bool battco::SetDisCharge()
 							{
 								pcanruleln->SetDCDC_Para(DCbuf[i]+1,50,SET_LIM_I);
 								pcanruleln->GetDCDC_Para(0, SET_LIM_I);	
-
 							}
 							
 							if(gCoBattPara.gCoBattId[i].DCMode != 0)//设置充电模式
@@ -349,62 +365,62 @@ bool battco::SetDisCharge()
 						}
 					}
 				}
-				
-				for(u8 k_num=0;k_num<pModule->m_batdcCount;k_num++)		//目的：两个For函数是为了先开后关。 若核容完后将电池先关再开下一优先级电池核容，并且此时无市电，会引起自动放电
+			}
+
+			for(u8 k_num=0;k_num<pModule->m_batdcCount;k_num++)		//目的：两个For函数是为了先开后关。 若核容完后将电池先关再开下一优先级电池核容，并且此时无市电，会引起自动放电
+			{
+				u8 i=Deal_OnlineFun(k_num);
+				if(i==0xff)
 				{
-					u8 i=Deal_OnlineFun(k_num);
-					if(i==0xff)
+					continue;
+				}
+			
+				if((*(u16*)&gpSysData[USER_CURR])*10 > Lim_Itmp)	//超放电限流值 核容逻辑 可能出现优先级1没放完 由优先级2来放电  所以要加判断
+				{
+					if(gCoBattPara.gCoBattId[i].DisCharge_priority>DisChargePri_Now+Pri_Num)//大于优先级+pri的电池  充电0.5A
 					{
-						continue;
-					}
-				
-					if((*(u16*)&gpSysData[USER_CURR])*10 > Lim_Itmp)	//超放电限流值 核容逻辑 可能出现优先级1没放完 由优先级2来放电  所以要加判断
-					{
-						if(gCoBattPara.gCoBattId[i].DisCharge_priority>DisChargePri_Now+Pri_Num)//大于优先级+pri的电池  充电0.5A
+						if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)//充电限流设置成0.5A		
+						{							
+							pcanruleln->SetDCDC_Para(DCbuf[i]+1,50,SET_LIM_I);
+							pcanruleln->GetDCDC_Para(0,SET_LIM_I);
+						}
+						
+						if(gCoBattPara.gCoBattId[i].DCMode != 0)//设置充电模式
 						{
-							if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)//充电限流设置成0.5A		
-							{							
-								pcanruleln->SetDCDC_Para(DCbuf[i]+1,50,SET_LIM_I);
-								pcanruleln->GetDCDC_Para(0,SET_LIM_I);
-							}
+							pcanruleln->SetDCDC_Para( DCbuf[i]+1,0,SET_CHARGE); 
+							pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
+						}
+					}
+					else if(gCoBattPara.gCoBattId[i].DisCharge_priority<=DisChargePri_Now+Pri_Num)	//小于优先级+pri电池 放电
+					{
+						//设置放电模式
+						if(gCoBattPara.gCoBattId[i].DCMode != 1)
+						{	
+							pcanruleln->SetDCDC_Para(DCbuf[i]+1,0,SET_DISCHARGE);
+							pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
+							break ;
+						}
 							
-							if(gCoBattPara.gCoBattId[i].DCMode != 0)//设置充电模式
-							{
-								pcanruleln->SetDCDC_Para( DCbuf[i]+1,0,SET_CHARGE); 
-								pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
-							}
-						}
-						else if(gCoBattPara.gCoBattId[i].DisCharge_priority<=DisChargePri_Now+Pri_Num)	//小于优先级+pri电池 放电
+						if(BattV[DCbuf[i]]*10>=gDCDC_para[i].BatMin_V+2000 && DCDConoff[DCbuf[i]] != 0)//关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 						{
-							//设置放电模式
-							if(gCoBattPara.gCoBattId[i].DCMode != 1)
-							{	
-								pcanruleln->SetDCDC_Para(DCbuf[i]+1,0,SET_DISCHARGE);
-								pcanruleln->GetDCDC_Para(0,GET_DCMODE);	
-								break ;
-							}
-								
-							if(BattV[DCbuf[i]]*10>=gDCDC_para[i].BatMin_V+2000 && DCDConoff[DCbuf[i]] != 0)//关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
-							{
-								pcanruleln->SetDCDC_Para(DCbuf[i]+1,0,SET_ONOFF);
-								pcanruleln->GetDCDC_Para(0,GET_STATUS);
-							}
+							pcanruleln->SetDCDC_Para(DCbuf[i]+1,0,SET_ONOFF);
+							pcanruleln->GetDCDC_Para(0,GET_STATUS);
 						}
 					}
-					else	//未超放电限流值
+				}
+				else	//未超放电限流值
+				{
+					if(gCoBattPara.gCoBattId[i].DisCharge_priority != DisChargePri_Now)
 					{
-						if(gCoBattPara.gCoBattId[i].DisCharge_priority != DisChargePri_Now)
+						if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)//充电限流设置成0.5A		
 						{
-							if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)//充电限流设置成0.5A		
-							{
-								pcanruleln->SetDCDC_Para(DCbuf[i]+1, 50, SET_LIM_I);
-								pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-							}
-							if(gCoBattPara.gCoBattId[i].DCMode != 0)//设置充电模式
-							{
-								pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); 
-								pcanruleln->GetDCDC_Para(0, GET_DCMODE);	
-							}
+							pcanruleln->SetDCDC_Para(DCbuf[i]+1, 50, SET_LIM_I);
+							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+						}
+						if(gCoBattPara.gCoBattId[i].DCMode != 0)//设置充电模式
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i]+1, 0, SET_CHARGE); 
+							pcanruleln->GetDCDC_Para(0, GET_DCMODE);	
 						}
 					}
 				}
@@ -1547,13 +1563,10 @@ void battco::SOC_cal()
 		if (CAPinit_flag[i] == 1 && DisCAPinit_flag[i] == 1 && GetBattv_Flag[i] == 1) // 监控初次上电要先读取充电电量才能再计算SOC
 		{
 			// 校准
-			if(BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V)
+			if(BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100)
 			{
-				if(BattI[DCbuf[i]] < 100)
-				{
-					gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
-					gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
-				}
+				gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
+				gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
 			}
 			else if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V)
 			{	
@@ -1592,7 +1605,7 @@ void battco::SOC_cal()
 			}
 
 			// 开启核容才计算SOH
-			if(capCalPara.ActualValue !=0)
+			if(capCalPara.ActualValue != 0)
 			{
 				if(BattNuFlag[i] == 1 && gCoBattPara.gCoBattId[i].DCMode == 1)
 				{
@@ -1762,25 +1775,21 @@ void battco::CalBattCap()
 					}
 					else		//未超限流，不满电  
 					{
-						if(((capCalPara.ActualValue >> i) & 0x01) == 0)	//未超限流，不满电
+						//出核容失败告警
+						if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
 						{
-							//出核容失败告警
-							if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
-							{
-								capCalPara.AlarmStatus |= (1<<i);
-								addAlarm(CAPCAL,i+1,FAIL);
-								capCalPara.SetDCDCStatus &= (~ ((u8)1 << i));
-							}
-							
-							//设置待机
-							if(gCoBattPara.gCoBattId[i].DCMode != 0 && gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
-							{
-								pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
-								pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
-								pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-								pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-							}
-							
+							capCalPara.AlarmStatus |= (1<<i);
+							addAlarm(CAPCAL,i+1,FAIL);
+							capCalPara.SetDCDCStatus &= (~ ((u8)1 << i));
+						}
+						
+						//设置待机
+						if(gCoBattPara.gCoBattId[i].DCMode != 0 && gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 						}
 					}						
 				}
@@ -2008,6 +2017,7 @@ void battco::calCapJudge()
 		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.SetDCDCStatus = 0;
+			cycleStart = 0;
 			pgh52c0->savePara(&capCalPara.SetDCDCStatus, 1);
 			StartTime = 0; //核容退出，下回周期重新计时
 			//消除告警

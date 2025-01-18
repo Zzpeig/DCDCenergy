@@ -186,4 +186,5 @@ extern u8 GetBattv_Flag[DCDC_NUM];
 extern u8 DownAcFlag;
 extern u16 delay_save;
 extern u8 chargeWhenCalCap;
+extern u8 cycleStart;
 #endif

@@ -96,7 +96,7 @@ extern "C"
 			}
 		}
 
-		if(capCalPara.SetDCDCStatus != 0)
+		if(capCalPara.SetDCDCStatus != 0 && cycleStart == 1)
 		{
 			if( gCoBattPara.DisCharge_Mode==0)//¹²·Å
 			{
