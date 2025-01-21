@@ -1591,11 +1591,17 @@ void battco::SOC_cal()
 
 				if(gs16_SOCtmp[i] > gCoBattPara.gCoBattId[i].BattEle)
 				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = 999;
+					if(BattI[DCbuf[i]] >= 100)
+					{
+						gCoBattPara.gCoBattId[i].Batt_SOC = 999;
+					}
 				}
 				else if(gs16_SOCtmp[i] <= 0)
 				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = 1;
+					if(BattI[DCbuf[i]] < -100)
+					{
+						gCoBattPara.gCoBattId[i].Batt_SOC = 1;
+					}
 				}
 				else
 				{
@@ -1605,9 +1611,9 @@ void battco::SOC_cal()
 			}
 
 			// 开启核容才计算SOH
-			if(capCalPara.ActualValue != 0)
+			if((capCalPara.ActualValue >> i) & 0x01 != 0)
 			{
-				if(BattNuFlag[i] == 1 && gCoBattPara.gCoBattId[i].DCMode == 1)
+				if(BattNuFlag[i] == 1)
 				{
 					if (gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP > Current_DisCap[i]) // 新值要大于旧值
 					{
@@ -1627,7 +1633,7 @@ void battco::SOC_cal()
 					if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V)
 					{
 						//电池放空，计算SOH
-						if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP && (BattCapacity[i] / 36) >= 0)
+						if((u16)(BattCapacity[i] / 36.0) <= gCoBattPara.gCoBattId[i].Batt_CAP)
 						{
 							gCoBattPara.gCoBattId[i].BattEle = (u16)(BattCapacity[i] / 36.0);
 						}
@@ -1639,17 +1645,17 @@ void battco::SOC_cal()
 						// {
 						// 	gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
 						// }
-						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);   
-						gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%
 						
-						capCalPara.ActualValue &= ~(1 << i);
-						pgh52c0->savePara(&capCalPara.ActualValue, 1);
+						gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%
+						BattCapacity[i] = 0;
+						capCalPara.ActualValue &= ~(1 << i);		
 						BattNuFlag[i] = 0;
-
 						if (gCoBattPara.gCoBattId[i].Batt_SOH > 1000)
 						{
 							gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
 						}
+						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[i].BattEle, 2);   
+						pgh52c0->savePara(&capCalPara.ActualValue, 1);
 						pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOH, 2);                  
 					}
 				}
@@ -1820,12 +1826,15 @@ void battco::CalBattCap()
 			
 			if(BattStatusFlag[i] == 1)//满足核容条件
 			{
-				if(BattNuFlag[i]==0 && ((capCalPara.ActualValue >> i) & 0x01 == 1))
+				if((capCalPara.ActualValue >> i) & 0x01 == 1)
 				{
-					BattNuFlag[i]=1;//可以核容
+					if(BattNuFlag[i] == 0)
+					{
+						BattNuFlag[i]=1;//可以核容
+						memset(gu8_Itime,60,sizeof(gu8_Itime));//重置成60
+					}
 					Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 					Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
-					memset(gu8_Itime,60,sizeof(gu8_Itime));//重置成60
 				}
 			}
 		}
@@ -1867,6 +1876,7 @@ void battco::CalBattCap()
 			if(calCapEnable > 0)
 			{
 				chargeWhenCalCap = 1;
+				u8 chargeNum = 0;
 				for(u8 j_num=0;j_num<pModule->m_batdcCount;j_num++)
 				{
 					u8 i=Deal_OnlineFun(j_num);
@@ -1887,8 +1897,14 @@ void battco::CalBattCap()
 							break;
 						}
 					}
-					SetStandby(); // 设置待机
-					break;
+					else
+					{
+						chargeNum++;
+					}
+					if(chargeNum == pModule->m_batdcCount)
+					{
+						SetStandby(); // 设置待机
+					}
 				}
 			}
 			else
@@ -1916,7 +1932,7 @@ void battco::cycleCapCalJudge()
 				pgh52c0->savePara(&StartTime, 4);
 			}
 			//周期到达时
-			if(capCalPara.CycleTime <= (gtimeCount1s + timeControl - StartTime) / 1440 && capCalPara.SetDCDCStatus == 0)
+			if(capCalPara.CycleTime <= (gtimeCount1s + timeControl - StartTime) / 1440 && (s16)(gtimeCount1s + timeControl - StartTime) > 0 && capCalPara.SetDCDCStatus == 0)
 			{
 				for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 				{
@@ -2056,6 +2072,7 @@ void battco::calCapJudge()
 //				}
 			}
 			capCalPara.ActualValue = 0;
+			pgh52c0->savePara(&capCalPara.ActualValue, 1);
 //			capCalPara.SetDCDCStatus = 0;
 		}
 	}
