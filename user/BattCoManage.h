@@ -46,6 +46,7 @@ public:
 	void calCapJudge();
 	void PowerJudge();
 	void cycleCapCalJudge();
+	bool RecControl(u8 status, u8 type);
 };
 
 typedef struct
@@ -185,6 +186,6 @@ extern u16 UplimitV;
 extern u8 GetBattv_Flag[DCDC_NUM];
 extern u8 DownAcFlag;
 extern u16 delay_save;
-extern u8 chargeWhenCalCap;
 extern u8 cycleStart;
+extern u8 DischargeStart;
 #endif

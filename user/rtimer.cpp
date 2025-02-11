@@ -42,7 +42,7 @@ extern "C"
 				continue;
 			}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.CapCalMode != CAPCALMODE_MANNUAL && capCalPara.CapCalMode != CAPCALMODE_CYCLE)
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.CapCalMode != CAPCALMODE_MANNUAL)
 			{
 				ShutDown_Delay--;
 				break;
@@ -96,7 +96,7 @@ extern "C"
 			}
 		}
 
-		if(capCalPara.SetDCDCStatus != 0 && cycleStart == 1)
+		if(capCalPara.SetDCDCStatus != 0 && DischargeStart == 1)
 		{
 			if( gCoBattPara.DisCharge_Mode==0)//¹²·Å
 			{

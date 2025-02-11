@@ -60,98 +60,16 @@ extern u8 standby_flag;
 extern u8 Charge_flag;
 extern u8 rec_module_flag;
 u8 RecStatus_Flag = 0; //0 开机 1关机
-u8 Pre_RecNum = 0;
-extern u8 chargeWhenCalCap;
+
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
 	u32 TaskTick = xTaskGetTickCount();
-	u8 *typedata = (u8 *)pModuledata->GetDataAddr(MODULETYPE);
-	u8 *REConoff = (u8 *)pModuledata->GetDataAddr(ONOFF);	
+
 	if (isfirstar == 0)
 	{
 		isfirstar = 1;
 		((CanRuleLn *)prule)->SetModuleOnOff(BROADCAST, MODULE_0N); // 第一运行时打开所有模块
-	}
-	
-	// 判断整流数是否发生变化
-	if(pModule->m_smrCount != Pre_RecNum)
-	{
-		if(pModule->m_smrCount > Pre_RecNum)
-		{
-			DownAcFlag = 0;
-			ShutDown_Delay = PowerOutageTime;
-		}
-		Pre_RecNum = pModule->m_smrCount;
-	}
-	
-	if(pModule->m_smrCount == 0)
-	{
-		if(RecStatus_Flag == 1)
-		{
-			RecStatus_Flag = 0;
-		}
-	}
-
-	if(pModule->m_batdcCount > 0 && rec_module_flag && pModule->m_smrCount > 0)
-	{
-		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode || standby_flag == 1 || Charge_flag == 1 || chargeWhenCalCap == 1)
-		{
-			u8 rec_count = 0;
-			for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
-			{
-				if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
-				{
-					if(REConoff[i] == 1)
-					{
-						((CanRuleLn *)prule)->GetDCDC_Para(0, GET_STATUS, ACDC);
-						((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
-						break;
-					}
-					
-					if(RecStatus_Flag == 1)
-					{
-						if(REConoff[i] == 0)
-						{
-							rec_count++;
-							if(rec_count == pModule->m_smrCount)
-							{
-								RecStatus_Flag = 0;
-							}
-						}
-					}
-				}
-			}
-		}
-		else
-		{
-			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-			{
-				u8 i = gbattco.Deal_OnlineFun(j_num);
-				if (i == 0xff)
-				{
-					continue;
-				}
-
-				if (gCoBattPara.gCoBattId[i].DCMode == 1) //切换到放电的时候才关闭整流
-				{
-					for(u8 i=0; i< ((CanRuleLn *)prule)->m_MoudleAccCount; i++)
-					{
-						if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
-						{
-							if(REConoff[i] == 0)
-							{
-								((CanRuleLn *)prule)->GetDCDC_Para(0, GET_STATUS, ACDC);
-								((CanRuleLn *)prule)->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
-								RecStatus_Flag = 1;
-								break;
-							}
-						}
-					}
-					break;
-				}
-			}
-		}
 	}
 
 	BMS_Task_manual(); // qpz 监控主函数
