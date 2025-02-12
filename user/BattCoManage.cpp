@@ -106,7 +106,7 @@ u8 battco::Deal_OnlineFun(u8 num)
 	return 0xFF;
 }
 
-/*status : 1 : on / 0 : off
+/*status : MODULE_0N 0 / MODULE_0FF 1
   type : 0 broad / 1 num
 */
 bool battco::RecControl(u8 status, u8 type)
@@ -131,55 +131,23 @@ bool battco::RecControl(u8 status, u8 type)
 	}
 	else
 	{
-		if(status == 1)
+		u8 rec_count = 0;
+		for(u8 i=0; i< pcanruleln->m_MoudleAccCount; i++)
 		{
-			if(type == 0)
+			if (typedata[i] == ACDC)
 			{
-				u8 rec_count = 0;
-				for(u8 i=0; i< pcanruleln->m_MoudleAccCount; i++)
+				if(REConoff[i] != status)
 				{
-					if (typedata[i] == ACDC)
-					{
-						if(REConoff[i] == 1)
-						{
-							pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
-							pcanruleln->SetModuleOnOff(0, MODULE_0N); // 打开所有整流模块
-							break;
-						}
-						if(REConoff[i] == 0)
-						{
-							rec_count++;
-							if(rec_count == pModule->m_smrCount)
-							{
-								return true;
-							}
-						}
-					}
+					pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
+					pcanruleln->SetModuleOnOff(type, status); // 打开所有整流模块
+					break;
 				}
-			}
-		}
-		else
-		{
-			if(type == 0)
-			{
-				for(u8 i=0; i< pcanruleln->m_MoudleAccCount; i++)
+				if(REConoff[i] == status)
 				{
-					if (typedata[i] == ACDC) // 在整流模块条件下才计算，输入电流
+					rec_count++;
+					if(rec_count == pModule->m_smrCount)
 					{
-						if(REConoff[i] == 0)
-						{
-							pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
-							pcanruleln->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
-							break;
-						}
-						else
-						{
-							rec_count++;
-							if(rec_count == pModule->m_smrCount)
-							{
-								return true;
-							}
-						}
+						return true;
 					}
 				}
 			}
@@ -487,7 +455,7 @@ bool battco::SetDisCharge()
 							break ;
 						}
 							
-						if(BattV[DCbuf[i]]*10>=gDCDC_para[i].BatMin_V+2000 && DCDConoff[DCbuf[i]] != 0)//关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+						if(BattV[DCbuf[i]]*10>=gDCDC_para[i].BatMin_V+3000 && DCDConoff[DCbuf[i]] != 0)//关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 						{
 							pcanruleln->SetDCDC_Para(DCbuf[i]+1,0,SET_ONOFF);
 							pcanruleln->GetDCDC_Para(0,GET_STATUS);
@@ -538,7 +506,7 @@ bool battco::SetDisCharge()
 					ModeSwitch_Flag = 1;
 				}
 
-				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
+				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
 				{
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
 					pcanruleln->GetDCDC_Para(0, GET_STATUS);
@@ -572,7 +540,7 @@ bool battco::SetDisCharge()
 						Cur_BusV = UplimitV;
 						ModeSwitch_Flag = 1;
 					}
-					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
 						pcanruleln->GetDCDC_Para(0, GET_STATUS);
@@ -595,7 +563,7 @@ bool battco::SetDisCharge()
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 					}
 
-					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
 						pcanruleln->GetDCDC_Para(0, GET_STATUS);
@@ -613,7 +581,7 @@ bool battco::SetDisCharge()
 						break;
 					}
 
-					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 2000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
 						pcanruleln->GetDCDC_Para(0, GET_STATUS);
@@ -725,7 +693,7 @@ void battco::Deal_PriSwit(u8 Dtype)
 			{
 				break;
 			}
-			if (j_num == pModule->m_batdcCount - 1 && gCoBattPara.gCoBattId[i].DisCharge_priority != DisChargePri_Now) // 若当前优先级下的DCDC没有该放电优先级
+			if (j_num == pModule->m_batdcCount - 1) // 若当前优先级下的DCDC没有该放电优先级
 			{
 				DisChargePri_Now++;
 				if (DisChargePri_Now > DisMinPri)
@@ -863,7 +831,7 @@ void battco::Set_UpLimitBus()
 				{
 					if(gDCDC_para[i].BusMax_V != syspara_setting.MINDV * 10)
 					{
-						pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10, SET_MAX_V);
+						pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10 + 1000, SET_MAX_V);
 						pcanruleln->GetDCDC_Para(0, SET_MAX_V);
 						changeflag = 0;
 						break;
@@ -918,7 +886,7 @@ void battco::Batt_DisChargeCo()
 
 	if (this->SetDisCharge() == true) // 设置放电
 	{
-		RecControl(0, 0);
+		RecControl(MODULE_0FF, 0);
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = Deal_OnlineFun(j_num);
@@ -944,10 +912,10 @@ void battco::Batt_DisChargeCo()
 					{
 						DChange_FLAG[i] = 1;
 					}
-					else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V + debugControlBattMinV && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
-					{
-						DChange_FLAG[i] = 1;
-					}
+					// else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V + debugControlBattMinV && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
+					// {
+					// 	DChange_FLAG[i] = 1;
+					// }
 					//							else if(gCoBattPara.gCoBattId[i].Batt_SOC==0)	//如果放空了，切换优先级 因为告警消除后会从优先级1开始
 					//							{
 					//								DChange_FLAG[i]=1;
@@ -1286,7 +1254,7 @@ void battco::SetStandby()
 
 	if(standby_flag)
 	{
-		if(RecControl(1, 0) == true)
+		if(RecControl(MODULE_0N, 0) == true)
 		{
 		}
 		else
@@ -1391,7 +1359,7 @@ void battco::Batt_ChargeCo()
 		}
 
 		// Open RecModule
-		if(RecControl(1, 0) == true)
+		if(RecControl(MODULE_0N, 0) == true)
 		{
 			if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
 			{
@@ -1667,7 +1635,7 @@ void battco::SOC_cal()
 		{	
 			gs16_SOCtmp[i] = 0;
 			gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-			if (DCDConoff[DCbuf[i]] != 1)
+			if (DCDConoff[DCbuf[i]] != 1 && gCoBattPara.gCoBattId[i].DCMode == 0)
 			{
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ONOFF);
 				pcanruleln->GetDCDC_Para(0, GET_STATUS);
@@ -1987,7 +1955,7 @@ void battco::CalBattCap()
 					}
 					if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
 					{
-						if(RecControl(1, 0) == true)
+						if(RecControl(MODULE_0N, 0) == true)
 						{
 							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 							pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
