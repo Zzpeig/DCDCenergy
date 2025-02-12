@@ -170,7 +170,15 @@ bool battco::RecControl(u8 status, u8 type)
 						{
 							pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
 							pcanruleln->SetModuleOnOff(0, MODULE_0FF); // 关闭所有整流模块
-							return true;
+							break;
+						}
+						else
+						{
+							rec_count++;
+							if(rec_count == pModule->m_smrCount)
+							{
+								return true;
+							}
 						}
 					}
 				}
@@ -770,10 +778,10 @@ void battco::Deal_PriSwit(u8 Dtype)
 			{
 				break;
 			}
-			if (j_num == pModule->m_batdcCount - 1 && gCoBattPara.gCoBattId[i].Charge_priority != ChargePri_Now) // 若当前优先级下的DCDC没有该充电优先级
+			if (j_num == pModule->m_batdcCount - 1) // 若当前优先级下的DCDC没有该充电优先级
 			{
 				ChargePri_Now++;
-				if (ChargePri_Now > CPrior_Num)
+				if (ChargePri_Now > MinPri)
 				{
 					ChargePri_Now = 1;
 				}
@@ -1087,21 +1095,20 @@ void battco::SetCharge()
 				{
 					continue;
 				}
-				if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // 小于电池测上限电压才设置充电
+
+				I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].BattEle / 10 * 10; // 协议只能保存到一位小数，所以/10舍去末尾，再放大10倍
+				
+				if (I_tmp > 10000 && gCoBattPara.gCoBattId[i].Charge_LimitI != 10000)
 				{
-					I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].BattEle / 10 * 10; // 协议只能保存到一位小数，所以/10舍去末尾，再放大10倍
-					
-					if (I_tmp > 10000 && gCoBattPara.gCoBattId[i].Charge_LimitI != 10000)
-					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
-						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-					}
-					else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp <= 10000 && I_tmp != 0)
-					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
-						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-					}
+					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
+					pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 				}
+				else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp <= 10000 && I_tmp != 0)
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
+					pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+				}
+
 				if (gCoBattPara.gCoBattId[i].DCMode == 0)
 				{
 					if(ModeSwitch_Flag == 0 && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
@@ -1383,27 +1390,28 @@ void battco::Batt_ChargeCo()
 			continue;
 		}
 
-		if (gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
+		// Open RecModule
+		if(RecControl(1, 0) == true)
 		{
-			// Open RecModule
-			if(RecControl(1, 0) == true)
+			if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && gCoBattPara.gCoBattId[i].DCMode != 0) // 不是充电模式的话继续设置
 			{
-				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-				pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
 				if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
 				{
 					pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
 				}
-				return;
-			}
-			else
-			{
+				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+				pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
+				
 				return;
 			}
 		}
+		else
+		{
+			return;
+		}
 
 		// 设置充电模式
-		if (lu16p_BusV[DCbuf[i]] >= syspara_setting.MINDV && gCoBattPara.gCoBattId[i].DCMode == 0) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
+		if (gCoBattPara.gCoBattId[i].DCMode == 0) // 母线电压高于转充电电压 才能设置充电模式 充电限流值   目的：避免在开机的情况下母线电压在母排下限临界值设充电又放电
 		{
 			count++;
 			if(count == pModule->m_batdcCount)
