@@ -142,7 +142,7 @@ bool battco::RecControl(u8 status, u8 type)
 					pcanruleln->SetModuleOnOff(type, status); // 打开所有整流模块
 					break;
 				}
-				if(REConoff[i] == status)
+				else
 				{
 					rec_count++;
 					if(rec_count == pModule->m_smrCount)
@@ -800,6 +800,7 @@ void battco::Set_UpLimitBus()
 	
 	if(static_busV != 0)
 	{
+		u16 tmpUpLimitBusV = 0;
 		UplimitV = (static_busV + syspara_setting.Dis_Vol_Diff * 10); //100
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
@@ -808,35 +809,35 @@ void battco::Set_UpLimitBus()
 			{
 				continue;
 			}
-			if (UplimitV * 10 != gDCDC_para[i].BusMax_V || changeflag)
+
+			if (UplimitV <= syspara_setting.MAXDV && UplimitV >= syspara_setting.MINDV + 100)
 			{
-				if (UplimitV <= syspara_setting.MAXDV && UplimitV >= syspara_setting.MINDV)
+				if(gDCDC_para[i].BusMax_V != UplimitV * 10)
 				{
-					pcanruleln->SetDCDC_Para(0, UplimitV * 10, SET_MAX_V);
-					pcanruleln->GetDCDC_Para(0, SET_MAX_V);
-					changeflag = 0;
-					break;
+					tmpUpLimitBusV = UplimitV * 10;
 				}
-				else if (UplimitV > syspara_setting.MAXDV)
+			}
+			else if (UplimitV > syspara_setting.MAXDV)
+			{
+				if(gDCDC_para[i].BusMax_V != syspara_setting.MAXDV * 10)
 				{
-					if(gDCDC_para[i].BusMax_V != syspara_setting.MAXDV * 10)
-					{
-						pcanruleln->SetDCDC_Para(0, syspara_setting.MAXDV * 10, SET_MAX_V);
-						pcanruleln->GetDCDC_Para(0, SET_MAX_V);
-						changeflag = 0;
-						break;
-					}
+					tmpUpLimitBusV = syspara_setting.MAXDV * 10;
 				}
-				else if (UplimitV < syspara_setting.MINDV)
+			}
+			else if (UplimitV < syspara_setting.MINDV)
+			{
+				if(gDCDC_para[i].BusMax_V != syspara_setting.MINDV * 10)
 				{
-					if(gDCDC_para[i].BusMax_V != syspara_setting.MINDV * 10)
-					{
-						pcanruleln->SetDCDC_Para(0, syspara_setting.MINDV * 10 + 1000, SET_MAX_V);
-						pcanruleln->GetDCDC_Para(0, SET_MAX_V);
-						changeflag = 0;
-						break;
-					}
+					tmpUpLimitBusV = syspara_setting.MAXDV * 10 + 1000;
 				}
+			}
+
+			if (tmpUpLimitBusV != gDCDC_para[i].BusMax_V || changeflag)
+			{
+				pcanruleln->SetDCDC_Para(0, tmpUpLimitBusV, SET_MAX_V);
+				pcanruleln->GetDCDC_Para(0, SET_MAX_V);
+				changeflag = 0;
+				break;
 			}
 		}
 	}
@@ -862,13 +863,6 @@ void battco::Batt_DisChargeCo()
 		{
 			standby_flag = 1;
 			return;
-		}
-		else
-		{
-			if(standby_flag == 1)
-			{
-				standby_flag = 0;
-			}
 		}
 	}
 	else
@@ -939,17 +933,6 @@ void battco::SetCharge()
 	static u32 pre_sectime = 0;
 	static u16 pre_busv = 0;
 	u16 cur_busv = 0;
-
-	if(standby_flag == 1)
-	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
-		{
-		}
-		else
-		{
-			standby_flag = 0;
-		}
-	}
 
 	if(capCalPara.SetDCDCStatus != 0 && capCalPara.CapCalMode == CAPCALMODE_CYCLE)//周期核容 
 	{
@@ -1235,33 +1218,6 @@ void battco::SetStandby()
 	static u16 pre_Busv = 0;
 	u16 cur_busv = 0;
 	u8 Charge_num = 0;
-
-	//测试用
-	if(standby_flag)
-	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
-		{
-		}
-		else
-		{
-			if(standby_flag == 1)
-			{
-				standby_flag = 0;
-				return;
-			}
-		}
-	}
-
-	if(standby_flag)
-	{
-		if(RecControl(MODULE_0N, 0) == true)
-		{
-		}
-		else
-		{
-			return;
-		}
-	}
 
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
@@ -1601,6 +1557,18 @@ void battco::Batt_CoPara()
 			Charge_flag = 0;
 		}
 	}
+
+	//退出待机
+	if(standby_flag == 1)
+	{
+		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
+		{
+		}
+		else
+		{
+			standby_flag = 0;
+		}
+	}
 }
 
 void battco::SOC_cal()
@@ -1825,9 +1793,9 @@ void battco::CalBattCap()
 				if(gCoBattPara.gCoBattId[i].DCMode == 0)
 				{
 					//超限流设置 广播放电
+					Set_UpLimitBus();
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
 					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-					Set_UpLimitBus();
 				}
 			}
 		}
@@ -1843,8 +1811,8 @@ void battco::CalBattCap()
 						//设置放电，开始核容
 						// Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 						// Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);	
 						Set_UpLimitBus();
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);	
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 						capCalPara.ActualValue |= (u8)1 << i;
 					}
@@ -1972,7 +1940,10 @@ void battco::CalBattCap()
 					}
 					if(chargeNum == pModule->m_batdcCount)
 					{
-						SetStandby(); // 设置待机
+						if(RecControl(MODULE_0N, 0) == true)
+						{
+							SetStandby(); // 设置待机
+						}
 					}
 				}
 			}
