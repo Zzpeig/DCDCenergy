@@ -859,17 +859,11 @@ void battco::Batt_DisChargeCo()
 
 	if(gAcFlag == 1 && capCalPara.ActualValue == 0)
 	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
+		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 || 
+			Total_SOC <= syspara_setting.SafeCap_Coe * 10)
 		{
 			standby_flag = 1;
 			return;
-		}
-	}
-	else
-	{
-		if(standby_flag == 1)
-		{
-			standby_flag = 0;
 		}
 	}
 
@@ -1535,19 +1529,11 @@ void battco::Batt_CoPara()
 		}
 	}
 
-	//回充
-	if(gAcFlag == 1)
+	if(Total_SOC < syspara_setting.SafeCap_Coe * 10)
 	{
-		if(Total_SOC < syspara_setting.SafeCap_Coe * 10)
+		if(Charge_flag == 0)
 		{
 			Charge_flag = 1;
-		}
-		else
-		{
-			if(Charge_flag == 1)
-			{
-				Charge_flag = 0;
-			}
 		}
 	}
 	else
@@ -1561,7 +1547,8 @@ void battco::Batt_CoPara()
 	//退出待机
 	if(standby_flag == 1)
 	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10)
+		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 || 
+			Total_SOC <= syspara_setting.SafeCap_Coe * 10)
 		{
 		}
 		else
@@ -1703,7 +1690,7 @@ void battco::SOC_cal()
 
 u8 SettingValue = 0;
 
-char OverCurLimitI()
+u8 OverCurLimitI()
 {
 		u16 Prilimit = 0;
 		u8 overflag = 0;
@@ -1725,7 +1712,7 @@ char OverCurLimitI()
 			}
 		}
 		
-		if ((*(u16 *)&gpSysData[USER_CURR]) * 10 > Prilimit && *(u16 *)&gpSysData[USER_CURR] < 15000 && Prilimit != 0) // 负载电流超过当前优先级+prinum放电限流值
+		if ((*(u16 *)&gpSysData[USER_CURR]) * 10 > Prilimit && *(u16 *)&gpSysData[USER_CURR] < 15000 && Prilimit != 0) // gpSysData[USER_CURR] < 15000 是为了防止小于0强转的值很大
 		{
 			overflag = 1;
 		}
@@ -1774,13 +1761,13 @@ void battco::CalBattCap()
 					if(((capCalPara.ActualValue >> i) & 0x01) != 1)
 					{
 						capCalPara.ActualValue = capCalPara.SetDCDCStatus | (u8)1 << i;
-						Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
-						Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
+						// Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+						// Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
 					}
 				}
 				else if(((capCalPara.SetDCDCStatus >> i) & 0x01) == 1 && BattNuFlag[i] == 0)
 				{
-					capCalPara.ActualValue = capCalPara.SetDCDCStatus &(~ ((u8)1 << i));
+					// capCalPara.ActualValue = capCalPara.SetDCDCStatus &(~ ((u8)1 << i));
 					
 					//出核容失败告警
 					if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
@@ -1811,6 +1798,7 @@ void battco::CalBattCap()
 						//设置放电，开始核容
 						// Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
 						// Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
+						//母排上限设置不正确
 						Set_UpLimitBus();
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);	
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
@@ -1829,8 +1817,9 @@ void battco::CalBattCap()
 						//设置待机
 						if(gCoBattPara.gCoBattId[i].DCMode != 0 && gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
 						{
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
 							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
+							
 							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 						}
@@ -1842,8 +1831,9 @@ void battco::CalBattCap()
 					if(!(gCoBattPara.gCoBattId[i].Charge_LimitI == 50 && gCoBattPara.gCoBattId[i].DCMode == 0))
 					{
 						//设置待机
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
+						
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 					}
@@ -1955,6 +1945,7 @@ void battco::CalBattCap()
 		}
 		else
 		{
+			//放电到深度系数以下不会待机
 			Batt_DisChargeCo();
 		}		
 	}
@@ -1992,6 +1983,11 @@ void battco::cycleCapCalJudge()
 	else
 	{
 		StartTime = 0;  //切换模式，重新计时
+	}
+
+	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+	{
+		cycleStart = 1;
 	}
 }
 	

@@ -1754,6 +1754,7 @@ void GetIncomeAnalyse_30(Screen *pCurrentScreen)
 	
 }
 extern Item *pCAPCALMenu;			  // 核容参数页
+extern u8 CurrentVGet_FLag;
 void SetCapCalPara(Screen *pCurrentScreen)
 {
 	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 核容模式
@@ -1797,6 +1798,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 						u8 i = gbattco.Deal_OnlineFun(j);
 						capCalPara.SetDCDCStatus |= 1 << i;
 					}
+					CurrentVGet_FLag = 0;
 				}
 				else if(capCalPara.MannualAllStatus == ALLMODE_OFF)
 				{
@@ -1859,6 +1861,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					else if(pdisDisPlayData[3+i] == 1)
 					{
 						capCalPara.SetDCDCStatus |= (1<<i);
+						CurrentVGet_FLag = 0;
 					}
 					pgh52c0->savePara(&capCalPara.SetDCDCStatus); // 保存单个DCDC核容标志
 					break;
