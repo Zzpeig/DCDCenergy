@@ -228,7 +228,7 @@ bool battco::SetDisCharge()
 		}
 	}
 
-	if(cycleStart == 1 && DischargeStart == 1)//周期核容 
+	if(DischargeStart == 1)//周期核容 
 	{
 		if(gCoBattPara.DisCharge_Mode==0 )//共放模式
 		{
@@ -978,8 +978,6 @@ void battco::SetCharge()
 				}
 				if (gCoBattPara.gCoBattId[i].Charge_priority == ChargePri_Now) // 该充电优先级下的电池
 				{
-					if(BattNuFlag[i]==1)
-					{
 						if (gCoBattPara.gCoBattId[i].Batt_SOC >= 800 && ALLE_FLag == 0) // 充到80切下一个电池
 						{
 							Change_FLAG[i] = 1;
@@ -1012,11 +1010,6 @@ void battco::SetCharge()
 								pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 							}
 						}
-					}
-					else
-					{
-						Change_FLAG[i] = 1;
-					}
 				}
 				else // 不是该优先级下
 				{
@@ -1868,9 +1861,8 @@ void battco::CalBattCap()
 		if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode && DischargeStart == 0)
 		{
 			Batt_ChargeCo();
-			cycleStart = 1;
 		}
-		else if((SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && cycleStart == 1)|| DischargeStart == 1)
+		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode || DischargeStart == 1)
 		{
 			// if(capCalPara.SetDCDCStatus == capCalPara.ActualValue)
 			// {
@@ -1942,11 +1934,6 @@ void battco::CalBattCap()
 				DischargeStart = 1;
 				Batt_DisChargeCo();
 			}	
-		}
-		else
-		{
-			//放电到深度系数以下不会待机
-			Batt_DisChargeCo();
 		}		
 	}
 }
@@ -1966,28 +1953,26 @@ void battco::cycleCapCalJudge()
 		//周期到达时
 		if(capCalPara.CycleTime <= (gtimeCount1s + timeControl - StartTime) / DAY_SECOND && (s16)(gtimeCount1s + timeControl - StartTime) > 0 && capCalPara.SetDCDCStatus == 0)
 		{
-			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+			if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
 			{
-				u8 i = Deal_OnlineFun(j_num);
-				if (i == 0xFF)
+				for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 				{
-					continue;
+					u8 i = Deal_OnlineFun(j_num);
+					if (i == 0xFF)
+					{
+						continue;
+					}
+					capCalPara.SetDCDCStatus |= (1 << i);
+					capCalPara.ActualValue |= (1 << i);
 				}
-				capCalPara.SetDCDCStatus |= (1 << i);
-				capCalPara.ActualValue |= (1 << i);
+				pgh52c0->savePara(&capCalPara.SetDCDCStatus);
+				pgh52c0->savePara(&capCalPara.ActualValue);
 			}
-			pgh52c0->savePara(&capCalPara.SetDCDCStatus);
-			pgh52c0->savePara(&capCalPara.ActualValue);
 		}
 	}
 	else
 	{
 		StartTime = 0;  //切换模式，重新计时
-	}
-
-	if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
-	{
-		cycleStart = 1;
 	}
 }
 	
@@ -2064,7 +2049,6 @@ void battco::calCapJudge()
 		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.SetDCDCStatus = 0;
-			cycleStart = 0;
 			DischargeStart = 0;
 			pgh52c0->savePara(&capCalPara.SetDCDCStatus, 1);
 			StartTime = 0; //核容退出，下回周期重新计时
@@ -2194,13 +2178,13 @@ void battco::Batt_Co()
 		}
 		else
 		{
-			if(Charge_flag == 1)
+			if(capCalPara.SetDCDCStatus == 0 && capCalPara.ActualValue == 0) //有市电 无核容
 			{
-				Batt_ChargeCo();		//市电回充
-			}
-			else
-			{
-				if(capCalPara.SetDCDCStatus == 0 && capCalPara.ActualValue == 0) //有市电 无核容
+				if(Charge_flag == 1)
+				{
+					Batt_ChargeCo();		//市电回充
+				}
+				else
 				{
 					if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag == 0) // 放电
 					{
@@ -2211,11 +2195,11 @@ void battco::Batt_Co()
 						Batt_ChargeCo();
 					}
 				}
-				else
-				{
-					calCapJudge(); 
-				}
-			}		
+			}
+			else
+			{
+				calCapJudge(); 
+			}	
 		}
 	}
 	// 每隔六分写入EEPROM中
