@@ -176,7 +176,7 @@ extern u8 delayStart_Flag;
 extern u8 gu16_DownTime;
 extern u8 DownFlag;
 extern u8 Alarm_Flag[DCDC_NUM];
-extern u8 Soc_Delay[DCDC_NUM];
+// extern u8 Soc_Delay[DCDC_NUM];
 extern u8 Overtime;
 extern u8 OverLimt_Flag;
 extern u8 ShutDown_Delay;

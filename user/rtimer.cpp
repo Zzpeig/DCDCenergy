@@ -62,10 +62,10 @@ extern "C"
 				continue;
 			}
 
-			if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V - 200 && BattI[DCbuf[i]] < 100 && Soc_Delay[i] > 0) // Î¬³ÖÂúµç×´Ì¬30S
-			{
-				Soc_Delay[i]--;
-			}
+			// if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V - 200 && BattI[DCbuf[i]] < 100 && Soc_Delay[i] > 0) // Î¬³ÖÂúµç×´Ì¬30S
+			// {
+			// 	Soc_Delay[i]--;
+			// }
 		}
 
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)

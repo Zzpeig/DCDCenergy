@@ -1795,6 +1795,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					{
 						u8 i = gbattco.Deal_OnlineFun(j);
 						capCalPara.SetDCDCStatus |= 1 << i;
+						BattNuFlag[i] = 0;
 					}
 					CurrentVGet_FLag = 0;
 				}
@@ -1803,7 +1804,6 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					for(u8 j=0;j < pModule->m_batdcCount;j++)
 					{
 						u8 i = gbattco.Deal_OnlineFun(j);
-						BattNuFlag[i] = 0;
 						capCalPara.SetDCDCStatus &= ~(1 << i);
 					}
 				}
@@ -1853,12 +1853,12 @@ void SetCapCalPara(Screen *pCurrentScreen)
 					if(pdisDisPlayData[3+i] == 0)
 					{
 						capCalPara.SetDCDCStatus &= ~(1<<i);
-						BattNuFlag[i] = 0;
 					}
 					else if(pdisDisPlayData[3+i] == 1)
 					{
 						capCalPara.SetDCDCStatus |= (1<<i);
 						CurrentVGet_FLag = 0;
+						BattNuFlag[i] = 0;
 					}
 					pgh52c0->savePara(&capCalPara.SetDCDCStatus); // 保存单个DCDC核容标志
 					break;
