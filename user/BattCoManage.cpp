@@ -108,7 +108,7 @@ u8 battco::Deal_OnlineFun(u8 num)
 }
 
 /*status : MODULE_0N 0 / MODULE_0FF 1
-  type : 0 broad / 1 num
+  type : 0 board / 1 num
 */
 bool battco::RecControl(u8 status, u8 type)
 {
@@ -1196,8 +1196,6 @@ void battco::SetCharge()
 							}
 						}
 					}
-
-					
 				}
 				else // 不是该优先级下
 				{
@@ -1209,7 +1207,6 @@ void battco::SetCharge()
 				}
 			}
 		}
-
 	} 
 }
 
@@ -1230,44 +1227,44 @@ void battco::SetStandby()
 			continue;
 		}
 		
-			if(gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp)
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
-				gCoBattPara.gCoBattId[i].Charge_LimitI = I_tmp;
-				pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-			}
+		if(gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp)
+		{
+			pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
+			gCoBattPara.gCoBattId[i].Charge_LimitI = I_tmp;
+			pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+		}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 0) // 如果是充电模式
+		if (gCoBattPara.gCoBattId[i].DCMode == 0) // 如果是充电模式
+		{
+			Charge_num++;
+			if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
 			{
-				Charge_num++;
-				if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+				if(gtimeCount1s - pre_Sectime > 1)
 				{
-					if(gtimeCount1s - pre_Sectime > 1)
+					pre_Sectime = gtimeCount1s;
+					cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
+					if(cur_busv - pre_Busv < 5)
 					{
-						pre_Sectime = gtimeCount1s;
-						cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
-						if(cur_busv - pre_Busv < 5)
-						{
-							static u8 Count = 2;
-							if(Count-- != 0)
-							{
-								pre_Busv = cur_busv;
-							}
-							else
-							{
-								Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
-								ModeSwitch_Flag = 1;
-								pre_Busv = 0;
-								Count = 2;
-							}
-						}
-						else
+						static u8 Count = 2;
+						if(Count-- != 0)
 						{
 							pre_Busv = cur_busv;
 						}
+						else
+						{
+							Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
+							ModeSwitch_Flag = 1;
+							pre_Busv = 0;
+							Count = 2;
+						}
+					}
+					else
+					{
+						pre_Busv = cur_busv;
 					}
 				}
 			}
+		}
 	}
 }
 
@@ -1281,7 +1278,7 @@ void battco::Batt_ChargeCo()
 	DisChargePri_Now = 1;
 	Downtime = PullDownTime; // 半小时
 
-	// 要避免一直设置！！！
+	u8 count = 0;
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
@@ -1303,16 +1300,6 @@ void battco::Batt_ChargeCo()
 				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ACT_BATT);
 				pcanruleln->GetDCDC_Para(0, GET_STATUS);
 			}
-		}
-	}
-
-	u8 count = 0;
-	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-	{
-		u8 i = Deal_OnlineFun(j_num);
-		if (i == 0xFF)
-		{
-			continue;
 		}
 
 		// Open RecModule
