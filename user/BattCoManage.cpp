@@ -170,6 +170,7 @@ bool battco::SetDisCharge()
 	u8 Nu_OverLimitflag = 0;
 	u32 NuTotal_limit = 0;
 	u32 PriNu_limit = 0;
+	u8 dcdcRightStatusNum = 0;
 	if (gCoBattPara.DisCharge_Mode == 1)
 	{
 		// 超放电限流值处理
@@ -533,6 +534,10 @@ bool battco::SetDisCharge()
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
 					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 				}
+				else
+				{
+					dcdcRightStatusNum++;
+				}
 
 				if(gCoBattPara.gCoBattId[i].DCMode == 1)
 				{
@@ -552,22 +557,22 @@ bool battco::SetDisCharge()
 			{
 				if (gCoBattPara.gCoBattId[i].DisCharge_priority > DisChargePri_Now + Pri_Num)
 				{
-					if (gCoBattPara.gCoBattId[i].Charge_LimitI != 50) // 充电限流设置成0.5A
+					if (gCoBattPara.gCoBattId[i].Charge_LimitI != 50 || gCoBattPara.gCoBattId[i].DCMode != 0) // 充电限流设置成0.5A
 					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
-						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+						if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+						}
+						if (gCoBattPara.gCoBattId[i].DCMode != 0) // 设置充电模式
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
+							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+						}
 					}
-
-					if (gCoBattPara.gCoBattId[i].DCMode != 0) // 设置充电模式
+					else
 					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
-						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-					}
-
-					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
-					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-						pcanruleln->GetDCDC_Para(0, GET_STATUS);
+						dcdcRightStatusNum++;
 					}
 				}
 
@@ -577,22 +582,30 @@ bool battco::SetDisCharge()
 					if (gCoBattPara.gCoBattId[i].DCMode != 1)
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
-
 						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 						break;
 					}
-
-					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+					else
 					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-						pcanruleln->GetDCDC_Para(0, GET_STATUS);
+						dcdcRightStatusNum++;
 					}
+				}
+
+				if(dcdcRightStatusNum == pModule->m_batdcCount)
+				{
+					return true;
+				}
+
+				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+				{
+					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+					pcanruleln->GetDCDC_Para(0, GET_STATUS);
 				}
 			}
 		}
 	}
 
-	return true;
+	return false;
 }
 
 // 计算相关充电数据SOC
