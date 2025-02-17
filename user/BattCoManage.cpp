@@ -69,7 +69,6 @@ u16 Cur_BusV = 0;
 u8 ModeSwitch_Flag = 0;
 u8 CurrentVGet_FLag = 0;
 u8 setFromYdtFlag = 0;		//上行协议单点设置核容
-extern u8 RecStatus_Flag;
 
 extern u16 Total_SOC;
 u32 Remain_Cap = 0;
@@ -483,69 +482,120 @@ bool battco::SetDisCharge()
 			}
 		}
 	}
-	else if (gCoBattPara.DisCharge_Mode == 0) // 手动/自动共放模式
+	else 
 	{
-		u8 Charge_num = 0;
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		if(gCoBattPara.DisCharge_Mode == 0)
 		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xff)
+			u8 Charge_num = 0;
+			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
-				continue;
-			}
-
-			if (gCoBattPara.gCoBattId[i].DCMode != 1) // 不是放电模式的话继续设置
-			{
-				pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
-				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-			}
-			if(gCoBattPara.gCoBattId[i].DCMode == 1)
-			{
-				Charge_num++;
-				if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
+				u8 i = Deal_OnlineFun(j_num);
+				if (i == 0xff)
 				{
-					Cur_BusV = UplimitV;
-					ModeSwitch_Flag = 1;
+					continue;
 				}
 
-				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
+				if (gCoBattPara.gCoBattId[i].DCMode != 1) // 不是放电模式的话继续设置
 				{
-					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-					pcanruleln->GetDCDC_Para(0, GET_STATUS);
-				}
-			}
-		}
-	}
-	else if (gCoBattPara.DisCharge_Mode == 1) // 优先放电模式
-	{
-
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xff)
-			{
-				continue;
-			}
-			if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && gCoBattPara.gCoBattId[i].Batt_SOC != 0) // 优先级   SOC=0的不设置
-			{
-				// 设置放电模式
-				if (gCoBattPara.gCoBattId[i].DCMode != 1)
-				{
-					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
+					pcanruleln->SetDCDC_Para(0, 0, SET_DISCHARGE);				
 					pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 				}
-				else
-				{
-					dcdcRightStatusNum++;
-				}
-
 				if(gCoBattPara.gCoBattId[i].DCMode == 1)
 				{
-					if(ModeSwitch_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+					Charge_num++;
+					if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
 					{
 						Cur_BusV = UplimitV;
 						ModeSwitch_Flag = 1;
 					}
+
+					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
+					{
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+						pcanruleln->GetDCDC_Para(0, GET_STATUS);
+					}
+				}
+			}
+		}
+		else if (gCoBattPara.DisCharge_Mode == 1) // 优先放电模式
+		{
+			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+			{
+				u8 i = Deal_OnlineFun(j_num);
+				if (i == 0xff)
+				{
+					continue;
+				}
+				if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && gCoBattPara.gCoBattId[i].Batt_SOC != 0) // 优先级   SOC=0的不设置
+				{
+					// 设置放电模式
+					if (gCoBattPara.gCoBattId[i].DCMode != 1)
+					{
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
+						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+					}
+					else
+					{
+						dcdcRightStatusNum++;
+					}
+
+					if(gCoBattPara.gCoBattId[i].DCMode == 1)
+					{
+						if(ModeSwitch_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+						{
+							Cur_BusV = UplimitV;
+							ModeSwitch_Flag = 1;
+						}
+						if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
+							pcanruleln->GetDCDC_Para(0, GET_STATUS);
+						}
+					}
+				}
+				else // 非该优先级下的模块
+				{
+					if (gCoBattPara.gCoBattId[i].DisCharge_priority > DisChargePri_Now + Pri_Num)
+					{
+						if (gCoBattPara.gCoBattId[i].Charge_LimitI != 50 || gCoBattPara.gCoBattId[i].DCMode != 0) // 充电限流设置成0.5A
+						{
+							if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+							{
+								pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
+								pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+							}
+							if (gCoBattPara.gCoBattId[i].DCMode != 0) // 设置充电模式
+							{
+								pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
+								pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+							}
+						}
+						else
+						{
+							dcdcRightStatusNum++;
+						}
+					}
+
+					if (gCoBattPara.gCoBattId[i].DisCharge_priority <= DisChargePri_Now + Pri_Num)
+					{
+						// 设置放电模式
+						if (gCoBattPara.gCoBattId[i].DCMode != 1)
+						{
+							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
+							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+							break;
+						}
+						else
+						{
+							dcdcRightStatusNum++;
+						}
+					}
+
+					if(dcdcRightStatusNum == pModule->m_batdcCount)
+					{
+						return true;
+					}
+
 					if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
 					{
 						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
@@ -553,58 +603,8 @@ bool battco::SetDisCharge()
 					}
 				}
 			}
-			else // 非该优先级下的模块
-			{
-				if (gCoBattPara.gCoBattId[i].DisCharge_priority > DisChargePri_Now + Pri_Num)
-				{
-					if (gCoBattPara.gCoBattId[i].Charge_LimitI != 50 || gCoBattPara.gCoBattId[i].DCMode != 0) // 充电限流设置成0.5A
-					{
-						if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
-						{
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 50, SET_LIM_I);
-							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-						}
-						if (gCoBattPara.gCoBattId[i].DCMode != 0) // 设置充电模式
-						{
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_CHARGE);
-							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-						}
-					}
-					else
-					{
-						dcdcRightStatusNum++;
-					}
-				}
-
-				if (gCoBattPara.gCoBattId[i].DisCharge_priority <= DisChargePri_Now + Pri_Num)
-				{
-					// 设置放电模式
-					if (gCoBattPara.gCoBattId[i].DCMode != 1)
-					{
-						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
-						pcanruleln->GetDCDC_Para(0, GET_DCMODE);
-						break;
-					}
-					else
-					{
-						dcdcRightStatusNum++;
-					}
-				}
-
-				if(dcdcRightStatusNum == pModule->m_batdcCount)
-				{
-					return true;
-				}
-
-				if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 3000) && DCDConoff[DCbuf[i]] != 0) // 关机就开机  增加压差指令的问题： 会出现未到截止电压电池也开不起来
-				{
-					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_ONOFF);
-					pcanruleln->GetDCDC_Para(0, GET_STATUS);
-				}
-			}
 		}
 	}
-
 	return false;
 }
 
@@ -772,32 +772,6 @@ void battco::Deal_PriSwit(u8 Dtype)
 	}
 }
 
-bool stable_busV(u16* return_busV)
-{
-	static u16 pre_busv = 0;
-	if(*return_busV - pre_busv < 5)
-	{
-		static u8 count = 2;
-		if(count-- != 0)
-		{
-			pre_busv = *return_busV;
-			return false;
-		}
-		else
-		{
-			*return_busV = *(u16 *)&gpSysData[DCVOLTAGE];
-			pre_busv = 0;
-			count = 2;
-			return true;
-		}
-	}
-	else
-	{
-		pre_busv = *return_busV;
-		return false;
-	}
-}
-
 u16 static_busV = 0;
 extern u8 changeflag;
 void battco::Set_UpLimitBus()
@@ -814,8 +788,7 @@ void battco::Set_UpLimitBus()
 	
 	if(static_busV != 0)
 	{
-		u16 tmpUpLimitBusV = 0;
-		UplimitV = (static_busV + syspara_setting.Dis_Vol_Diff * 10); //100
+		u16 tmpUpLimitBusV = (static_busV + syspara_setting.Dis_Vol_Diff * 10); //100
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = Deal_OnlineFun(j_num);
@@ -824,31 +797,22 @@ void battco::Set_UpLimitBus()
 				continue;
 			}
 
-			if (UplimitV <= syspara_setting.MAXDV && UplimitV >= syspara_setting.MINDV + 100)
+			if (tmpUpLimitBusV <= syspara_setting.MAXDV && tmpUpLimitBusV >= syspara_setting.MINDV + 100)
 			{
-				if(gDCDC_para[i].BusMax_V != UplimitV * 10)
-				{
-					tmpUpLimitBusV = UplimitV * 10;
-				}
+				UplimitV = tmpUpLimitBusV * 10;
 			}
-			else if (UplimitV > syspara_setting.MAXDV)
+			else if (tmpUpLimitBusV > syspara_setting.MAXDV)
 			{
-				if(gDCDC_para[i].BusMax_V != syspara_setting.MAXDV * 10)
-				{
-					tmpUpLimitBusV = syspara_setting.MAXDV * 10;
-				}
+				UplimitV = syspara_setting.MAXDV * 10;
 			}
-			else if (UplimitV < syspara_setting.MINDV)
+			else if (tmpUpLimitBusV < syspara_setting.MINDV)
 			{
-				if(gDCDC_para[i].BusMax_V != syspara_setting.MINDV * 10)
-				{
-					tmpUpLimitBusV = syspara_setting.MAXDV * 10 + 1000;
-				}
+				UplimitV = syspara_setting.MAXDV * 10 + 1000;
 			}
 
-			if (tmpUpLimitBusV != gDCDC_para[i].BusMax_V || changeflag)
+			if (UplimitV * 10 != gDCDC_para[i].BusMax_V || changeflag)
 			{
-				pcanruleln->SetDCDC_Para(0, tmpUpLimitBusV, SET_MAX_V);
+				pcanruleln->SetDCDC_Para(0, UplimitV, SET_MAX_V);
 				pcanruleln->GetDCDC_Para(0, SET_MAX_V);
 				changeflag = 0;
 				break;
@@ -917,15 +881,6 @@ void battco::Batt_DisChargeCo()
 					{
 						DChange_FLAG[i] = 1;
 					}
-					// else if (BattV[DCbuf[i]] * 10 < gDCDC_para[i].BatMin_V + debugControlBattMinV && DCDConoff[DCbuf[i]] != 0) // 关机并且小于截止电压＋回差则认为SOC=0;
-					// {
-					// 	DChange_FLAG[i] = 1;
-					// }
-					//							else if(gCoBattPara.gCoBattId[i].Batt_SOC==0)	//如果放空了，切换优先级 因为告警消除后会从优先级1开始
-					//							{
-					//								DChange_FLAG[i]=1;
-					//							}
-					// 如果放空了，切换优先级 因为告警消除后会从优先级1开始
 				}
 			}
 		}
@@ -1050,6 +1005,7 @@ void battco::SetCharge()
 	{
 		if(gCoBattPara.Charge_Mode == 0) // 共充
 		{
+			u8 Charge_num = 0;
 			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
 				u8 i = Deal_OnlineFun(j_num);
@@ -1070,34 +1026,32 @@ void battco::SetCharge()
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
 					pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 				}
-
-				if (gCoBattPara.gCoBattId[i].DCMode == 0)
+				
+				Charge_num++;
+				if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
 				{
-					if(ModeSwitch_Flag == 0 && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+					if(gtimeCount1s - pre_sectime > 1)
 					{
-						if(gtimeCount1s - pre_sectime > 1)
+						pre_sectime = gtimeCount1s;
+						cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
+						if(cur_busv - pre_busv < 5)
 						{
-							pre_sectime = gtimeCount1s;
-							cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
-							if(cur_busv - pre_busv < 5)
-							{
-								static u8 count = 2;
-								if(count-- != 0)
-								{
-									pre_busv = cur_busv;
-								}
-								else
-								{
-									Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
-									ModeSwitch_Flag = 1;
-									pre_busv = 0;
-									count = 2;
-								}
-							}
-							else
+							static u8 count = 2;
+							if(count-- != 0)
 							{
 								pre_busv = cur_busv;
 							}
+							else
+							{
+								Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
+								ModeSwitch_Flag = 1;
+								pre_busv = 0;
+								count = 2;
+							}
+						}
+						else
+						{
+							pre_busv = cur_busv;
 						}
 					}
 				}
@@ -1105,6 +1059,7 @@ void battco::SetCharge()
 		}
 		else if (gCoBattPara.Charge_Mode == 1) // 优先充
 		{
+			u8 Charge_num = 0;
 			for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 			{
 				u8 i = Deal_OnlineFun(j_num);
@@ -1114,7 +1069,6 @@ void battco::SetCharge()
 				}
 				if (gCoBattPara.gCoBattId[i].Charge_priority == ChargePri_Now) // 该充电优先级下的电池
 				{
-					
 					if (gCoBattPara.gCoBattId[i].Batt_SOC >= 800 && ALLE_FLag == 0) // 充到80切下一个电池
 					{
 						Change_FLAG[i] = 1;
@@ -1138,74 +1092,69 @@ void battco::SetCharge()
 						Change_FLAG[i] = 1;
 					}
 					
-					if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // 小于电池测上限电压才设置充电
+					if (((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
+						(Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
+						(Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)))
 					{
-						if (((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-							(Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-							(Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)))
+						if(Pho_ExcessPower_ChargeCur[i] > 0 && Pho_ExcessPower_ChargeCur[i] != gCoBattPara.gCoBattId[i].Charge_LimitI  / 100)
 						{
-							if(Pho_ExcessPower_ChargeCur[i] > 0 && Pho_ExcessPower_ChargeCur[i] != gCoBattPara.gCoBattId[i].Charge_LimitI  / 100)
+							I_tmp = Pho_ExcessPower_ChargeCur[i] * 100;
+						}
+						else if(Pho_ExcessPower_ChargeCur[i] == 0)
+						{
+							
+							if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
 							{
-								I_tmp = Pho_ExcessPower_ChargeCur[i] * 100;
+								I_tmp = 50;
 							}
-							else if(Pho_ExcessPower_ChargeCur[i] == 0)
+							else
 							{
-								
-								if(gCoBattPara.gCoBattId[i].Charge_LimitI != 50)
+								continue;
+							}
+						}
+						
+					}
+					else
+					{
+						I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].BattEle / 10 * 10; // 协议只能保存到一位小数，所以/10舍去末尾，再放大10倍
+					}
+	
+					if (I_tmp > 10000 && gCoBattPara.gCoBattId[i].Charge_LimitI != 10000)
+					{
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
+						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+					}
+					else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp != 0)
+					{
+						pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
+						pcanruleln->GetDCDC_Para(0, SET_LIM_I);
+					}
+
+					Charge_num++;
+					if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
+					{
+						if(gtimeCount1s - pre_sectime > 1)
+						{
+							pre_sectime = gtimeCount1s;
+							cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
+							if(cur_busv - pre_busv < 5)
+							{
+								static u8 count = 2;
+								if(count-- != 0)
 								{
-									I_tmp = 50;
+									pre_busv = cur_busv;
 								}
 								else
 								{
-									continue;
+									Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
+									ModeSwitch_Flag = 1;
+									pre_busv = 0;
+									count = 2;
 								}
 							}
-							
-						}
-						else
-						{
-							I_tmp = gCoBattPara.gCoBattId[i].Charge_Count * gCoBattPara.gCoBattId[i].BattEle / 10 * 10; // 协议只能保存到一位小数，所以/10舍去末尾，再放大10倍
-						}
-		
-						if (I_tmp > 10000 && gCoBattPara.gCoBattId[i].Charge_LimitI != 10000)
-						{
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 10000, SET_LIM_I);
-							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-						}
-						else if (gCoBattPara.gCoBattId[i].Charge_LimitI != I_tmp && I_tmp != 0)
-						{
-							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, I_tmp, SET_LIM_I);
-							pcanruleln->GetDCDC_Para(0, SET_LIM_I);
-						}
-
-						if (gCoBattPara.gCoBattId[i].DCMode == 0)
-						{
-							if(ModeSwitch_Flag == 0 && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+							else
 							{
-								if(gtimeCount1s - pre_sectime > 1)
-								{
-									pre_sectime = gtimeCount1s;
-									cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
-									if(cur_busv - pre_busv < 5)
-									{
-										static u8 count = 2;
-										if(count-- != 0)
-										{
-											pre_busv = cur_busv;
-										}
-										else
-										{
-											Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
-											ModeSwitch_Flag = 1;
-											pre_busv = 0;
-											count = 2;
-										}
-									}
-									else
-									{
-										pre_busv = cur_busv;
-									}
-								}
+								pre_busv = cur_busv;
 							}
 						}
 					}
@@ -1247,34 +1196,31 @@ void battco::SetStandby()
 			pcanruleln->GetDCDC_Para(0, SET_LIM_I);
 		}
 
-		if (gCoBattPara.gCoBattId[i].DCMode == 0) // 如果是充电模式
+		Charge_num++;
+		if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
 		{
-			Charge_num++;
-			if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && RecStatus_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+			if(gtimeCount1s - pre_Sectime > 1)
 			{
-				if(gtimeCount1s - pre_Sectime > 1)
+				pre_Sectime = gtimeCount1s;
+				cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
+				if(cur_busv - pre_Busv < 5)
 				{
-					pre_Sectime = gtimeCount1s;
-					cur_busv = *(u16 *)&gpSysData[DCVOLTAGE];
-					if(cur_busv - pre_Busv < 5)
-					{
-						static u8 Count = 2;
-						if(Count-- != 0)
-						{
-							pre_Busv = cur_busv;
-						}
-						else
-						{
-							Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
-							ModeSwitch_Flag = 1;
-							pre_Busv = 0;
-							Count = 2;
-						}
-					}
-					else
+					static u8 Count = 2;
+					if(Count-- != 0)
 					{
 						pre_Busv = cur_busv;
 					}
+					else
+					{
+						Cur_BusV = *(u16 *)&gpSysData[DCVOLTAGE];
+						ModeSwitch_Flag = 1;
+						pre_Busv = 0;
+						Count = 2;
+					}
+				}
+				else
+				{
+					pre_Busv = cur_busv;
 				}
 			}
 		}
@@ -1324,9 +1270,9 @@ void battco::Batt_ChargeCo()
 				{
 					pcanruleln->SetDCDC_Para(0, 50, SET_LIM_I);
 				}
-				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
 				pcanruleln->SetDCDC_Para(0, 0, SET_CHARGE); // 广播设置充电模式，避免出现在充电逻辑下有放电模式
-				
+				pcanruleln->GetDCDC_Para(0, GET_DCMODE);
+
 				return;
 			}
 		}
@@ -1561,6 +1507,21 @@ void battco::Batt_CoPara()
 		else
 		{
 			standby_flag = 0;
+		}
+	}
+
+	// 每隔六分写入EEPROM中
+	if (gu16_E2Ptime == 0)
+	{
+		gu16_E2Ptime = 360;
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 		}
 	}
 }
@@ -2199,16 +2160,21 @@ void battco::PowerJudge()
 	}
 }
 
+void battco::ParaManagement()
+{
+	Batt_CoPara();
+	SOC_cal();
+	Light_Control();
+	PowerJudge();
+	cycleCapCalJudge();
+}
+
 void battco::Batt_Co()
 {
+	ParaManagement();
+
 	if (pModule->m_batdcCount > 0) // 双向DCDC在线数>0
 	{
-		Batt_CoPara(); // 电池共管参数设置
-		SOC_cal();
-		Light_Control();
-		PowerJudge();
-		cycleCapCalJudge();
-
 		if(gAcFlag == 0)
 		{
 			if(Pho_ExcessPower_Charge_Flag == NORMAL_MODEL)
@@ -2244,20 +2210,6 @@ void battco::Batt_Co()
 			{
 				calCapJudge(); 
 			}	
-		}
-	}
-	// 每隔六分写入EEPROM中
-	if (gu16_E2Ptime == 0)
-	{
-		gu16_E2Ptime = 360;
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = Deal_OnlineFun(j_num);
-			if (i == 0xFF)
-			{
-				continue;
-			}
-			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 		}
 	}
 }

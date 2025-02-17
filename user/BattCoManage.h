@@ -47,6 +47,7 @@ public:
 	void PowerJudge();
 	void cycleCapCalJudge();
 	bool RecControl(u8 status, u8 type);
+	void ParaManagement();
 };
 
 typedef struct

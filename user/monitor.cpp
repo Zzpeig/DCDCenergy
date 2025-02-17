@@ -56,11 +56,6 @@ void Monitor::Init()
 	m_nolimitIflag = 1;
 }
 
-extern u8 standby_flag;
-extern u8 Charge_flag;
-extern u8 rec_module_flag;
-u8 RecStatus_Flag = 0; //0 开机 1关机
-
 void Monitor::MonitorOnTick(void *prule)
 {
 	static u8 isfirstar = 0;
