@@ -378,6 +378,16 @@ u8 setMenu(Item **ppItem)
 {
 	if (ppItem == &pCAPCALMenu)		//核容参数设置页面
 	{
+		memset(DcdcPhyArray, 0, DCDC_NUM);
+		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+		{
+			u8 i = gbattco.Deal_OnlineFun(j_num);
+			if (i == 0xFF)
+			{
+				continue;
+			}
+			DcdcPhyArray[i] = 1;
+		}
 		pCAPCALMenu = pdisPlayItem;
 		if(pCAPCALMenu != NULL)
 		{

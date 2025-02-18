@@ -1850,18 +1850,25 @@ void SetCapCalPara(Screen *pCurrentScreen)
 				if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[3+i] && genterflag == 1)
 				{
 					genterflag = 0;
-					if(pdisDisPlayData[3+i] == 0)
+					if(DcdcPhyArray[i] == 1)
 					{
-						capCalPara.SetDCDCStatus &= ~(1<<i);
+						if(pdisDisPlayData[3+i] == 0)
+						{
+							capCalPara.SetDCDCStatus &= ~(1<<i);
+						}
+						else if(pdisDisPlayData[3+i] == 1)
+						{
+							// 只让第一个开启核容的模块采集电压
+							if(capCalPara.SetDCDCStatus == 0)
+							{
+								CurrentVGet_FLag = 0;
+							}
+							capCalPara.SetDCDCStatus |= (1<<i);
+							BattNuFlag[i] = 0;
+						}
+						pgh52c0->savePara(&capCalPara.SetDCDCStatus); // 保存单个DCDC核容标志
+						break;
 					}
-					else if(pdisDisPlayData[3+i] == 1)
-					{
-						capCalPara.SetDCDCStatus |= (1<<i);
-						CurrentVGet_FLag = 0;
-						BattNuFlag[i] = 0;
-					}
-					pgh52c0->savePara(&capCalPara.SetDCDCStatus); // 保存单个DCDC核容标志
-					break;
 				}
 			}
 		}
