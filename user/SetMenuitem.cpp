@@ -1826,14 +1826,10 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12] && genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 1, 3650);
-		if(capCalPara.ActualValue == 0)
+		if(genterflag == 1)
 		{
-			if(genterflag == 1)
-			{
-				genterflag = 0;
-				capCalPara.CycleTime = *(u16 *)&pdisDisPlayData[12];
-				StartTime = 0;
-			}
+			genterflag = 0;
+			capCalPara.CycleTime = *(u16 *)&pdisDisPlayData[12];
 		}
 		pgh52c0->savePara(&capCalPara.CycleTime); // 周期时长
 	}

@@ -29,11 +29,6 @@ extern "C"
 			Overtime=5;		
 		}
 
-		if(delay_save > 0)
-		{
-			delay_save--;
-		}
-
 		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 		{
 			u8 i = gbattco.Deal_OnlineFun(j_num);
