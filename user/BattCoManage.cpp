@@ -8,19 +8,18 @@
 Co_BattPara gCoBattPara;
 DCDC_Para gDCDC_para[DCDC_NUM];
 battco gbattco;
-u8 SaveICflag[DCDC_NUM]={0};
+Queue<u8> priorityThatWarning;
+
 u8 switchStatus = 0; // off 1
 
 u8 BattStatusFlag[DCDC_NUM] = {0};	   // 电池状态  1：充满电   0：不满电
 s8 BattNuFlag[DCDC_NUM] = {0};		   // 核容完成标志位  -1:电流小导致核容失败   0:未核容过  	1:核容中   2:核容完成
 u8 NuFinshFlag[DCDC_NUM] = {0};		   // 该电池核容过一次 标志位
-u8 DisChargePri_tmp[DCDC_NUM] = {0};   // 电池放电优先级排序 Pri_tmp[序号]=优先级
-u8 ChargePri_tmp[DCDC_NUM] = {0};	   // 电池充电优先级排序 Pri_tmp[序号]=优先级
+
 u8 DisChargePri_Now = 1;			   // 当前放电优先级
 u8 ChargePri_Now = 1;				   // 当前充电优先级
 u32 DisChargeFirstEle[DCDC_NUM] = {0}; // 用于计算放电SOC 每计算SOC前更新此时电量
 u32 ChargeFirstEle[DCDC_NUM] = {0};	   // 用于计算充电SOC 每计算SOC前更新此时电量
-u32 BeginEle[DCDC_NUM] = {0};		   // 用于计算SOH放电前电量
 u8 Act_Flag = 0;					   // 主动核容标志位
 u8 DisCAPinit_flag[DCDC_NUM] = {0};
 u8 CAPinit_flag[DCDC_NUM] = {0};
@@ -34,12 +33,10 @@ u8 DCbuf[DCDC_NUM] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};		 // DCbu
 u8 Online_addr[DCDC_NUM] = {0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE, 0xFE}; // 避免与DCDC_addr=0xFF相同引起判断错误
 u8 gu8_Dcdcstatus;															 // 1363协议共管状态
 u32 gu32_DCDCstatu[DCDC_NUM] = {0};											 // 告警状态
-// u8 gu8_SetChargeNum[DCDC_NUM] = {0};										 // 设置充电模式次数
 u8 gu8_SetChargeNum = 0;
 u8 gu8_StatuFlag[DCDC_NUM] = {0};											 // 上电获取状态过一次
 u16 gu16_E2Ptime = 360;														 // 写入EEPROM倒计时
 float gs16_SOCtmp[DCDC_NUM] = {0};										     // 电池剩余电量
-// u8 gu8_GetINum[DCDC_NUM] = {0};												 // 获取电池电流次数 超过10次就不发送
 u8 gu8_Itime[DCDC_NUM] = {60, 60, 60, 60, 60, 60, 60, 60};					 // 核容时小电流计时一分钟
 u16 gu16_BACAP[DCDC_NUM] = {0};												 // 核容时放电容量
 u8 DCDC_List[2] = {1, DCDC_NUM};											 // 列表
@@ -91,6 +88,20 @@ u8 isPeriodReached = 0;
 extern u8 Pho_ExcessPower_Charge_Flag;
 
 u8 Pre_RecNum = 0;
+extern u8 DCDCLightFlag;
+// 位操作辅助函数
+bool isLightFlagSet(u8 physicalId){
+    return (DCDCLightFlag & (1 << physicalId)) != 0;
+}
+
+void setLightFlag(u8 physicalId) {
+    DCDCLightFlag |= (1 << physicalId);
+}
+
+void clearLightFlag(u8 physicalId) {
+    DCDCLightFlag &= ~(1 << physicalId);
+}
+
 // 找到在线的模块对应逻辑地址
 u8 battco::Deal_OnlineFun(u8 num)
 {
@@ -127,30 +138,29 @@ bool battco::RecControl(u8 status, u8 type)
 	{
 		return true;
 	}
-	else
+
+	u8 rec_count = 0;
+	for(u8 i=0; i< pcanruleln->m_MoudleAccCount; i++)
 	{
-		u8 rec_count = 0;
-		for(u8 i=0; i< pcanruleln->m_MoudleAccCount; i++)
+		if (typedata[i] == ACDC)
 		{
-			if (typedata[i] == ACDC)
+			if(REConoff[i] != status)
 			{
-				if(REConoff[i] != status)
+				pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
+				pcanruleln->SetModuleOnOff(type, status); // 打开所有整流模块
+				break;
+			}
+			else
+			{
+				rec_count++;
+				if(rec_count == pModule->m_smrCount)
 				{
-					pcanruleln->GetDCDC_Para(0, GET_STATUS, ACDC);
-					pcanruleln->SetModuleOnOff(type, status); // 打开所有整流模块
-					break;
-				}
-				else
-				{
-					rec_count++;
-					if(rec_count == pModule->m_smrCount)
-					{
-						return true;
-					}
+					return true;
 				}
 			}
 		}
 	}
+	
 	return false;
 }
 
@@ -688,9 +698,10 @@ void battco::Deal_PriSwit(u8 Dtype)
 			if (j_num == pModule->m_batdcCount - 1 && pri_flag == 1) // 如果最后一个j，还没退出证明该优先级下电池Change_FLAG都是1
 			{
 				memset(DChange_FLAG, 0, sizeof(DChange_FLAG));
-				if(MinPri + 1 > priorityThatWarning)
+				if(!priorityThatWarning.IsEmpty())
 				{
-					DisChargePri_Now = priorityThatWarning;
+					DisChargePri_Now = priorityThatWarning.top();
+					priorityThatWarning.pop();
 				}
 				else
 				{
@@ -747,9 +758,10 @@ void battco::Deal_PriSwit(u8 Dtype)
 			{
 				memset(Change_FLAG, 0, sizeof(Change_FLAG));
 
-				if(MinPri + 1 > priorityThatWarning)
+				if(!priorityThatWarning.IsEmpty())
 				{
-					ChargePri_Now = priorityThatWarning;
+					ChargePri_Now = priorityThatWarning.top();
+					priorityThatWarning.pop();
 				}
 				else
 				{
@@ -889,7 +901,7 @@ void battco::Batt_DisChargeCo()
 					}
 					else if (Alarm_Flag[i] == 1) // 有告警
 					{
-						priorityThatWarning = DisChargePri_Now;
+						priorityThatWarning.push(DisChargePri_Now);
 						DChange_FLAG[i] = 1;
 					}
 				}
@@ -902,7 +914,6 @@ void battco::Batt_DisChargeCo()
 extern u8 Pho_ExcessPower_Charge_Flag;
 extern s8 Pho_ExcessPower_ChargeCur[32];
 extern u32 gtimeCount1s;
-u8 priorityThatWarning = MinPri + 1;
 void battco::SetCharge()
 {
 	u16 *BattV = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);			 // 电池电压
@@ -1094,10 +1105,7 @@ void battco::SetCharge()
 
 					if (Alarm_Flag[i] == 1) // 有告警
 					{
-						if(ChargePri_Now < priorityThatWarning)
-						{
-							priorityThatWarning = ChargePri_Now
-						}
+						priorityThatWarning.push(ChargePri_Now);
 						Change_FLAG[i] = 1;
 					}
 					
@@ -1712,47 +1720,43 @@ void battco::SOC_cal()
 	}
 }
 
-u8 SettingValue = 0;
+u8 checkCurrentExceed(u16 totalLimit)
+{
+    const u16 userCurrent = *(u16*)&gpSysData[USER_CURR];
+    u16 MAX_CURRENT = 15000;
+
+    return (userCurrent * 10 > totalLimit) && 
+           (userCurrent < MAX_CURRENT) && 
+           (totalLimit != 0);
+}
 
 u8 OverCurLimitI()
 {
-		u16 Prilimit = 0;
-		u8 overflag = 0;
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+	u16 totalDischargeLimit = 0;
+
+	const u8 moduleCount = pModule->m_batdcCount;
+	for (u8 moduleIdx = 0; moduleIdx < moduleCount; ++moduleIdx)
+	{
+		const u8 batteryId = gbattco.Deal_OnlineFun(moduleIdx);
+		if (batteryId == INVALID_SLOT_ID)
 		{
-			u8 i_num = gbattco.Deal_OnlineFun(j_num);
-			if (i_num == 0xff)
+			continue;
+		}
+		if(((capCalPara.SetDCDCStatus >> batteryId) & 0x01) == 1)
+		{
+			//开启核容且符合核容条件的电池计算放电限流值
+			if(BattStatusFlag[batteryId] == 1 || ((capCalPara.ActualValue >> batteryId) & 0x01) == 1)
 			{
-				continue;
-			}
-			
-			if(((capCalPara.SetDCDCStatus >> i_num)&0x01) == 1)
-			{
-				//开启核容且符合核容条件的电池计算放电限流值
-				if(BattStatusFlag[i_num] == 1 || ((capCalPara.ActualValue >> i_num) & 0x01) == 1)
-				{
-					Prilimit += gCoBattPara.gCoBattId[i_num].Dis_LimitI; // 要先加完再判断
-				}
+				totalDischargeLimit += gCoBattPara.gCoBattId[batteryId].Dis_LimitI; // 要先加完再判断
 			}
 		}
-		
-		if ((*(u16 *)&gpSysData[USER_CURR]) * 10 > Prilimit && *(u16 *)&gpSysData[USER_CURR] < 15000 && Prilimit != 0) // gpSysData[USER_CURR] < 15000 是为了防止小于0强转的值很大
-		{
-			overflag = 1;
-		}
-		
-		return overflag;
+	}
+
+	return checkCurrentExceed(totalDischargeLimit);	
 }
+
 void battco::CalBattCap()
 {
-	/*开启核容，核容只会被异常打断，核容优先级仅此于停电，且核容开启时光伏不能进行充电*/
-	/*1、判断哪些电池要核容*/
-	/*2、判断这些电池是否能开启核容*/
-	/*3、无法开启，在手动核容中则中断，出告警，在周期核容中，则等待谷时将其充满*/
-	/*4、符合开启条件，放电*/
-	/*5、判断放电过程中是否出现打断，手动，被动*/
-	/*6、顺利进行，在截止电压+0.1V计算SOH*/
-	/*核容结束*/
 	u8 overLimitI = 0;
 	for(u8 j_num=0;j_num<pModule->m_batdcCount;j_num++)
 	{
@@ -2041,97 +2045,149 @@ void battco::cycleCapCalJudge()
 			isPeriodReached = 1;
 		}
 	}
-}
-	
-extern u8 DCDCLightFlag;
+}	
+
 u8 lightCount[DCDC_NUM] = {0};
+const s16 CURRENT_THRESHOLD = 100;
+const u8 LED_FLASH_DELAY_CYCLES = 4;
+
+void battco::resetFlashCounter(u8 moduleIdx) 
+{
+    lightCount[moduleIdx] = LED_FLASH_DELAY_CYCLES;
+}
+
+void battco::triggerLedFlash(u8 moduleIdx, u8 physicalId)
+{
+    const u8 canAddress = Online_addr[moduleIdx] + 1;
+    pcanruleln->SetDCDC_Para(canAddress, 2, SET__LED_FLASH);
+    setLightFlag(physicalId);
+}
+
+void battco::stopLedFlash(u8 moduleIdx, u8 physicalId)
+{
+    const u8 canAddress = Online_addr[moduleIdx] + 1;
+    pcanruleln->SetDCDC_Para(canAddress, 0, SET__LED_FLASH);
+    clearLightFlag(physicalId);
+}
+
+void battco::manageFlashDelay(u8 moduleIdx, u8 physicalId)
+{
+    if (lightCount[moduleIdx] > 0) {
+        lightCount[moduleIdx]--;
+    } else {
+        resetFlashCounter(moduleIdx);
+    }
+
+    if (lightCount[moduleIdx] == 0) {
+        triggerLedFlash(moduleIdx, physicalId);
+    }
+}
+
+void battco::handleUnstableCurrent(u8 moduleIdx, u8 physicalId)
+{
+    if (isLightFlagSet(physicalId)) {
+        stopLedFlash(moduleIdx, physicalId);
+    }
+}
+
+void battco::handleStableCurrent(u8 moduleIdx, u8 physicalId)
+{
+    if (!isLightFlagSet(physicalId)) {
+        manageFlashDelay(moduleIdx, physicalId);
+    }
+}
+
+bool battco::isCurrentStable(s16 current)
+{
+    return current > -CURRENT_THRESHOLD && current < CURRENT_THRESHOLD;
+}
+
+void battco::handleModuleLight(u8 moduleIdx, u8 physicalId, s16 current) 
+{
+    if (isCurrentStable(current)) {
+        handleStableCurrent(moduleIdx, physicalId);
+    } else {
+        handleUnstableCurrent(moduleIdx, physicalId);
+    }
+}
+
+void battco::processNormalMode(const s16* battCurrents, u8 moduleCount) 
+{
+    for (u8 moduleIdx = 0; moduleIdx < moduleCount; ++moduleIdx) {
+        const u8 physicalId = Deal_OnlineFun(moduleIdx);
+		if (DCbuf[moduleIdx] == INVALID_SLOT_ID) return;
+
+        const s16 current = battCurrents[Online_addr[moduleIdx]];
+        handleModuleLight(moduleIdx, physicalId, current);
+    }
+}
+
 void battco::Light_Control()
 {
-	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // 电池电流
+	const s16 *battCurrents = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // 电池电流
+	const u8 moduleCount = pModule->m_batdcCount;
 	/*非模块信息页面*/
 	if(((DCDCLightFlag >> 8)&0X0F) == 0) //闪灯频率为1s一次，不设置闪灯
 	{
-		for (u8 k_num = 0; k_num < pModule->m_batdcCount; k_num++)
-		{
-			u8 phy_i = Deal_OnlineFun(k_num);
-			if(BattI[Online_addr[k_num]] > -100 && BattI[Online_addr[k_num]] < 100)
-			{
-				//未发过指令 
-				if((((DCDCLightFlag & 0x0F) >> phy_i) & 0x01) == 0 )
-				{
-					if(lightCount[k_num]!=0)
-					{
-						lightCount[k_num]--;
-					}
-					else
-					{
-						lightCount[k_num] = 4;
-					}                                             
-					
-					
-					//延时已到
-					if(lightCount[k_num] == 0)
-					{
-						if(DCbuf[k_num] == 0xFF)
-							break;
-//						pcanruleln->m_setAddr = Online_addr[k_num]+1;
-//						pcanruleln->m_setCmd = SET__LED_FLASH;
-//						pcanruleln->m_isCmd = 1;
-//						pcanruleln->m_setData = 2; // 闪灯 1s闪1次
-						
-						pcanruleln->SetDCDC_Para(Online_addr[k_num]+1, 2, SET__LED_FLASH);
-						
-						DCDCLightFlag |= (1<<phy_i);
-						return;
-					}
-					
-						
-					
-				}
-			}
-			else
-			{
-				if((((DCDCLightFlag & 0x0F) >> phy_i) & 0x01) == 1)
-				{
-//					pcanruleln->m_setAddr = Online_addr[k_num] + 1;
-//					pcanruleln->m_setCmd = SET__LED_FLASH;
-//					pcanruleln->m_isCmd = 1;
-//					pcanruleln->m_setData = 0; // 常亮
-					
-					pcanruleln->SetDCDC_Para(Online_addr[k_num]+1, 0, SET__LED_FLASH);
-					
-					DCDCLightFlag &= ~(1<<phy_i);
-				}
-			}
-		}
+		processNormalMode(battCurrents, moduleCount);
 	}
 }
 
-void battco::calCapJudge()
+bool battco::isAlarmActive(u8 batteryIdx)
 {
-	//核容结束，退出核容，清除标志位
-	if(capCalPara.SetDCDCStatus != 0)
-	{
-		CalBattCap();
-	}
-	else
-	{
-		if(capCalPara.ActualValue != 0)
-		{
-			for(u8 j=0;j < pModule->m_batdcCount;j++)
-			{
-				u8 i = Deal_OnlineFun(j);
+    u8 ALARM_BIT_MASK = 0x01;
+    return (capCalPara.AlarmStatus >> batteryIdx) & ALARM_BIT_MASK;
+}
 
-				if((((capCalPara.AlarmStatus >> i) & 0x01) == 1))
-				{
-					minusAlarm(CAPCAL,i+1,FAIL);
-					capCalPara.AlarmStatus &= ~(1 << i);
-				}
-			}
-			capCalPara.ActualValue = 0;
-			pgh52c0->savePara(&capCalPara.ActualValue, 1);
-		}
-	}
+void battco::clearSingleAlarm(u8 batteryIdx)
+{
+    u8 ALARM_CLEAR_MASK = ~(1 << batteryIdx);
+    minusAlarm(CAPCAL, batteryIdx + 1, FAIL);
+    capCalPara.AlarmStatus &= ALARM_CLEAR_MASK;
+}
+
+// 核容测量逻辑
+void battco::handleCapacityMeasurement() 
+{
+    CalBattCap();
+    // 可扩展其他测量结束后的操作
+}
+
+// 报警清除逻辑
+void battco::clearCapacityAlarms()
+{
+    const u8 moduleCount = pModule->m_batdcCount;
+    for (u8 moduleIdx = 0; moduleIdx < moduleCount; ++moduleIdx) 
+	{
+        const u8 batteryIdx = Deal_OnlineFun(moduleIdx);
+        if (isAlarmActive(batteryIdx)) 
+		{
+            clearSingleAlarm(batteryIdx);
+        }
+    }
+}
+
+// 核容结束处理
+void battco::finalizeCapacityCalibration() 
+{
+    capCalPara.ActualValue = 0;
+    pgh52c0->savePara(&capCalPara.ActualValue, 1);
+    
+}
+
+void battco::calCapJudge() 
+{
+    if (capCalPara.SetDCDCStatus != 0) 
+	{
+        handleCapacityMeasurement();
+        return;
+    }
+
+    if (capCalPara.ActualValue != 0) 
+	{
+        clearCapacityAlarms();
+        finalizeCapacityCalibration();
+    }
 }
 
 void battco::PowerJudge()
@@ -2194,7 +2250,44 @@ void battco::PowerJudge()
 	}
 }
 
-void battco::ParaManagement()
+bool isNuclearCapacityMode()
+{
+    return !(capCalPara.SetDCDCStatus == 0 && capCalPara.ActualValue == 0);
+}
+
+bool shouldDischarge()
+{
+    return SysCurState_para.cur_typeAndclr.st_type == Discharge_mode 
+           && standby_flag == 0;
+}
+
+void battco::handleChargeDischarge()
+{
+    if (gAcFlag == 0) // 无市电模式
+	{
+		Pho_ExcessPower_Charge_Flag == NORMAL_MODEL ? 
+			Batt_DisChargeCo() : Batt_ChargeCo();
+		return;
+	}
+	else
+	{
+		if (isNuclearCapacityMode()) 
+		{
+			calCapJudge();
+			return;
+		}
+
+		if (Charge_flag == 1 || !shouldDischarge()) 
+		{
+			Batt_ChargeCo();
+		} else 
+		{
+			Batt_DisChargeCo();
+		}
+	}
+}
+
+void battco::executePreOperations()
 {
 	Batt_CoPara();
 	SOC_cal();
@@ -2205,45 +2298,9 @@ void battco::ParaManagement()
 
 void battco::Batt_Co()
 {
-	ParaManagement();
+	if (pModule->m_batdcCount == 0) return;
 
-	if (pModule->m_batdcCount > 0) // 双向DCDC在线数>0
-	{
-		if(gAcFlag == 0)
-		{
-			if(Pho_ExcessPower_Charge_Flag == NORMAL_MODEL)
-			{
-				Batt_DisChargeCo();
-			}
-			else
-			{
-				Batt_ChargeCo();
-			}
-		}
-		else
-		{
-			if(capCalPara.SetDCDCStatus == 0 && capCalPara.ActualValue == 0) //有市电 无核容
-			{
-				if(Charge_flag == 1)
-				{
-					Batt_ChargeCo();		//市电回充
-				}
-				else
-				{
-					if (SysCurState_para.cur_typeAndclr.st_type == Discharge_mode && standby_flag == 0) // 放电
-					{
-						Batt_DisChargeCo();
-					}
-					else // 充电
-					{
-						Batt_ChargeCo();
-					}
-				}
-			}
-			else
-			{
-				calCapJudge(); 
-			}	
-		}
-	}
+	// 双向DCDC在线数>0
+	executePreOperations();
+	handleChargeDischarge();
 }

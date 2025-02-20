@@ -1225,7 +1225,7 @@ void *DuleWithDataBattery(u8 *pdat, u16 *plen)
 					AD_Quan_Data[batt_rec_No - 1].State_BMS[i] = Done_u16_data[i]; // 读取BMS告警状态 每个占2个字节
 					if (AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0080 && AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0000)
 					{
-						u8 abc = 1;
+						// u8 abc = 1;
 					}
 				}
 			}
@@ -1412,6 +1412,7 @@ u8 pre_mode_manual = 0, pre_clr_manual = 0, pre_stagger_mode = 0, pre_onlineBatN
 extern u8 calAHFlag;
 extern u8 ModeSwitch_Flag;
 extern u8 CurrentVGet_FLag;
+extern Queue<u8> priorityThatWarning;
 void calc_InDischarAH_manual()
 {
 	u32 inah_temp = 0;
@@ -1481,7 +1482,22 @@ void calc_InDischarAH_manual()
 			AHUsedOutFlag = 0;		  // 保证市电停电和切换错峰时可以正常计算总放
 			if (char_error_flag == 0) // 停电后不进行错峰转换
 			{
-				
+				//充放电切换才情况队列
+				if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
+				{
+					if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
+					{
+						priorityThatWarning.clear();
+					}
+				}
+				else
+				{
+					if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+					{
+						priorityThatWarning.clear();
+					}
+				}
+
 				pre_mode_manual = cur_mode;
 				pre_clr_manual = cur_clr;
 				pre_stagger_mode = ACRunMode;
@@ -2610,7 +2626,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	s8 readAddr = 0;
 	
 	
-	u8 position = 0,maxPage = 0,fullFlag = 0,dataLen = 0;
+	u8 position = 0,maxPage = 0,fullFlag = 0;
 	u16 desAdress = 0;
 	
 	if(type == GET_DAY)
@@ -3263,7 +3279,7 @@ void updateLoadCur()
 
 void BMS_Task_manual()
 {
-	u16 Safe_Dischar_Power = SafeDischargePower * 10; // qpz 此处是为了倍数兼容  原来2000 20%  现在200 20%
+	// u16 Safe_Dischar_Power = SafeDischargePower * 10; // qpz 此处是为了倍数兼容  原来2000 20%  现在200 20%
 	u16 Safe_Backchar_Power = RechargePower * 10;
 	u32 vTaskTick = xTaskGetTickCount();
 

@@ -28,9 +28,11 @@ typedef uint64_t u64;
 class battco
 {
 public:
+	void Batt_Co();
+	void handleChargeDischarge();
+	void executePreOperations();
 	void Batt_ChargeCo();
 	void Batt_DisChargeCo();
-	void Batt_Co();
 	bool SetDisCharge();
 	void SetCharge();
 	void SetStandby();
@@ -42,12 +44,28 @@ public:
 	u8 Deal_OnlineFun(u8 num);
 	void SOC_cal();
 	void CalBattCap();
+
 	void Light_Control();
-	void calCapJudge();
+	void processNormalMode(const s16* battCurrents, u8 moduleCount);
+	void handleModuleLight(u8 moduleIdx, u8 physicalId, s16 current);
+	bool isCurrentStable(s16 current);
+	void handleStableCurrent(u8 moduleIdx, u8 physicalId);
+	void handleUnstableCurrent(u8 moduleIdx, u8 physicalId);
+	void manageFlashDelay(u8 moduleIdx, u8 physicalId);
+	void stopLedFlash(u8 moduleIdx, u8 physicalId);
+	void triggerLedFlash(u8 moduleIdx, u8 physicalId);
+	void resetFlashCounter(u8 moduleIdx);
+
 	void PowerJudge();
 	void cycleCapCalJudge();
 	bool RecControl(u8 status, u8 type);
-	void ParaManagement();
+	
+	void calCapJudge();
+	void clearCapacityAlarms();
+	bool isAlarmActive(u8 batteryIdx);
+	void clearSingleAlarm(u8 batteryIdx);
+	void finalizeCapacityCalibration();
+	void handleCapacityMeasurement();
 };
 
 typedef struct
@@ -142,13 +160,10 @@ extern DCDC_Para gDCDC_para[DCDC_NUM];
 extern Co_BattPara gCoBattPara;
 extern u8 BattStatusFlag[DCDC_NUM]; // 电池状态  1：充满电     0：不满电
 extern s8 BattNuFlag[DCDC_NUM];		// 核容完成标志位 -1:核容失败 0:未核容过  	1:核容中   2:核容完成
-extern u8 DisChargePri_tmp[DCDC_NUM];	// 电池放电优先级排序 Pri_tmp[序号]=优先级
-extern u8 ChargePri_tmp[DCDC_NUM];		// 电池充电优先级排序 Pri_tmp[序号]=优先级
 extern u8 DisChargePri_Now;				// 当前放电优先级
 extern u8 ChargePri_Now;				// 当前充电优先级
 extern u32 DisChargeFirstEle[DCDC_NUM]; // 用于计算放电SOC 每计算SOC前更新此时电量
 extern u32 ChargeFirstEle[DCDC_NUM];	// 用于计算充电SOC 每计算SOC前更新此时电量
-extern u32 BeginEle[DCDC_NUM];			// 用于计算SOH放电前电量
 extern u8 Act_Flag; // 主动核容标志位
 extern u8 gu8_Itime[DCDC_NUM];
 extern u8 NuFinshFlag[DCDC_NUM];

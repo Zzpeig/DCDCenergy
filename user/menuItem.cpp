@@ -424,21 +424,7 @@ u8 setMenu(Item **ppItem)
 		pdisDisPlayData[3] = glimitflag;
 		pdisDisPlayData[4] = gsleepSucceedFlag; // 休眠
 		pdisDisPlayData[5] = 0;
-		//首次计算一次，之后根据修改标志位来判断是否更新
-		// gCoBattPara.Total_Bat_Cap = 0;
-		// for(int i = 0; i < pModule->m_batdcCount; i++)
-		// {
-		// 	u8 i_num = gbattco.Deal_OnlineFun(i);
-		// 	gCoBattPara.Total_Bat_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP;
-		// }
-		
-		//应放电量
-		// u16 Batt_Discharge_Cap = 0;
-		// for(int i = 0; i < pModule->m_batdcCount; i++)
-		// {
-		// 	u8 i_num = gbattco.Deal_OnlineFun(i);
-		// 	Batt_Discharge_Cap += gCoBattPara.gCoBattId[i_num].Batt_CAP * gCoBattPara.gCoBattId[i_num].DisCAP_Count / 100;
-		// }
+
 		for (u8 i = 0; i < 17; i++)
 		{
 			pdisDisPlayData[i] = 0;
@@ -450,8 +436,9 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pDCDMenu, (u8 *)"%l  %l %l %l %l", NULL, Worklis, pdisDisPlayData, NONE_DO);
 			SetScreenItem(NULL, (u8 *)"直流电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
+			SetScreenItem(NULL, (u8 *)"输出电流    %F.2A", (u8 *)"OutputCur   %F.1A", &gpSysData[USER_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
 			SetScreenItem(NULL, (u8 *)"电池电流    %F.2A", (u8 *)"BattCur   %F.2A", &pdisDisPlayData[5], 0, SCREEN_FOUR_BYTE); // 锂电电流
-			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
+			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &Total_SOC, 0, SCREEN_TWO_BYTE); //
 			SetScreenItem(NULL, (u8 *)"电池总容量  %F.1Ah", (u8 *)"BatTotalCap     %D Ah", &gCoBattPara.Total_Bat_Cap, 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"已放电量    %F.1Ah", (u8 *)"Disch Cap1  %F.1Ah", &pdisDisPlayData[13], 0, SCREEN_TWO_BYTE);

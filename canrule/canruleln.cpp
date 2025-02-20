@@ -561,7 +561,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 						if(DCbuf[i]==testaddr )
 						{
 							gu32_DCDCstatu[i]=tmpdat;
-							gu8_StatuFlag[i]=1;
+							// gu8_StatuFlag[i]=1;
 						}
 					}
 					u8 *pv8dat = ((u8 *)pdatabase->GetDataAddr(WRANNING));
@@ -583,8 +583,8 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 						{
 							if(DCbuf[i]==testaddr && Alarm_Flag[i] == 1)
 							{
-								DisChargePri_Now = 1;
-								ChargePri_Now = 1;
+								// DisChargePri_Now = 1;
+								// ChargePri_Now = 1;
 								Alarm_Flag[i] = 0;
 							}
 						}
