@@ -202,4 +202,5 @@ extern u16 UplimitV;
 extern u8 GetBattv_Flag[DCDC_NUM];
 extern u8 DownAcFlag;
 extern u8 DischargeStart;
+extern u32 Remain_Cap;
 #endif

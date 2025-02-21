@@ -1395,11 +1395,11 @@ void battco::Batt_CoPara()
 			continue;
 		}
 		// 应该在更新的时候才刷新一次，can获取的数据是相对较慢的
-		Remain_Cap += gCoBattPara.gCoBattId[i].Batt_SOC*gCoBattPara.gCoBattId[i].Batt_CAP;
+		Remain_Cap += gCoBattPara.gCoBattId[i].Batt_SOC*gCoBattPara.gCoBattId[i].BattEle;
 		totalbusI_tmp += BUSI[DCbuf[i]] / 100;
 		totalbatI_tmp += BattI[DCbuf[i]];
 		// 应该在设置的时候才刷一次
-		totalcap_tmp += gCoBattPara.gCoBattId[i].Batt_CAP;
+		totalcap_tmp += gCoBattPara.gCoBattId[i].BattEle;
 		if(j_num == pModule->m_batdcCount - 1)
 		{
 			gs16_totalI = totalbusI_tmp;

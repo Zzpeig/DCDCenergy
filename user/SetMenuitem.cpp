@@ -93,8 +93,8 @@ u8 CheckParaBoundary8(u8 *para, u8 l, u8 h)
 }
 
 extern u8 char_error_flag;
-extern u32 Remain_Cap;
 extern s16 gs16_totalBatI;
+extern u32 currentCapacity;
 void SetDCDMenu(Screen *pCurrentScreen) // 首页
 {
 	pdisDisPlayData[0] = gcourrentWorkStatus;
@@ -114,11 +114,15 @@ void SetDCDMenu(Screen *pCurrentScreen) // 首页
 	}
 	//电池电流
 	*(s32 *)&pdisDisPlayData[5] = gs16_totalBatI;
-	//SOC
-	// total_soc = Remain_Cap/gCoBattPara.Total_Bat_Cap;
-	// *(u16 *)&pdisDisPlayData[9] = total_soc;
 	//已放电量
-	*(u16 *)&pdisDisPlayData[13] = (gCoBattPara.Total_Bat_Cap * 1000 - Remain_Cap)/1000;
+	if(currentCapacity != 0)
+	{
+		*(u16 *)&pdisDisPlayData[13] = (currentCapacity - Remain_Cap)/1000;
+	}
+	else
+	{
+		*(u16 *)&pdisDisPlayData[13] = 0;
+	}
 }
 
 extern u8 ChargeCoe;

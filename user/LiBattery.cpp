@@ -1413,6 +1413,7 @@ extern u8 calAHFlag;
 extern u8 ModeSwitch_Flag;
 extern u8 CurrentVGet_FLag;
 extern Queue<u8> priorityThatWarning;
+u32 currentCapacity = 0;
 void calc_InDischarAH_manual()
 {
 	u32 inah_temp = 0;
@@ -1485,6 +1486,7 @@ void calc_InDischarAH_manual()
 				//充放电切换才情况队列
 				if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
 				{
+					currentCapacity = 0;
 					if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
 					{
 						priorityThatWarning.clear();
@@ -1492,6 +1494,7 @@ void calc_InDischarAH_manual()
 				}
 				else
 				{
+					currentCapacity = Remain_Cap;
 					if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
 					{
 						priorityThatWarning.clear();
