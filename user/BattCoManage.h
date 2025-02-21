@@ -132,8 +132,8 @@ enum DCDCPARA_index
 	TurnDCharge_BusV = 4,
 	TurnCharge_BusV = 6,
 	Total_Bat_Cap = 8,
-	DCDCgenableTP =10,
-	DCDCpara_array = 12
+	DCDCgenableTP =12,
+	DCDCpara_array = 16
 };
 
 enum DCDCRunningMode
@@ -150,9 +150,9 @@ typedef struct
 	u8 Import_CapCount; // 重要负载预留容量 （比例）2
 	u16 TurnDCharge_BusV; // 母排下限值（转放电电压）4 5
 	u16 TurnCharge_BusV;  // （转充电电压）6 7
-	u16 Total_Bat_Cap;	  // 总电池容量 8 9
-	u8 DCDCgenableTP;	  // DCDC防盗 10
-	Co_BattIDPara gCoBattId[DCDC_NUM]; //12
+	u32 Total_Bat_Cap;	  // 总电池容量 8 9 10 11
+	u8 DCDCgenableTP;	  // DCDC防盗 12
+	Co_BattIDPara gCoBattId[DCDC_NUM]; //16
 } Co_BattPara;
 
 extern battco gbattco;

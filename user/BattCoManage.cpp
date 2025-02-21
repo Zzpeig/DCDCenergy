@@ -160,7 +160,7 @@ bool battco::RecControl(u8 status, u8 type)
 			}
 		}
 	}
-	
+
 	return false;
 }
 
@@ -1351,7 +1351,6 @@ void battco::Batt_CoPara()
 	u8 dcdc_addr = 0;
 
 	u8 lu8_Onladdr = 0;
-	u16 lu16_Datatmp = 0;
 	DisMinPri = 0;
 	MinPri = 0;
 	pModule->m_ModuleCommStatus = ((CanRuleLn *)pcanruleln)->m_ModuleAddrlistOK;
@@ -1465,13 +1464,16 @@ void battco::Batt_CoPara()
 			pcanruleln->GetDCDC_Para(0, SET_MIN_V);
 		}
 
-		if (gCoBattPara.DisCharge_Mode == 0 || gCoBattPara.DisCharge_Mode == 1) // 自动共放，自动优先级放电模式
+		if (gCoBattPara.DisCharge_Mode <= 1) // 自动共放0，自动优先级放电模式1
 		{
-			lu16_TmpData = gCoBattPara.gCoBattId[i].BattEle;
-			lu16_Datatmp = ((lu16_TmpData / 1000) * 10) + ((lu16_TmpData % 1000) / 100);
-			if (gCoBattPara.gCoBattId[i].DisEquI != lu16_Datatmp && lu16_Datatmp != 0)
+			u8 shareValue = (gCoBattPara.gCoBattId[i].BattEle * 1.0 / gCoBattPara.Total_Bat_Cap + 0.005) * 100;
+			if(shareValue < 1)
 			{
-				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, lu16_Datatmp, SET_SHAREI); // 设置均流值
+				shareValue = 1;
+			}
+			if(gCoBattPara.gCoBattId[i].DisEquI != shareValue)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, shareValue, SET_SHAREI); // 设置均流值
 				pcanruleln->GetDCDC_Para(0, SET_SHAREI);
 			}
 		}
