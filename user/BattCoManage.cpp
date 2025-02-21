@@ -511,11 +511,16 @@ bool battco::SetDisCharge()
 				if(gCoBattPara.gCoBattId[i].DCMode == RunningMode_Discharge)
 				{
 					Charge_num++;
-					if(ModeSwitch_Flag == 0 && Charge_num == pModule->m_batdcCount && Pho_ExcessPower_Charge_Flag == 0)
+					if(Charge_num == pModule->m_batdcCount)
 					{
-						Cur_BusV = UplimitV;
-						ModeSwitch_Flag = 1;
+						return true;
+						if(ModeSwitch_Flag == 0 && Pho_ExcessPower_Charge_Flag == 0)
+						{
+							Cur_BusV = UplimitV;
+							ModeSwitch_Flag = 1;
+						}
 					}
+					
 
 					// if (BattV[DCbuf[i]] * 10 >= (gDCDC_para[i].BatMin_V + 5000) && DCDConoff[DCbuf[i]] != 0) // 关机&&电池电压>电池下限值加压差 才能开机
 					// {
@@ -989,6 +994,7 @@ void battco::SetCharge()
 						if (Alarm_Flag[i] == 1) // 有告警
 						{
 							Change_FLAG[i] = 1;
+							priorityThatWarning.push(ChargePri_Now);
 						}
 						
 						if ((BattV[DCbuf[i]] * 10) < gDCDC_para[i].BatMax_V) // 小于电池测上限电压才设置充电
@@ -1308,7 +1314,7 @@ void battco::Batt_ChargeCo()
 			if(count == pModule->m_batdcCount)
 			{
 				ShutDown_Delay = PowerOutageTime;
-				if(Charge_flag == 1)
+				if(Charge_flag == 1 && capCalPara.SetDCDCStatus == 0)
 				{
 					this->SetCharge(); // 设置充电
 				}
@@ -1767,12 +1773,34 @@ void battco::CalBattCap()
 		{
 			continue;
 		}
-		
-		if(BattStatusFlag[i] == 1)//满足核容条件
+
+		if(((capCalPara.SetDCDCStatus >> i) & 0x01) == 1)
 		{
-			if(BattNuFlag[i]==0 && (((capCalPara.SetDCDCStatus >> i) & 0x01) == 1))
+			if(BattNuFlag[i] == 0 && BattStatusFlag[i] == 1)
 			{
 				BattNuFlag[i]=1;//可以核容
+			}
+		}
+		else
+		{
+			if(BattNuFlag[i] == 1)
+			{
+				BattNuFlag[i] = 0;
+			}
+		}
+
+		if(gCoBattPara.gCoBattId[i].DCMode != RunningMode_Discharge)
+		{
+			if((capCalPara.ActualValue >> i) & 0x01 == 1)
+			{
+				//出核容失败告警
+				if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
+				{
+					capCalPara.AlarmStatus |= (1<<i);
+					addAlarm(CAPCAL,i+1,FAIL);
+					// capCalPara.ActualValue &= (~ ((u8)1 << i));
+					capCalPara.SetDCDCStatus &= (~ ((u8)1 << i));
+				}
 			}
 		}
 	}
@@ -1781,23 +1809,6 @@ void battco::CalBattCap()
 	{
 		overLimitI = OverCurLimitI();
 
-		// for(u8 j_num=0;j_num<pModule->m_batdcCount;j_num++)
-		// {
-		// 	u8 i=Deal_OnlineFun(j_num);
-		// 	if(i==0xFF)
-		// 	{
-		// 		continue;
-		// 	}
-			
-		// 	if(BattStatusFlag[i] == 1)//满足核容条件
-		// 	{
-		// 		if(BattNuFlag[i]==0 && (((capCalPara.SetDCDCStatus >> i) & 0x01) == 1))
-		// 		{
-		// 			BattNuFlag[i]=1;//可以核容
-		// 		}
-		// 	}
-		// }
-
 		if(overLimitI == 1)
 		{
 			for(u8 j=0; j<pModule->m_batdcCount; j++)
@@ -1805,16 +1816,6 @@ void battco::CalBattCap()
 				u8 i = Deal_OnlineFun(j);
 				if(gCoBattPara.gCoBattId[i].DCMode != RunningMode_Discharge)
 				{
-					if(((capCalPara.ActualValue >> i) & 0x01) == 1)
-					{
-						//出核容失败告警
-						if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
-						{
-							capCalPara.AlarmStatus |= (1<<i);
-							addAlarm(CAPCAL,i+1,FAIL);
-							capCalPara.ActualValue &= (~ ((u8)1 << i));
-						}
-					}
 					//超限流设置 广播放电
 					Set_UpLimitBus();
 					pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);
@@ -1856,16 +1857,6 @@ void battco::CalBattCap()
 						// Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
 						if(gCoBattPara.gCoBattId[i].DCMode != RunningMode_Discharge)
 						{
-							if((capCalPara.ActualValue >> i) & 0x01 == 1)
-							{
-								//出核容失败告警
-								if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
-								{
-									capCalPara.AlarmStatus |= (1<<i);
-									addAlarm(CAPCAL,i+1,FAIL);
-									capCalPara.ActualValue &= (~ ((u8)1 << i));
-								}
-							}
 							Set_UpLimitBus();
 							pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 0, SET_DISCHARGE);	
 							pcanruleln->GetDCDC_Para(0, GET_DCMODE);
@@ -1942,26 +1933,9 @@ void battco::CalBattCap()
 		for(u8 j=0; j<pModule->m_batdcCount; j++)
 		{
 			u8 i = Deal_OnlineFun(j);
-			if(((capCalPara.SetDCDCStatus >> i) & 0x01) == 1 && BattNuFlag[i] == 1)
+			if(gCoBattPara.gCoBattId[i].DCMode == RunningMode_Discharge && BattNuFlag[i] == 1)
 			{
-				if(gCoBattPara.gCoBattId[i].DCMode == RunningMode_Discharge)
-				{
-					capCalPara.ActualValue |= (u8)1 << i;
-				}
-			}
-
-			if(gCoBattPara.gCoBattId[i].DCMode != RunningMode_Discharge)
-			{
-				if((capCalPara.ActualValue >> i) & 0x01 == 1)
-				{
-					//出核容失败告警
-					if(((capCalPara.AlarmStatus >> i) & 0x01) == 0)
-					{
-						capCalPara.AlarmStatus |= (1<<i);
-						addAlarm(CAPCAL,i+1,FAIL);
-						capCalPara.ActualValue &= (~ ((u8)1 << i));
-					}
-				}
+				capCalPara.ActualValue |= (u8)1 << i;
 			}
 		}
 
@@ -2016,6 +1990,7 @@ void battco::cycleCapCalJudge()
 	// 周期核容模式使能检查
     if (capCalPara.CapCalMode != CAPCALMODE_CYCLE || capCalPara.CycleEnableStaus != 1) {
         isPeriodReached = 0;  // 非周期模式重置计时
+		StartTime = 0;
         return;
     }
 
