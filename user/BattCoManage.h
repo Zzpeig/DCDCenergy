@@ -68,6 +68,11 @@ public:
 	void handleCapacityMeasurement();
 };
 
+enum {
+	off = 0,
+	on = 1
+};
+
 typedef struct
 {
 	u16 BusMax_V; // Ä¸ÅÅ²àÉÏÏŞµçÑ¹
