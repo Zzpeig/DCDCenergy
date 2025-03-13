@@ -436,7 +436,7 @@ u8 setMenu(Item **ppItem)
 		{
 			SetScreenItem(pDCDMenu, (u8 *)"%l  %l %l %l %l", NULL, Worklis, pdisDisPlayData, NONE_DO);
 			SetScreenItem(NULL, (u8 *)"直流电压    %F.2V", (u8 *)"BusVolt    %F.2V", &gpSysData[DCVOLTAGE], 0, SCREEN_TWO_BYTE); // 母排电压
-			SetScreenItem(NULL, (u8 *)"输出电流    %F.2A", (u8 *)"OutputCur   %F.1A", &gpSysData[USER_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
+			SetScreenItem(NULL, (u8 *)"输出电流    %F.1A", (u8 *)"OutputCur   %F.1A", &gpSysData[USER_CURR], 0, SCREEN_TWO_BYTE);   // 模块输出电流（总电流）
 			SetScreenItem(NULL, (u8 *)"电池电流    %F.2A", (u8 *)"BattCur   %F.2A", &pdisDisPlayData[5], 0, SCREEN_FOUR_BYTE); // 锂电电流
 			SetScreenItem(NULL, (u8 *)"光伏电流    %F.2A", (u8 *)"PhoCur   %F.1A", &gpSysData[SOLAR_CURR], 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)"系统SOC     %F.1%", (u8 *)"SOC        %F.1%", &Total_SOC, 0, SCREEN_TWO_BYTE); //
@@ -644,7 +644,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"单体温度  %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					// 10  11
 			
 			SetScreenItem(NULL);				  // 结束
-			SetScreenItemSelectFirst(pBDCDCMenu); // 设置为选择翻页
+			SetScreenItemSelectFirst(pBATMenu); // 设置为选择翻页
 			return 1;
 		}
 		else

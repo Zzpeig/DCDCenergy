@@ -37,7 +37,7 @@ extern "C"
 				continue;
 			}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.CapCalMode != CAPCALMODE_MANNUAL)
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.ActualValue == 0)
 			{
 				ShutDown_Delay--;
 				break;

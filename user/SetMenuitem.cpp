@@ -1404,7 +1404,7 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[1]) // 电池额定容量
 	{
 
-		CheckParaBoundary((u16 *)&pdisDisPlayData[1], 0, 65535);
+		// CheckParaBoundary((u16 *)&pdisDisPlayData[1], 0, 65535);
 		if (genterflag == 1)
 		{
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP = *(u16 *)&pdisDisPlayData[1];
@@ -1841,6 +1841,13 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	{
 		pdisDisPlayData[0] = capCalPara.CapCalMode;
 		pdisDisPlayData[1] = capCalPara.MannualMode;
+		if(capCalPara.MannualAllStatus == ALLMODE_ON)
+		{
+			if(capCalPara.SetDCDCStatus == 0)
+			{
+				capCalPara.MannualAllStatus = ALLMODE_OFF;
+			}
+		}
 		pdisDisPlayData[2] = capCalPara.MannualAllStatus;
 		
 		if(capCalPara.CapCalMode == CAPCALMODE_MANNUAL)

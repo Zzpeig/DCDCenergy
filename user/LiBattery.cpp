@@ -1484,18 +1484,19 @@ void calc_InDischarAH_manual()
 			if (char_error_flag == 0) // 停电后不进行错峰转换
 			{
 				//充放电切换才情况队列
-				if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
+				if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
 				{
 					currentCapacity = 0;
-					if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
+					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type == Discharge_mode)
 					{
 						priorityThatWarning.clear();
+						CurrentVGet_FLag = 0;
 					}
 				}
 				else
 				{
 					currentCapacity = Remain_Cap;
-					if(SysCurState_para.cur_typeAndclr.st_type != Discharge_mode)
+					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
 					{
 						priorityThatWarning.clear();
 					}
@@ -1505,7 +1506,7 @@ void calc_InDischarAH_manual()
 				pre_clr_manual = cur_clr;
 				pre_stagger_mode = ACRunMode;
 				ModeSwitch_Flag = 0;	
-				CurrentVGet_FLag = 0;
+				
 				// 模式切换要重新赋值
 				SysCurState_para.cur_stagger = ACRunMode;													// 当前错峰模式
 				SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
