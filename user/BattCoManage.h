@@ -3,6 +3,20 @@
 
 #include "gd32f10x.h"
 
+// #define SAVE_EEPROM(struct_type, member_expr, data_ptr, data_len) \
+//     pgh52c0->writeI2C2( \
+//         COMGPARA_START + offsetof(struct_type, member_expr), \
+//         (u8*)(data_ptr), \
+//         data_len \
+//     )
+
+#define SAVE_EEPROM(base_offset, struct_type, member_expr, data_ptr, data_len) \
+	pgh52c0->writeI2C2( \
+		base_offset + offsetof(struct_type, member_expr), \
+		(u8*)(data_ptr), \
+		data_len \
+	)
+
 typedef int8_t s8;
 typedef uint8_t u8;
 typedef int16_t s16;

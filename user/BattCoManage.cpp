@@ -1,6 +1,7 @@
 #include "BattCoManage.h"
 #include "LiBattery.h"
 #include "globalval.h"
+#include <stddef.h>
 
 #define DAY_SECOND 86400
 #define INVALID_SLOT_ID 0xFF
@@ -1587,11 +1588,12 @@ void battco::SOC_cal()
 		{	
 			gs16_SOCtmp[i] = 0;
 			gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-			if (DCDConoff[DCbuf[i]] != 1 && gCoBattPara.gCoBattId[i].DCMode == RunningMode_Charge)
-			{
-				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ONOFF);
-				pcanruleln->GetDCDC_Para(BROADCAST, GET_STATUS);
-			}
+			// size_t offset = FIELD_OFFSET(Co_BattPara, gCoBattId[i].Batt_SOC);
+			// size_t offset = offsetof(Co_BattPara, gCoBattId[i].Batt_SOC);
+			// u8 Offset = DCDCpara_array + i * DCDC_Para_LEN + BattSOC;
+			// pgh52c0->writeI2C2(COMGPARA_START + offset, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
+			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
+			SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 
 			// ¿ªÆôºËÈÝ²Å¼ÆËãSOH
 			if((capCalPara.SetDCDCStatus >> i) & 0x01 != 0)
@@ -1652,6 +1654,12 @@ void battco::SOC_cal()
 			else
 			{
 				switchStatus &= ~(0x01 << i);
+			}
+
+			if (DCDConoff[DCbuf[i]] != 1 && gCoBattPara.gCoBattId[i].DCMode == RunningMode_Charge)
+			{
+				pcanruleln->SetDCDC_Para(DCbuf[i] + 1, 1, SET_ONOFF);
+				pcanruleln->GetDCDC_Para(BROADCAST, GET_STATUS);
 			}
 		}
 		else
