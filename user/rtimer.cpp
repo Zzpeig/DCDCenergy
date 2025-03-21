@@ -56,20 +56,6 @@ extern "C"
 			{
 				continue;
 			}
-
-			// if (BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V - 200 && BattI[DCbuf[i]] < 100 && Soc_Delay[i] > 0) // 维持满电状态30S
-			// {
-			// 	Soc_Delay[i]--;
-			// }
-		}
-
-		for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
-		{
-			u8 i = gbattco.Deal_OnlineFun(j_num);
-			if (i == 0xFF)
-			{
-				continue;
-			}
 			if ((lu16p_BusV[DCbuf[i]] > syspara_setting.MINDV) && Recover_Time > 0) // 母线电压大于母排下限值
 			{
 				Recover_Time--;
