@@ -1593,7 +1593,7 @@ void battco::SOC_cal()
 			// u8 Offset = DCDCpara_array + i * DCDC_Para_LEN + BattSOC;
 			// pgh52c0->writeI2C2(COMGPARA_START + offset, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
-			SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
+			// SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 
 			// ¿ªÆôºËÈÝ²Å¼ÆËãSOH
 			if((capCalPara.SetDCDCStatus >> i) & 0x01 != 0)
@@ -1952,7 +1952,7 @@ void battco::CalBattCap()
 					continue;
 				}
 				
-				if(BattNuFlag[i] == 0)
+				if(BattNuFlag[i] == 1)
 				{
 					fullChargeNum++;
 				}
@@ -2155,7 +2155,7 @@ void battco::calCapJudge()
     if (capCalPara.SetDCDCStatus != off) 
 	{
         handleCapacityMeasurement();
-		if(capCalPara.ActualValue == off)
+		if(capCalPara.SetDCDCStatus == off)
 		{
 			clearCapacityAlarms();
 		}

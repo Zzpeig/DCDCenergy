@@ -1443,7 +1443,8 @@ void SetBADCDC(Screen *pCurrentScreen) //双向DCDC参数设置
 			Save_Flag = 1;
 			gCoBattPara.gCoBattId[Addr_tmp].Charge_Count = *(u16 *)&pdisDisPlayData[5];
 			genterflag = 0;
-			pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
+			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + ChargeCount, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
+			SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[Addr_tmp].Charge_Count, &gCoBattPara.gCoBattId[Addr_tmp].Charge_Count, 1);
 		}
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[4]) // 放电优先级
@@ -1764,8 +1765,17 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[0] && genterflag == 1) // 核容模式
 	{
 		genterflag = 0;
-		capCalPara.CapCalMode = pdisDisPlayData[0];
-		pgh52c0->savePara(&capCalPara.CapCalMode); // 保存核容模式
+		// 核容中不允许修改核容模式
+		if(capCalPara.ActualValue == 0)
+		{
+			if(capCalPara.MannualMode == CAPCALMODE_MANNUAL)
+			{
+				capCalPara.CycleEnableStaus = 0;
+				DischargeStart = 0;
+			}
+			capCalPara.CapCalMode = pdisDisPlayData[0];
+			pgh52c0->savePara(&capCalPara.CapCalMode); // 保存核容模式
+		}
 		
 		setMenu(&pCAPCALMenu);	//重新刷新页面
 	}
@@ -1776,11 +1786,6 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		if(capCalPara.ActualValue == 0)
 		{
 			capCalPara.MannualMode = pdisDisPlayData[1];
-			if(capCalPara.MannualMode == CAPCALMODE_MANNUAL)
-			{
-				capCalPara.CycleEnableStaus = 0;
-				DischargeStart = 0;
-			}
 			pgh52c0->savePara(&capCalPara.MannualMode); // 保存手动核容模式
 		}
 	}
@@ -1827,7 +1832,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 		pgh52c0->savePara(&capCalPara.CycleEnableStaus); // 周期使能
 		pgh52c0->savePara(&capCalPara.SetDCDCStatus);
 	}
-	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == &pdisDisPlayData[12] && genterflag == 1)
+	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[12] && genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 1, 3650);
 		if(genterflag == 1)
