@@ -3,7 +3,7 @@
 #include "globalval.h"
 #include <stddef.h>
 
-#define DAY_SECOND 86400
+#define DAY_SECOND 8640
 #define INVALID_SLOT_ID 0xFF
 #define BROADCAST 0
 

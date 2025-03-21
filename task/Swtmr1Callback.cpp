@@ -31,6 +31,7 @@ u8 force_bms = 1;					   // 强制进入BMS计时
 u16 count_num = 1, save_count_num = 1; // 关于收益计时
 u16 PowerIN_Timer = 0;				   // 充电/不充不放模式下的停电来电后的计时
 u8 vol_setCount = 0;				   // 电压设置计时
+
 void Swtmr1_Callback(void *parameter)
 {
 	static u8 startdelay = 50;
@@ -185,17 +186,17 @@ void Swtmr1_Callback(void *parameter)
 	{
 		AHUTimeOut++;
 	}
-
+	
 	 //收益 if(gTimer.hour == 0 && gTimer.min == 0 && gTimer.sec == 1)
-	if (((gTimer.hour == 23 && gTimer.min == 55 && gTimer.sec == 0)||
-			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 0)) && (save_day_record_flag == 0) && saveDayProfitSu == 0) // 新一天
+	if (((gTimer.hour == 23 && gTimer.min == 55 && gTimer.sec > 0)||
+			(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec > 0)) && (save_day_record_flag == 0) && saveDayProfitSu == 0) // 新一天
 	//if(gTimer.hour == 23 && gTimer.min == 58 && gTimer.sec == 1)
 	{
 		save_day_record_flag = 1;
 		InDischarAH = 0;
 	}
 	
-	if(saveDayProfitSu == 0 && gTimer.hour == 0 && gTimer.min == 0)
+	if(saveDayProfitSu == 1 && gTimer.hour == 0 && gTimer.min == 0 && gTimer.sec > 0)
 	{
 		saveDayProfitSu = 0;		//新的一天需要保存
 	}
