@@ -1565,9 +1565,6 @@ void battco::SOC_cal()
 	u32 CAPdiffer[DCDC_NUM] = {0};
 	u32 ls32_DischargeDiffer[DCDC_NUM] = {0};
 
-	// s32 ChargeDiffer[DCDC_NUM] = {0};
-	// s32 DischargeDiffer[DCDC_NUM] = {0};
-
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
@@ -1588,11 +1585,6 @@ void battco::SOC_cal()
 		{	
 			gs16_SOCtmp[i] = 0;
 			gCoBattPara.gCoBattId[i].Batt_SOC = 0;
-			// size_t offset = FIELD_OFFSET(Co_BattPara, gCoBattId[i].Batt_SOC);
-			// size_t offset = offsetof(Co_BattPara, gCoBattId[i].Batt_SOC);
-			// u8 Offset = DCDCpara_array + i * DCDC_Para_LEN + BattSOC;
-			// pgh52c0->writeI2C2(COMGPARA_START + offset, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
-			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + i * DCDC_Para_LEN + BattSOC, (u8 *)&gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 			// SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 
 			// 开启核容才计算SOH
@@ -1609,17 +1601,13 @@ void battco::SOC_cal()
 					{
 						gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
 					}
-					// if(gCoBattPara.gCoBattId[i].BattEle > gCoBattPara.gCoBattId[i].Batt_CAP)
-					// {
-					// 	gCoBattPara.gCoBattId[i].BattEle = gCoBattPara.gCoBattId[i].Batt_CAP;
-					// }
 					
 					gCoBattPara.gCoBattId[i].Batt_SOH = (gCoBattPara.gCoBattId[i].BattEle * 1000) / gCoBattPara.gCoBattId[i].Batt_CAP; //在soh基础上加5%
 					BattCapacity[i] = 0;
 					capCalPara.ActualValue &= ~(1 << i);
+					capCalPara.SetDCDCStatus &= ~(1 << i);
 					if(capCalPara.ActualValue == 0)
 					{
-						capCalPara.SetDCDCStatus = 0;
 						pgh52c0->savePara(&capCalPara.SetDCDCStatus, 1);
 						if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
 						{
@@ -1679,35 +1667,16 @@ void battco::SOC_cal()
 			{
 				if(BattNuFlag[i] == 1)
 				{
-					// if (gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP > Current_DisCap[i]) // 新值要大于旧值
-					// {
-					// 	DischargeDiffer[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP - Current_DisCap[i]; // 放电差0.1AH
-					// }
-
-					// if ((gCoBattPara.gCoBattId[i].DCDC_ChargeCAP) > Current_ChargeCap[i]) // 新值要大于旧值
-					// {
-					// 	ChargeDiffer[i] = (gCoBattPara.gCoBattId[i].DCDC_ChargeCAP) - Current_ChargeCap[i]; // 充电差
-					// }
-
-					// Current_ChargeCap[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP; // 记录当前累计充电电量Ah  保存此次电量
-					// Current_DisCap[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
-
-					// BattCapacity[i] = BattCapacity[i] + DischargeDiffer[i] - ChargeDiffer[i];
 					BattCapacity[i] = BattCapacity[i] + ls32_DischargeDiffer[i] - CAPdiffer[i];
-
-					if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V)
+				}
+				else
+				{
+					if(BattCapacity[i] != 0)
 					{
-						
+						BattCapacity[i] = 0;
 					}
 				}
 			}
-			// else
-			// {
-			// 	if(BattCapacity[i] != 0)
-			// 	{
-			// 		BattCapacity[i] = 0;
-			// 	}
-			// }
 
 			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] - ls32_DischargeDiffer[i])/36.0;
 
@@ -1804,7 +1773,12 @@ void battco::CalBattCap()
 			if(BattNuFlag[i] == 1)
 			{
 				BattNuFlag[i] = 0;
-				gu8_Itime[i] = 60;
+				gu8_Itime[i] = 0;
+			}
+
+			if(((capCalPara.ActualValue >> i) & 0x01) == 1)
+			{
+				capCalPara.ActualValue &= (~ ((u8)1 << i));
 			}
 		}
 
@@ -1969,6 +1943,11 @@ void battco::CalBattCap()
 			}
 			else
 			{
+				if(DischargeStart == 1)
+				{
+					DischargeStart = 0;
+				}
+
 				if(RecControl(MODULE_0N, BROADCAST) == true)
 				{
 					this->SetStandby(); // 设置待机
@@ -2018,6 +1997,10 @@ void battco::cycleCapCalJudge()
 			// pgh52c0->savePara(&capCalPara.ActualValue);
 			StartTime = 0;
 			isPeriodReached = 1;
+		}
+		else
+		{
+			capCalPara.SetDCDCStatus = 0;
 		}
 	}
 }	
