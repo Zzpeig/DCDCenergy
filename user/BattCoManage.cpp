@@ -1564,13 +1564,17 @@ void battco::SOC_cal()
             continue;
         }
 
-		if(isFirstExecution) {
-			for(uint8_t i=0; i<pModule->m_batdcCount; i++) {
-				gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle 
-								* gCoBattPara.gCoBattId[i].Batt_SOC / 1000.0;
-			}
-			isFirstExecution = false;
-		}
+		// 首次执行初始化逻辑
+        if (isFirstExecution) {
+            for (uint8_t k = 0; k < pModule->m_batdcCount; k++) {
+                if (gCoBattPara.gCoBattId[k].BattEle == 0) {
+                    gCoBattPara.gCoBattId[k].BattEle = 1; // 避免除零
+                }
+                gs16_SOCtmp[k] = (float)gCoBattPara.gCoBattId[k].BattEle 
+                               * gCoBattPara.gCoBattId[k].Batt_SOC / 1000.0f;
+            }
+            isFirstExecution = false;
+        }
 
 		// 校准
 		if(BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100) //非跳闸情况
@@ -1585,7 +1589,7 @@ void battco::SOC_cal()
 			// SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 
 			// 开启核容才计算SOH
-			if((capCalPara.SetDCDCStatus >> i) & 0x01 != 0)
+			if(((capCalPara.SetDCDCStatus >> i) & 0x01) != 0)
 			{
 				if(BattNuFlag[i] == 1)
 				{
@@ -1646,7 +1650,7 @@ void battco::SOC_cal()
 			}
 
 			// 开启核容才计算SOH
-			if((capCalPara.SetDCDCStatus >> i) & 0x01 != 0)
+			if(((capCalPara.SetDCDCStatus >> i) & 0x01) != 0)
 			{
 				if(BattNuFlag[i] == 1)
 				{
