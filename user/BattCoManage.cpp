@@ -803,13 +803,22 @@ u16 static_busV = 0;
 extern u8 changeflag;
 void battco::Set_UpLimitBus()
 {
-	if(CurrentVGet_FLag == 0)
+	// if(CurrentVGet_FLag == 0)
+	// {
+	// 	u16 BusV = *(u16 *)&gpSysData[DCVOLTAGE]; // 母线电压
+	// 	if (BusV != 0 && BusV > 4000 && BusV < 6000)
+	// 	{
+	// 		static_busV = BusV;
+	// 		CurrentVGet_FLag = 1;
+	// 	}
+	// }
+
+	if(gs16_totalBatI > 0)
 	{
 		u16 BusV = *(u16 *)&gpSysData[DCVOLTAGE]; // 母线电压
 		if (BusV != 0 && BusV > 4000 && BusV < 6000)
 		{
 			static_busV = BusV;
-			CurrentVGet_FLag = 1;
 		}
 	}
 	
