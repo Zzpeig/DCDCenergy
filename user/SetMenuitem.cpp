@@ -1787,7 +1787,7 @@ void SetCapCalPara(Screen *pCurrentScreen)
 	}
 	else if((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[12] && genterflag == 1)
 	{
-		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 1, 3650);
+		CheckParaBoundary((u16 *)&pdisDisPlayData[12], 0, 3650);
 		if(genterflag == 1)
 		{
 			genterflag = 0;

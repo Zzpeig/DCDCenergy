@@ -1490,7 +1490,6 @@ void calc_InDischarAH_manual()
 					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
 					{
 						priorityThatWarning.clear();
-						CurrentVGet_FLag = 0;
 					}
 				}
 				else
@@ -1499,6 +1498,7 @@ void calc_InDischarAH_manual()
 					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type == Discharge_mode)
 					{
 						priorityThatWarning.clear();
+						CurrentVGet_FLag = 0;
 					}
 				}
 
@@ -2637,10 +2637,8 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	{
 		maxPage = 30;
 		
-		if(!(locatFlag_day>30))
+		if(locatFlag_day < maxPage)
 			position = locatFlag_day;
-		else 
-			position = 0;
 		
 		desAdress = SYS_EarningsAndPower_DAYSTAR;
 		fullFlag = dayFullFlag;
@@ -2649,90 +2647,62 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 	{
 		maxPage = 12;
 		
-		if(!(locatFlag_day>12))
+		if(locatFlag_mon < maxPage)
 			position = locatFlag_mon;
-		else 
-			position = 0;
 		
 		desAdress = SYS_EarningsAndPower_MONSTAR;
 		fullFlag = monFullFlag;
 	}
 	
-	if(position != 0)
+	
+	if(fullFlag == 0)
 	{
-		if(fullFlag == 0)
+		//控制最大页数
+		*(curpage+1) = position;
+		
+		//控制当前页
+		if (*curpage > position)
+			*curpage = 1; 				
+		if (*curpage <= 0)
+			*curpage = position; 
+		
+		
+		
+		readAddr = position - *curpage;	
+		if(readAddr < 0)
 		{
-			//控制最大页数
-			*(curpage+1) = position;
-			
-			//控制当前页
-			if (*curpage > position)
-				*curpage = 1; 				
-			if (*curpage <= 0)
-				*curpage = position; 
-			
-			
-			
-			readAddr = position - *curpage;	
-			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
-			
-		}
-		else
-		{
-			if(type == GET_DAY)
-				*(curpage+1) = 30;
-			else if(type == GET_MON)
-				*(curpage+1) = 12;
-			
-			if (*curpage > maxPage)
-				*curpage = 1; 				
-			if (*curpage == 0)
-				*curpage = maxPage;
-			
-			readAddr = position - *curpage;	
-			if(readAddr>0)
-			{
-				pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
-			}
-			else
-			{
-				readAddr = readAddr + 30;
-				pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
-			}
-		}
-	}else
-	{
-		if(fullFlag == 0)
-		{
-			//控制最大页数
-			*(curpage+1) = position;
-			
-			//控制当前页
-			if (*curpage > position)
-				*curpage = 1; 				
-			if (*curpage <= 0)
-				*curpage = position; 
 			memset(&Profit,0,sizeof(Profit));
 		}
 		else
 		{
-			//控制最大页数
-			*(curpage+1) = position;
-			
-			//控制当前页
-			if (*curpage > position)
-				*curpage = 1; 				
-			if (*curpage <= 0)
-				*curpage = position; 
-			
-			
-			
-			readAddr = position - *curpage;	
-			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+		  pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
 		}
 		
 	}
-	
+	else
+	{
+		if(type == GET_DAY)
+			*(curpage+1) = maxPage;
+		else if(type == GET_MON)
+			*(curpage+1) = maxPage;
+		
+		if (*curpage > maxPage)
+			*curpage = 1; 				
+		if (*curpage == 0)
+			*curpage = maxPage;
+		
+		readAddr = position - *curpage;	
+		if(readAddr>0)
+		{
+			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+		}
+		else
+		{
+			readAddr = readAddr + maxPage;
+			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
+		}
+	}
+		
 	return Profit;
 }
 
@@ -2915,8 +2885,9 @@ void GetUsedPower(void)
 			{
 				save_mon_record(locatFlag_mon,gMOnCal);
 				saveMonSu = gMOnCal.sy_mon;
+				get_day_record(locatFlag_mon,&Tmpprofit);
 				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
-				
+				memset(&Tmpprofit,0,sizeof(Tmpprofit));
 				
 				locatFlag_mon++;
 				pgh52c0->savePara(&locatFlag_mon);
@@ -2943,9 +2914,11 @@ void GetUsedPower(void)
 					saveDayProfitSu = 0;
 				}
 				
-			}else
+			}
+			else
 			{
-				locatFlag_day--;
+				if(locatFlag_day>0)
+					locatFlag_day--;
 				save_day_record(locatFlag_day, Dayprofit);		
 				saveDaySu = Dayprofit.sy_day;
 			}

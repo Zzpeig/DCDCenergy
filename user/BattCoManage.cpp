@@ -3,7 +3,7 @@
 #include "globalval.h"
 #include <stddef.h>
 
-#define DAY_SECOND 8640
+#define DAY_SECOND 600
 #define INVALID_SLOT_ID 0xFF
 #define BROADCAST 0
 
@@ -239,7 +239,7 @@ bool battco::SetDisCharge()
 		}
 	}
 
-	if(DischargeStart == 1)//周期核容 
+	/*if(DischargeStart == 1)//周期核容 
 	{
 		if(gCoBattPara.DisCharge_Mode==0 )//共放模式
 		{
@@ -275,7 +275,7 @@ bool battco::SetDisCharge()
 				{
 					continue;
 				}
-				if(((capCalPara.ActualValue >>i) &1) == 1 && BattNuFlag[i]==1)//核容启动标志位=1
+				if(BattNuFlag[i] == 1)//核容启动标志位=1
 				{
 					if(gCoBattPara.gCoBattId[i].DCMode != RunningMode_Discharge)//不是放电模式的话继续设置
 					{
@@ -492,7 +492,7 @@ bool battco::SetDisCharge()
 			}
 		}
 	}
-	else 
+	else*/ 
 	{
 		if(gCoBattPara.DisCharge_Mode == 0)
 		{
@@ -620,7 +620,7 @@ bool battco::SetDisCharge()
 			}
 		}
 	}
-	return false;
+	return true;
 }
 
 // 计算相关充电数据SOC
@@ -636,7 +636,7 @@ void battco::DealCharge()
 		{
 			continue;
 		}
-		if (gCoBattPara.gCoBattId[i].Batt_SOC < 800 && Alarm_Flag[i] == 0 && (switchStatus >> i) & 0x01 == 0) // 是在线数都小于80 而不是DCDC_NUM
+		if (gCoBattPara.gCoBattId[i].Batt_SOC < 800 && Alarm_Flag[i] == 0 && ((switchStatus >> i) & 0x01) == 0) // 是在线数都小于80 而不是DCDC_NUM
 		{
 			ALLE_FLag = 0;
 			break;
@@ -866,8 +866,8 @@ void battco::Batt_DisChargeCo()
 
 	if(gAcFlag == 1 && capCalPara.ActualValue == 0)
 	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 || 
-			Total_SOC <= syspara_setting.SafeCap_Coe * 10)
+		if(1000 - Total_SOC > syspara_setting.DisCAP_Coe * 10 || 
+			Total_SOC < syspara_setting.SafeCap_Coe * 10)
 		{
 			standby_flag = 1;
 			return;
@@ -899,8 +899,8 @@ void battco::Batt_DisChargeCo()
 				gu16_E2Ptime=0;        //保存I2C
 			}
 
-			if(capCalPara.SetDCDCStatus==0) //没有核容
-			{
+//			if(capCalPara.SetDCDCStatus==0) //没有核容
+//			{
 				if (gCoBattPara.gCoBattId[i].DisCharge_priority == DisChargePri_Now && (gCoBattPara.DisCharge_Mode == 1)) // 该优先级下的电池  并且小于放电优先级才Change
 				{
 					if ((BattV[DCbuf[i]] * 10) <= gDCDC_para[i].BatMin_V + debugControlBattMinV + 500 && DisChargePri_Now < DisMinPri) // 低于下限电压+0.5V开启下一优先级    最低优先级要放空了才能切换下一优先级
@@ -913,7 +913,7 @@ void battco::Batt_DisChargeCo()
 						DChange_FLAG[i] = 1;
 					}
 				}
-			}
+//			}
 		}
 
 		this->Deal_PriSwit(1); // 判断是否需要切换下一优先级
@@ -930,7 +930,7 @@ void battco::SetCharge()
 	static u32 pre_sectime = 0;
 	static u16 pre_busv = 0;
 	u16 cur_busv = 0;
-
+/*
 	if(capCalPara.SetDCDCStatus != 0)//周期核容 
 	{
 		if(gCoBattPara.Charge_Mode == 0) // 共充
@@ -1031,7 +1031,7 @@ void battco::SetCharge()
 			}
 		}
 	}
-	else
+	else*/
 	{
 		if(gCoBattPara.Charge_Mode == 0) // 共充
 		{
@@ -1530,8 +1530,8 @@ void battco::Batt_CoPara()
 	//退出待机
 	if(standby_flag == 1)
 	{
-		if(1000 - Total_SOC >= syspara_setting.DisCAP_Coe * 10 || 
-			Total_SOC <= syspara_setting.SafeCap_Coe * 10)
+		if(1000 - Total_SOC > syspara_setting.DisCAP_Coe * 10 || 
+			Total_SOC < syspara_setting.SafeCap_Coe * 10)
 		{
 		}
 		else
@@ -1606,7 +1606,7 @@ void battco::SOC_cal()
 					BattCapacity[i] = 0;
 					capCalPara.ActualValue &= ~(1 << i);
 					capCalPara.SetDCDCStatus &= ~(1 << i);
-					if(capCalPara.ActualValue == 0)
+					if(capCalPara.ActualValue == 0 && capCalPara.SetDCDCStatus == 0)
 					{
 						pgh52c0->savePara(&capCalPara.SetDCDCStatus, 1);
 						if(capCalPara.CapCalMode == CAPCALMODE_CYCLE)
@@ -1690,7 +1690,7 @@ void battco::SOC_cal()
 					gCoBattPara.gCoBattId[i].Batt_SOC = 999;
 				}
 			}
-			else if(gs16_SOCtmp[i] <= 0)
+			else if(gs16_SOCtmp[i] <= 1)
 			{
 				if(BattI[DCbuf[i]] < -100)
 				{
@@ -1918,6 +1918,7 @@ void battco::CalBattCap()
 		else if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode || DischargeStart == 1)
 		{
 			u8 fullChargeNum = 0;
+			u8 setNum = 0;
 			for(u8 j_num=0;j_num<pModule->m_batdcCount;j_num++)
 			{
 				u8 i=Deal_OnlineFun(j_num);
@@ -1930,9 +1931,14 @@ void battco::CalBattCap()
 				{
 					fullChargeNum++;
 				}
+				
+				if(((capCalPara.SetDCDCStatus >> i) & 0x01) == 1)
+				{
+					setNum++;
+				}
 			}
 
-			if(fullChargeNum == pModule->m_batdcCount)
+			if(fullChargeNum == setNum)
 			{
 				if(DischargeStart == 0)
 				{
