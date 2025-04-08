@@ -813,13 +813,20 @@ void battco::Set_UpLimitBus()
 	// 	}
 	// }
 
-	if(gs16_totalBatI > 0)
+	if(gs16_totalBatI > 0 && *(u16*)&gpSysData[SOLAR_CURR] == 0)
 	{
 		u16 BusV = *(u16 *)&gpSysData[DCVOLTAGE]; // Ä¸ÏßµçÑ¹
 		if (BusV != 0 && BusV > 4000 && BusV < 6000)
 		{
-			static_busV = BusV;
+			if(static_busV == 0)
+			{
+				static_busV = BusV;
+			}
 		}
+	}
+	else
+	{
+		static_busV = 0;
 	}
 	
 	if(static_busV != 0)
@@ -846,7 +853,7 @@ void battco::Set_UpLimitBus()
 				UplimitV = syspara_setting.MAXDV * 10 + 1000;
 			}
 
-			if (UplimitV * 10 != gDCDC_para[i].BusMax_V || changeflag)
+			if (UplimitV != gDCDC_para[i].BusMax_V || changeflag)
 			{
 				pcanruleln->SetDCDC_Para(BROADCAST, UplimitV, SET_MAX_V);
 				pcanruleln->GetDCDC_Para(BROADCAST, SET_MAX_V);
@@ -1687,6 +1694,7 @@ void battco::SOC_cal()
 
 			if(gs16_SOCtmp[i] > battEle)
 			{
+				gs16_SOCtmp[i] = 100;
 				if(BattI[DCbuf[i]] >= 100)
 				{
 					gCoBattPara.gCoBattId[i].Batt_SOC = 999;
@@ -1698,6 +1706,7 @@ void battco::SOC_cal()
 			}
 			else if(gs16_SOCtmp[i] < 1.0f)
 			{
+				gs16_SOCtmp[i] = 1;
 				if(BattI[DCbuf[i]] < -100)
 				{
 					gCoBattPara.gCoBattId[i].Batt_SOC = 1;

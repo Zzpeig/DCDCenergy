@@ -30,7 +30,7 @@ typedef uint64_t u64;
 #define DisCPrior_Num 8 // 定义8个放电优先级
 #define CPrior_Num 8	// 定义8个充电优先级
 
-#define PowerOutageTime 20 //充电时放电10s
+#define PowerOutageTime 30 //充电时放电10s
 #define PullDownTime 300   //300s下拉一次电压
 
 #define CAPCALMODE_MANNUAL 0		//手动核容

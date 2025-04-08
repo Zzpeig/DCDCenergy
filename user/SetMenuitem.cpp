@@ -1210,6 +1210,11 @@ void FactorySettingPara(Screen *pCurrentScreen) // ¹¤³§ÉèÖÃ£¨»Ö¸´Ä¬ÈÏ²ÎÊý£¬É¾³ý¸
 			dayFullFlag = 0;
 			monFullFlag = 0;
 			
+			saveDayProfitSu = 0;
+			save_day_record_flag = 1;
+			Day_Record_Flag = 1;
+			
+			
 			memset(&DayPowerIn,0,sizeof(DayPowerIn));
 			memset(&DayCostIn,0,sizeof(DayCostIn));
 			memset(&gMOnCal,0,sizeof(gMOnCal));		//Çå¿ÕÊý¾Ý
