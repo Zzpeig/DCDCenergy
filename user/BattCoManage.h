@@ -97,7 +97,7 @@ typedef struct
 
 typedef struct
 {
-	s16 Batt_SOC;		   // 当前电池SOC
+	u16 Batt_SOC;		   // 当前电池SOC
 	u16 Batt_SOH;		   // 当前电池SOH
 	u16 BattEle;		   // 电池核容后的实际电量
 	u8 Batt_Mode;		   // 电池类型
@@ -197,7 +197,7 @@ extern u8 gu8_SetDischargeNum[DCDC_NUM];
 extern u8 gu8_SetChargeNum;
 extern u8 gu8_StatuFlag[DCDC_NUM];
 extern u16 gu16_E2Ptime;
-extern float gs16_SOCtmp[DCDC_NUM];
+extern s16 gs16_SOCtmp[DCDC_NUM];
 extern u8 gu8_SetPbflag;
 extern u8 DCDC_List[2];
 extern u8 Save_Flag;

@@ -36,7 +36,7 @@ u32 gu32_DCDCstatu[DCDC_NUM] = {0};											 // 告警状态
 u8 gu8_SetChargeNum = 0;
 u8 gu8_StatuFlag[DCDC_NUM] = {0};											 // 上电获取状态过一次
 u16 gu16_E2Ptime = 360;														 // 写入EEPROM倒计时
-float gs16_SOCtmp[DCDC_NUM] = {0};										     // 电池剩余电量
+s16 gs16_SOCtmp[DCDC_NUM] = {0};										     // 电池剩余电量
 u8 gu8_Itime[DCDC_NUM] = {60, 60, 60, 60, 60, 60, 60, 60};					 // 核容时小电流计时一分钟
 u16 gu16_BACAP[DCDC_NUM] = {0};												 // 核容时放电容量
 u8 DCDC_List[2] = {1, DCDC_NUM};											 // 列表
@@ -1570,6 +1570,7 @@ void battco::SOC_cal()
 	u32 CAPdiffer[DCDC_NUM] = {0};
 	u32 ls32_DischargeDiffer[DCDC_NUM] = {0};
 	static bool isFirstExecution = true; // 静态局部变量确保作用域安全
+
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
@@ -1586,22 +1587,21 @@ void battco::SOC_cal()
                 if (gCoBattPara.gCoBattId[k].BattEle == 0) {
                     gCoBattPara.gCoBattId[k].BattEle = 1; // 避免除零
                 }
-                gs16_SOCtmp[k] = (float)gCoBattPara.gCoBattId[k].BattEle 
-                               * gCoBattPara.gCoBattId[k].Batt_SOC / 1000.0f;
+                gs16_SOCtmp[k] = gCoBattPara.gCoBattId[k].BattEle 
+                               * gCoBattPara.gCoBattId[k].Batt_SOC / 1000;
             }
             isFirstExecution = false;
         }
 
 		// 校准
-		if(BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100) //非跳闸情况
+		
+		if((BattV[DCbuf[i]] * 10 >= gDCDC_para[i].BatMax_V && BattI[DCbuf[i]] < 100) || gs16_SOCtmp[i] > gCoBattPara.gCoBattId[i].BattEle)//非跳闸情况
 		{
-			gs16_SOCtmp[i] = (float)gCoBattPara.gCoBattId[i].BattEle;
-			gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
+			gs16_SOCtmp[i] = gCoBattPara.gCoBattId[i].BattEle;
 		}
-		else if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V)
+		else if (BattV[DCbuf[i]] * 10 <= gDCDC_para[i].BatMin_V || gs16_SOCtmp[i] < 1)
 		{	
 			gs16_SOCtmp[i] = 0;
-			gCoBattPara.gCoBattId[i].Batt_SOC = 0;
 			// SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].Batt_SOC, &gCoBattPara.gCoBattId[i].Batt_SOC, 2);
 
 			// 开启核容才计算SOH
@@ -1681,47 +1681,20 @@ void battco::SOC_cal()
 				}
 			}
 
-			gs16_SOCtmp[i] = gs16_SOCtmp[i] + (s32)(CAPdiffer[i] - ls32_DischargeDiffer[i])/36.0;
-
-			DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
-			ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
-
-			if(gCoBattPara.gCoBattId[i].BattEle == 0)
+			if(CAPdiffer[i] - ls32_DischargeDiffer[i] > 36)
 			{
-				gCoBattPara.gCoBattId[i].BattEle = 1; // 避免除数为0
+				gs16_SOCtmp[i] = gs16_SOCtmp[i] + (CAPdiffer[i] - ls32_DischargeDiffer[i])/36;
+				DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+				ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
 			}
-			float battEle = (float)gCoBattPara.gCoBattId[i].BattEle;
-
-			if(gs16_SOCtmp[i] > battEle)
+			else if(ls32_DischargeDiffer[i] - CAPdiffer[i] > 36)
 			{
-				gs16_SOCtmp[i] = 100;
-				if(BattI[DCbuf[i]] >= 100)
-				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = 999;
-				}
-				else {
-					// 新增默认值
-					gCoBattPara.gCoBattId[i].Batt_SOC = (s16)((gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle);
-				}
-			}
-			else if(gs16_SOCtmp[i] < 1.0f)
-			{
-				gs16_SOCtmp[i] = 1;
-				if(BattI[DCbuf[i]] < -100)
-				{
-					gCoBattPara.gCoBattId[i].Batt_SOC = 1;
-				}
-				else {
-					// 新增默认值
-					gCoBattPara.gCoBattId[i].Batt_SOC = (s16)((gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle);
-				}
-			}
-			else
-			{
-				// 正常情况
-				gCoBattPara.gCoBattId[i].Batt_SOC = (s16)((gs16_SOCtmp[i] * 1000) / gCoBattPara.gCoBattId[i].BattEle);
+				gs16_SOCtmp[i] = gs16_SOCtmp[i] - (ls32_DischargeDiffer[i] - CAPdiffer[i])/36;
+				DisChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP;
+				ChargeFirstEle[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP;
 			}
 		}
+		gCoBattPara.gCoBattId[i].Batt_SOC = gs16_SOCtmp[i] * 1000 / gCoBattPara.gCoBattId[i].BattEle;
 	}
 }
 
