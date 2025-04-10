@@ -2774,7 +2774,7 @@ void get_dayAndmonth_numb()
 float DayPowerIn[2], DayCostIn[5]; // 尖峰  高峰  平时  低谷  深谷  上一天开始时的日收益
 float PhoPowerIn=0;
 
-u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0,saveDayProfitSu = 0;
+u8 oneminuteflag = 0, get_inpower_flag = 1, sy_save_flag = 0,saveDayProfitSu = 0,saveMonProfitSu = 0;
 u16 bfone_busV[DCDC_NUM] = {0};
 float ydtAvrgV[DCDC_NUM] = {0};		//用于将DCDC传的总充总放（AH->wh）进行单位换算
 void GetUsedPower(void)
@@ -2853,61 +2853,73 @@ void GetUsedPower(void)
 			gMOnCal.sys_power[0] +=DayPower[0];//电池总放电量
 			gMOnCal.sys_power[1] += DayPower[1];//电池总充电量
 			gMOnCal.sys_power[2] += DayPower[2];//光伏发电量
-			
-			
-			
-			
-			
+
 			for (u8 i = 0; i < 5; i++)
 			{
 				Dayprofit.sys_cost[i] = DayCost[i];
 				gMOnCal.sys_cost[i] += DayCost[i];
 			}
 			
+			if(saveMonSu != gMOnCal.sy_mon)
+			{
+				if( (Is_Leap_Year(gTimer.year) == 1 && gTimer.mon == 2 && gTimer.day == mon_table[1]+1)
+					|| gTimer.day == mon_table[gTimer.mon-1] )  
+				{
+					//闰年闰月
+					save_mon_record(locatFlag_mon,gMOnCal);
+					get_mon_record(locatFlag_mon,&Tmpprofit);					
+					
+					if(memcmp(&gMOnCal,&Tmpprofit,sizeof(SysProfit)) == 0)
+					{
+						saveMonProfitSu = 1;
+						saveMonSu = gMOnCal.sy_mon;
+						
+						locatFlag_mon++;
+						if (locatFlag_mon >= 12)
+						{
+							locatFlag_mon = 0;
+							monFullFlag = 1;
+						}
+						pgh52c0->savePara(&locatFlag_mon);
+					}
+					else
+					{
+						saveMonProfitSu = 0;
+					}	
+				}
+			}
 			
-			if((Is_Leap_Year(gTimer.year)==1 && gTimer.mon == 2 && gTimer.day == mon_table[1]+1)&& saveMonSu != gMOnCal.sy_mon)  //缺少完成标志
-			{
-				//闰年
-				save_mon_record(locatFlag_mon,gMOnCal);
-				saveMonSu = gMOnCal.sy_mon;
-				memset(&gMOnCal,0,sizeof(gMOnCal));  	//清空数据
-				locatFlag_mon++;
-				pgh52c0->savePara(&locatFlag_mon);
-				
-				if (locatFlag_mon >= 12)
-				{
-					locatFlag_mon = 0;
-					monFullFlag = 1;
-				}
-				
-			}
-			else if(gTimer.day == mon_table[gTimer.mon-1])
-			{
-				save_mon_record(locatFlag_mon,gMOnCal);
-				saveMonSu = gMOnCal.sy_mon;
-				get_mon_record(locatFlag_mon,&Tmpprofit);
-				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
-				memset(&Tmpprofit,0,sizeof(Tmpprofit));
-				
-				locatFlag_mon++;
-				pgh52c0->savePara(&locatFlag_mon);
-				if (locatFlag_mon >= 12)
-				{
-					locatFlag_mon = 0;
-					monFullFlag = 1;
-				}
-			}
+			memset(&gMOnCal,0,sizeof(gMOnCal));  	//清空数据
+			memset(&Tmpprofit,0,sizeof(Tmpprofit));  	//清空数据
 			
 			//两次保存
 			if(saveDaySu != Dayprofit.sy_day)
 			{
 				save_day_record(locatFlag_day, Dayprofit);		// 保存昨天的数据	
-				saveDaySu = Dayprofit.sy_day;
 				get_day_record(locatFlag_day,&Tmpprofit);
 				
 				if(memcmp(&Dayprofit,&Tmpprofit,sizeof(SysProfit)) == 0)
 				{
 					saveDayProfitSu = 1;//日收益保存成功
+					saveDaySu = Dayprofit.sy_day;
+					
+					locatFlag_day++;
+					if (locatFlag_day >= 30)
+					{
+						locatFlag_day = 0;
+						dayFullFlag = 1;
+					}
+					pgh52c0->savePara(&locatFlag_day);
+
+					DayPowerIn[0] = TOT_Spike_Power + TOT_Peak_Power + TOT_Normal_Power + TOT_Trough_Power + TOT_DeepTrough_Power;
+					DayPowerIn[1] = TOT_Spike_CharPower + TOT_Peak_CharPower + TOT_Normal_CharPower + TOT_Trough_CharPower+ TOT_DeepTrough_CharPower;
+					PhoPowerIn = PhModule_Total_OutELectricity; 
+					
+					DayCostIn[0] = TOT_Spike_Cost;
+					DayCostIn[1] = TOT_Peak_Cost;
+					DayCostIn[2] = TOT_Normal_Cost;
+					DayCostIn[3] = TOT_Trough_Cost;
+					DayCostIn[4] = TOT_DeepTrough_Cost;
 				}
 				else
 				{
@@ -2915,43 +2927,6 @@ void GetUsedPower(void)
 				}
 				
 			}
-			else
-			{
-				if(locatFlag_day>0)
-					locatFlag_day--;
-				
-				save_day_record(locatFlag_day, Dayprofit);		
-				saveDaySu = Dayprofit.sy_day;
-				get_day_record(locatFlag_day,&Tmpprofit);
-				
-				if(memcmp(&Dayprofit,&Tmpprofit,sizeof(SysProfit)) == 0)
-				{
-					saveDayProfitSu = 1;//日收益保存成功
-				}
-				else
-				{
-					saveDayProfitSu = 0;
-				}
-			}
-			locatFlag_day++;
-			pgh52c0->savePara(&locatFlag_day);
-			
-			if (locatFlag_day >= 30)
-			{
-				locatFlag_day = 0;
-				dayFullFlag = 1;
-			}
-
-			DayPowerIn[0] = TOT_Spike_Power + TOT_Peak_Power + TOT_Normal_Power + TOT_Trough_Power + TOT_DeepTrough_Power;
-			DayPowerIn[1] = TOT_Spike_CharPower + TOT_Peak_CharPower + TOT_Normal_CharPower + TOT_Trough_CharPower+ TOT_DeepTrough_CharPower;
-			PhoPowerIn = PhModule_Total_OutELectricity; 
-			
-			DayCostIn[0] = TOT_Spike_Cost;
-			DayCostIn[1] = TOT_Peak_Cost;
-			DayCostIn[2] = TOT_Normal_Cost;
-			DayCostIn[3] = TOT_Trough_Cost;
-			DayCostIn[4] = TOT_DeepTrough_Cost;
-
 			// WritePhoPowerGenerate();	//保存光伏发电量
 		}
 	}
