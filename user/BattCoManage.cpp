@@ -1572,6 +1572,7 @@ void battco::SOC_cal()
 	u32 ls32_DischargeDiffer[DCDC_NUM] = {0};
 	static bool isFirstExecution = true; // 静态局部变量确保作用域安全
 
+
 	for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
 	{
 		u8 i = Deal_OnlineFun(j_num);
