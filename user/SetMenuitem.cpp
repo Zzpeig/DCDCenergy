@@ -1213,6 +1213,7 @@ void FactorySettingPara(Screen *pCurrentScreen) // ¹¤³§ÉèÖÃ£¨»Ö¸´Ä¬ÈÏ²ÎÊý£¬É¾³ý¸
 			saveDayProfitSu = 0;
 			save_day_record_flag = 1;
 			Day_Record_Flag = 1;
+			saveDaySu = 0;
 			
 			
 			memset(&DayPowerIn,0,sizeof(DayPowerIn));
