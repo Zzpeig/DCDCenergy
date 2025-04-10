@@ -2692,7 +2692,7 @@ SysProfit GetProfit(u8 * curpage , u8 type)
 			*curpage = maxPage;
 		
 		readAddr = position - *curpage;	
-		if(readAddr>0)
+		if(readAddr>=0)
 		{
 			pgh52c0->readI2C(desAdress + readAddr * 36, (u8 *)&Profit, 36); // 保存当时年
 		}
@@ -2756,9 +2756,9 @@ void save_mon_record(u8 mon, SysProfit profit)
 	pgh52c0->writeI2C(SYS_EarningsAndPower_MONSTAR + 16 + mon * 36, (u8 *)&(profit.sys_cost), 20); // 保存月收益
 }
 
-u8 get_mon_record(u8 mon, SysProfit profit)
+u8 get_mon_record(u8 mon, SysProfit* profit)
 {
-	pgh52c0->readI2C(SYS_EarningsAndPower_MONSTAR + mon * 36, (u8 *)&profit,36); // 保存已记录的天数
+	pgh52c0->readI2C(SYS_EarningsAndPower_MONSTAR + mon * 36, (u8 *)profit,36); // 保存已记录的天数
 	return 1;
 }
 
@@ -2885,7 +2885,7 @@ void GetUsedPower(void)
 			{
 				save_mon_record(locatFlag_mon,gMOnCal);
 				saveMonSu = gMOnCal.sy_mon;
-				get_day_record(locatFlag_mon,&Tmpprofit);
+				get_mon_record(locatFlag_mon,&Tmpprofit);
 				memset(&gMOnCal,0,sizeof(gMOnCal));		//清空数据
 				memset(&Tmpprofit,0,sizeof(Tmpprofit));
 				
@@ -2919,8 +2919,19 @@ void GetUsedPower(void)
 			{
 				if(locatFlag_day>0)
 					locatFlag_day--;
+				
 				save_day_record(locatFlag_day, Dayprofit);		
 				saveDaySu = Dayprofit.sy_day;
+				get_day_record(locatFlag_day,&Tmpprofit);
+				
+				if(memcmp(&Dayprofit,&Tmpprofit,sizeof(SysProfit)) == 0)
+				{
+					saveDayProfitSu = 1;//日收益保存成功
+				}
+				else
+				{
+					saveDayProfitSu = 0;
+				}
 			}
 			locatFlag_day++;
 			pgh52c0->savePara(&locatFlag_day);

@@ -53,6 +53,9 @@ void SetCapCalPara(Screen *pCurrentScreen);
 
 extern u8 setPeakKey0;
 extern u8 setPeakKey1;
+extern u8 saveDayProfitSu;
+extern u8 save_day_record_flag;
+extern u8 Day_Record_Flag;
 
 void SaveE1D3(void);
 void SaveE2D3(void);
