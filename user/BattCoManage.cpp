@@ -851,7 +851,7 @@ void battco::Set_UpLimitBus()
 			}
 			else if (tmpUpLimitBusV < syspara_setting.MINDV)
 			{
-				UplimitV = syspara_setting.MAXDV * 10 + 1000;
+				UplimitV = syspara_setting.MINDV * 10 + 1000;
 			}
 
 			if (UplimitV != gDCDC_para[i].BusMax_V || changeflag)
