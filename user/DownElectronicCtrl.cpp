@@ -7,7 +7,7 @@ u8 ticktimeDelay[2] = {20, 20}; //,20,20,20};
 u8 ticktimeAC[2] = {0, 0};		//,0,0,0};
 // u8 delayDownFlag[2]={0,0};//,0,0,0};
 extern u16 gVac[7];
-extern u16 TOT_SOC;
+//extern u16 TOT_SOC;
 u8 acdelay = 140;
 u8 usart3ConnetTimeOut = 0;
 extern s16 gs16_totalBatI;
@@ -55,7 +55,7 @@ void ADMonlineDetect(void)
 	}
 }
 
-extern s32 RealTimeBatcur;
+//extern s32 RealTimeBatcur;
 void DownElectronicDetectAC(void)
 {
 	if ((gAcOnLineFlag == 0) && (usart3ConnetTimeOut == 0)) // 交流配电单元及电能表不在线，取整流模块输入电压   usart3ConnetTimeOut没用
@@ -106,48 +106,45 @@ void DownElectronicDetectAC(void)
 		pgACmointor->st_Pa = 0;
 
 		pgACmointor->st_totalenergy = 0;
-		;
+		
 
-		//(*(s16*)(&gpSysData[TOTAL_BATTI])
 		if(pModule->m_smrCount > 0)
 		{
-			if (DownAcFlag == 1)
+			
+			if (gAcFlag == 0)
 			{
-				if (gAcFlag == 1)
-				{
-					gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
-					gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
-
-					gAcFlag = 0;
-				}
+				gAcFlag = 1;
 			}
-			else
-			{
-					if (gAcFlag == 0)
-					{
-						gAcFlag = 1;
-					}
-			}
+			
 		}
 		else
 		{
-			if (DownAcFlag == 1)
-			{
-				if (gAcFlag == 1)
-				{
-					gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
-					gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
 
-					gAcFlag = 0;
-				}
-			}
-			else
+			if (gAcFlag == 1)
 			{
-				if (gAcFlag == 0)
-				{
-					gAcFlag = 1;
-				}
+				gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
+				gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
+
+				gAcFlag = 0;
 			}
+
+//			if (DownAcFlag == 1)
+//			{
+//				if (gAcFlag == 1)
+//				{
+//					gAcStopTime[0] = gDcParam1[0].st_LDDelay * 6; // gDcParam1[n].st_LDDelay单位为0.1min 为6秒   用户设置的下电时间 在市电存在时才可以设置时间
+//					gAcStopTime[1] = gDcParam1[1].st_LDDelay * 6;
+
+//					gAcFlag = 0;
+//				}
+//			}
+//			else
+//			{
+//				if (gAcFlag == 0)
+//				{
+//					gAcFlag = 1;
+//				}
+//			}
 		}
  		
 	}
@@ -470,7 +467,7 @@ void DownElectronicCtrl(void)
 
 		case LD_SOC:
 		{
-			if ((gAcFlag == 0) && (TOT_SOC < gDcParam0[i].st_LDSoc))
+			if ((gAcFlag == 0) && (Total_SOC*10 < gDcParam0[i].st_LDSoc))
 			{
 				if ((locdDownFlag & tmp) == 0) // 下电操作
 				{
@@ -484,7 +481,7 @@ void DownElectronicCtrl(void)
 				pDC8data[i] |= 0x40; // 第二次下电
 			}
 
-			if ((gAcFlag == 1) && (TOT_SOC > precoverSOC[i])) // 系统电压大于恢复SOC  存在SOC下电
+			if ((gAcFlag == 1) && (Total_SOC*10 > precoverSOC[i])) // 系统电压大于恢复SOC  存在SOC下电
 			{
 				if ((locdDownFlag & tmp) != 0)
 				{
@@ -724,7 +721,7 @@ void DownElectronicCtrl2(void)
 
 		case LD_SOC:
 		{
-			if ((gAcFlag == 0) && (TOT_SOC < gDcParam0[i].st_LDSoc || (*((u16 *)&gpSysData[DCVOLTAGE]) < gDcParam0[i].st_LDVoltage)))
+			if ((gAcFlag == 0) && (Total_SOC*10 < gDcParam0[i].st_LDSoc || (*((u16 *)&gpSysData[DCVOLTAGE]) < gDcParam0[i].st_LDVoltage)))
 			{
 				if ((locdDownFlag & tmp) == 0) // 下电操作
 				{
@@ -737,7 +734,7 @@ void DownElectronicCtrl2(void)
 				}
 			}
 
-			if ((gAcFlag == 1) && (TOT_SOC > precoverSOC[i])) // 系统电压大于恢复SOC  存在SOC下电
+			if ((gAcFlag == 1) && (Total_SOC*10 > precoverSOC[i])) // 系统电压大于恢复SOC  存在SOC下电
 			{
 				if ((locdDownFlag & tmp) != 0)
 				{

@@ -2,8 +2,10 @@
 
 extern u8 cur_s; // 当前所处的小时段
 extern u8 cur_b; // 当前所处的大时段
-
+extern s32 RealTimeBatcur;
+extern u32 totalBreamin;
 u8 Speakenable;
+u8 keepstagflag=0xFF;
 // SpeakFlag ACRunMode=RUNNULL;
 
 /*****************************************
@@ -245,7 +247,7 @@ s8 SetIimeInteval(u8 n, u8 m, u8 hour, u8 min)
 		return -1;
 	if (min > 59)
 		return -1;
-	if (n > 4 || m > 11)
+	if (n > 4 || m >= 11)
 		return -1;
 
 	if (hour == 24)
@@ -408,6 +410,70 @@ SpeakFlag FindOnSolt(u8 n)
 	return RUNNULL;
 }
 
+//获取电价高所需要的容量
+void getPeakCapacity(u8 currLongPeriod,u8 currShortPeriod)
+{
+	u8 shortperiod=currShortPeriod+1;  //从下一个时段开始计算容量
+	u8 CurrspeakMode=0;		//当前错峰模式
+	u8 speakModetmp=0;		//该段错峰模式
+	u16 TotalTime=0;		//总放电时间
+	u32 ReqPower=0;			//所需电量 
+	u32 ReaminAH=0;
+	u32 Saferemain=0;//预留安全电量
+	CurrspeakMode=GetSpeakFlag(currLongPeriod,currShortPeriod);//当前错峰模式
+	
+	
+	
+		for(u8 i=0;i<12;i++)
+		{
+			if(shortperiod>12)
+			{
+				shortperiod=0;
+			}
+			
+			if( gsPeakTimeInteval[currLongPeriod].st_tyclr[shortperiod].st_type == 1) // 找到充电模式就截止
+			{
+				break;
+			}
+			//错峰模式
+			speakModetmp=GetSpeakFlag(currLongPeriod,shortperiod);
+			
+			
+			if(eleRate[speakModetmp]>eleRate[CurrspeakMode]  && gsPeakTimeInteval[currLongPeriod].st_tyclr[shortperiod].st_type==2)	//只找放电模式,并且电价比当前高的
+			{
+				//总放电时间
+				TotalTime+= gsPeakTimeInteval[currLongPeriod].st_time[shortperiod+1]-gsPeakTimeInteval[currLongPeriod].st_time[shortperiod];
+				
+			}
+			shortperiod++;
+		}	
+		Saferemain=gCoBattPara.Total_Bat_Cap * syspara_setting.SafeCap_Coe;  //放大1000倍
+		ReaminAH=totalBreamin/100;//本身就是放大100倍 等于单位AH 放大1000倍
+		ReqPower=((*(u16 *)&gpSysData[USER_CURR]) * 10 *(u32)TotalTime)/6;//放大1000倍  转换AH 放大1000倍
+		
+		
+		
+		
+		if(ReaminAH-Saferemain<=ReqPower && battID[1]>0 && gCoBattPara.Total_Bat_Cap>0)//电池剩余容量-安全预留容量=可用容量<=电价高所需容量
+		{
+			SysCurState_para.cur_typeAndclr.st_type=3;
+			//标记当前时段固定为3，除非切换模式
+			keepstagflag=currShortPeriod;  // 
+		}
+		else 
+		{
+			if(currShortPeriod!=keepstagflag && keepstagflag!=0xFF)//切换下一个时段的时候 重置状态标志位
+			{
+				keepstagflag=0xFF;
+			}
+		
+			if(keepstagflag==0xFF)
+			{
+				SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[currLongPeriod].st_tyclr[currShortPeriod].st_type; // 当前充放模式
+			}
+		}
+		
+}
 /***************************************************
 主函数执行错锋逻辑
 设置ACRunMode在不同时该的错峰状态
@@ -419,7 +485,7 @@ extern u8 char_error_flag;
 extern SysCurState SysCurState_para;
 extern u8 SafePowerFlag;
 extern u8 AHUsedOutFlag;
-extern u8 battID[2];
+extern u8 battID[3];
 extern s8 Pho_ExcessPower_ChargeCur[32];
 void SpeakOnTick(void)
 {
@@ -431,7 +497,8 @@ void SpeakOnTick(void)
 		return;
 	}
 
-	for (u8 k = 0; k < battID[1]; k++)
+	
+	for (u8 k = 0; k < battID[2]; k++)
 	{
 		if (Pho_ExcessPower_ChargeCur[k] != 0)
 		{
@@ -547,12 +614,16 @@ void SpeakOnTick(void)
 		cur_s = 0;
 		ACRunMode = TroughMode;
 	}
-
+	
 	confirmFlag = 0;
 	SysCurState_para.cur_stagger = ACRunMode;														  // 当前错峰模式
 	if (!(char_error_flag > 0 || AHUsedOutFlag == 1 || hasPhoCharge_flag == 1 || SafePowerFlag == 1)) // 没有特殊情况才读取用户所设模式
 	{
-		SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
+//		SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
+		
+		getPeakCapacity(cur_b,cur_s);//决定充放模式
+		
+		
 	}
 
 	SysCurState_para.cur_typeAndclr.st_clr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr; // 当前充放系数

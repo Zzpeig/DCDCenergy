@@ -33,6 +33,7 @@ public:
 	void DisableRecv(void);
 	void onRecvFrame(PTRFUN1 pFun = NULL);
 	void onRecvFrameModbus(PTRFUN1 pFun = NULL);
+	bool  onRecvCommon(PTRFUN1 pFun);
 	void SetTail(u8 taii)
 	{
 		m_tail = taii;

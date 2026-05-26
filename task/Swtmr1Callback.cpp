@@ -2,7 +2,7 @@
 #include "LiBattery.h"
 
 extern u8 LiBWarnFlag;
-extern u8 circmd;
+//extern u8 circmd;
 extern u8 gtaskdetect1;
 extern u8 batttestcount;
 extern u16 battdeletectcount;
@@ -17,7 +17,7 @@ extern u8 check_model_flag2;
 extern u8 save_day_record_flag;
 extern u8 oneminuteflag;
 extern u8 sy_save_flag;
-extern u32 OnlineLiBatt;
+//extern u32 OnlineLiBatt;
 extern u8 OnlineLiBattCounter[BatteryPack_Max];
 extern u8 offsetChangeFlag;
 extern u8 char_error_flag;
@@ -121,21 +121,22 @@ void Swtmr1_Callback(void *parameter)
 		delayPassWord--;
 
 	/////////////////////////////////////////////////////////////  错峰可调部分  /////////////////////////////////////////////////////
-	calc_TOT_SOC(); // 每秒计算一次SOC 更新一次负载电流
+//	calc_TOT_SOC(); // 每秒计算一次SOC 更新一次负载电流
 
+		updateRemainCap();// 每秒计算一次SOC 更新一次负载电流
 	//		if(Times_1s % 20==0 && char_error_flag==1)		//市电停电
 	//		{
 	//
 	//		}
 
-	// 部分周期指令更新
-	if (Times_1s % 30 == 0)
-	{
-		if (circmd > 0)
-			circmd = 0;
-		else
-			circmd = 1;
-	}
+//	// 部分周期指令更新
+//	if (Times_1s % 30 == 0)
+//	{
+//		if (circmd > 0)
+//			circmd = 0;
+//		else
+//			circmd = 1;
+//	}
 
 	// 动态电压下发间隔
 	if (offsetChangeFlag == 0x10 && vol_setCount != 0)
@@ -178,7 +179,7 @@ void Swtmr1_Callback(void *parameter)
 	if (AHUTimeOut % 30 == 0) // 30s进入一次
 	{
 		u32 TaskTick = xTaskGetTickCount();
-		AHUsedJudge();			  // 判断时段电量是否用完
+//		AHUsedJudge();			  // 判断时段电量是否用完
 		if (char_error_flag == 1) // 市电停电计算总放电容量
 			powerFailureCalDisAH(TaskTick);
 		AHUTimeOut = 1; // 重新计数

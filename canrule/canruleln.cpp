@@ -182,6 +182,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 	Lnid *pid = (Lnid *)&pCanbuf->id;
 	Lndata *plndat = (Lndata *)pCanbuf->data;
 
+	//判断正确的模块报文帧
 	if ((((pid->st_protocol) == NORMAL) && ((pid->st_systemType) == ACDC)) ||
 		(((pid->st_protocol) == NORMAL) && ((pid->st_systemType) == DCDC)) ||
 		(((pid->st_protocol)==NORMAL) && ((pid->st_systemType) == BATTDCDC)))
@@ -193,10 +194,10 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 				counterSn++;
 				return MENERROR; // 排除序列号为0的情况
 			}
-
+			
 			while (pSn != NULL)
 			{
-
+				//非第一次发现模块
 				if ((pSn->st_snH == plndat->st_cmdType) && // 收到模块广播序列号已存在
 					(pSn->st_snL == plndat->st_cmdData))
 				{
@@ -238,6 +239,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 							 ((((u32)1 << (addr - 1)) & m_ModuleAddrlistOK) != 0)  // 模块已响应地址分配指令
 					)
 					{
+						//模块地址与监控分配地址不一致
 						pSn->st_onlinetimer = ONLINE_TIME; // 侦测到有模块，复位时间计数
 						if (pid->st_sAddr != addr)		   // 模块已存信息已存在，获取模块ID地址与记录地址不致
 						{
@@ -260,6 +262,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 
 				if (pSn->st_pNext != NULL)
 				{
+					//寻找列表的最后一项
 					pSn = pSn->st_pNext; // 指向序列号列表的下一项
 				}
 				else
@@ -279,6 +282,7 @@ u8 CanRuleLn::DuleWithData(PCanBuf pCanbuf, DATABASE *pdatabase)
 			}
 			else
 			{
+				//非第一个发现模块，找到最后一个节点并进行拼接
 				// pSn->st_pNext=(LeiNengSN *)pvPortMalloc (sizeof(LeiNengSN));//伸请内存
 				pSn->st_pNext = ApplySNList(); // 伸请内存 静态
 				if (pSn->st_pNext == NULL)

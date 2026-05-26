@@ -37,7 +37,7 @@ extern "C"
 				continue;
 			}
 
-			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.ActualValue == 0)
+			if (gCoBattPara.gCoBattId[i].DCMode == 1 && ShutDown_Delay > 0 && capCalPara.ActualValue == 0 && gAcFlag==0)
 			{
 				ShutDown_Delay--;
 				break;
@@ -102,24 +102,25 @@ extern "C"
 		}
 
 	}
-	void TIMER1_IRQHandler(void)
-	{
+	
+void TIMER1_IRQHandler(void)
+{
 
-		if (timer_interrupt_flag_get(TIMER1, TIMER_INT_FLAG_UP) == SET)
+	if (timer_interrupt_flag_get(TIMER1, TIMER_INT_FLAG_UP) == SET)
+	{
+		timer_interrupt_flag_clear(TIMER1, TIMER_INT_FLAG_UP);
+		gtimeCount100ms++;
+		if (gtimeCount100ms == 6000)
+			gtimeCount100ms = 0;
+		if (gtimeCount100ms % 10 == 0)
 		{
-			timer_interrupt_flag_clear(TIMER1, TIMER_INT_FLAG_UP);
-			gtimeCount100ms++;
-			if (gtimeCount100ms == 6000)
-				gtimeCount100ms = 0;
-			if (gtimeCount100ms % 10 == 0)
-			{
-				BattCoManageDealy();
-				Swtmr1_Callback(NULL);
-				gtimeCount1s++;
-			}
-			Swtmr2_Callback(NULL);
+			BattCoManageDealy();
+			Swtmr1_Callback(NULL);
+			gtimeCount1s++;
 		}
+		Swtmr2_Callback(NULL);
 	}
+}
 
 #ifdef __cplusplus
 }

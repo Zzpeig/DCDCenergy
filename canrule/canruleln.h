@@ -115,7 +115,7 @@
 #define SET_DISCHARGE 26
 #define SET_ONOFF 27
 #define SET_ACT_BATT 28
-#define SET_BATTLOWDIFFER 29
+#define SET_BATTLOWDIFFER 29		//放电回差，DCDC关机后，外部电压要高于电池下限电压+回差才能充电
 //----------ErroType----------
 #define NO_ERROR 0
 #define OTHER_ERROR 1

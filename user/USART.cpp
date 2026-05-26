@@ -21,7 +21,7 @@ const Ts_nvic usartNvic[4] = {USART0_IRQn, 0, 2, USART1_IRQn, 0, 3, USART2_IRQn,
 
 //*************初始化USART合局变量*******************************************************************/
 Queue<u8> com4rbuf(COM1RECVBUF), com4sbuf(0);
-Queue<u8> com1rbuf(100), com1sbuf(100);
+Queue<u8> com1rbuf(COM1RECVBUF), com1sbuf(100);
 // Queue<u8> com1rbuf(10),com1sbuf(10);
 UsartPort gcom4(COM4, 9600, &com4rbuf, &com4sbuf);
 UsartPort gcom1(COM1, 9600, &com1rbuf, &com1sbuf); // USART0
@@ -212,6 +212,55 @@ void UsartPort::IRQpfn(UsartPort &s)
 			gpio_bit_reset(s.m_pCtrIo->gpio_periph, s.m_pCtrIo->pin);		// 设置为接收模式
 		usart_interrupt_disable(usartCom[s.m_Comid], USART_INT_TC);			// 关发送完成中断
 	}
+}
+bool  UsartPort::onRecvCommon(PTRFUN1 pFun)
+{
+	size_t _size;
+	u8 *pdat = NULL, i = 0;
+	
+	if(m_rendflag==0) //等待0x0D
+	{
+		if(m_precvdat->IsFull())
+		{
+				m_precvdat->write=0;
+				m_precvdat->read=0;
+		}
+		
+		return false;
+		
+	}
+
+	m_rendflag = 0;
+	_size = m_precvdat->size();
+	pdat = m_precvdat->base;
+	
+	
+	
+	if(_size==0)
+		return false;
+	
+	DisableRecv();//关串口接收中断
+			 
+
+			 	for(u16 t=m_precvdat->read;t<m_precvdat->write;t++)
+				{    if(((m_precvdat->base[t]=='M')&&(m_precvdat->base[t+1]=='N')&&(m_precvdat->base[t+2]=='C'))||(m_precvdat->base[t]==0x7E))
+						{
+
+							m_precvdat->read=t;// 将读指针更新到帧头位置
+							 break;
+						}
+			  }
+			 // 定位到有效数据的起始位置
+			  pdat=&m_precvdat->base[m_precvdat->read];
+	
+	if(pFun!=NULL)
+	 pFun((u8 *)pdat,&_size);
+	
+	m_precvdat->write=0;
+	m_precvdat->read=0;
+  pdat	= NULL;	
+	EnableRecv();//打开串口接收中断
+	return true;
 }
 
 void UsartPort::onRecvFrame(PTRFUN1 pFun)

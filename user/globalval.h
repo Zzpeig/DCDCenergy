@@ -106,6 +106,36 @@
 #define SOI 0x7E
 #define EOI 0x0D
 
+#define LI_BATTERY_NUM 8
+
+#define ENVTEMP_TEMP_HIGH   0x0100 //环境温度高
+#define ENVTEMP_TEMP_LOW    0x0200 //环境温度低
+#define BATT_SOC_LOW        0x0800 //电池SOC低
+
+#define BATT_VOLT_DIFF_OVER 0x1000 //单体压差大
+
+#define BATT_TEMP_HIGH      0x2000 //电池温度高
+#define BATT_TEMP_LOW       0x4000 //电池温度低
+
+#define BATT_DHG_TEMP_HIGH  0x2000 //电池放电温度高
+#define BATT_DHG_TEMP_LOW   0x4000 //电池放电温度低
+#define BATT_CHG_TEMP_HIGH  0x0040 //电池充电温度高
+#define BATT_CHG_TEMP_LOW   0x0080 //电池放电温度低
+
+#define BATT_CELL_VOLT_HIGH 0x0001  //电池单体过压
+#define BATT_CELL_VOLT_LOW  0x0002  //电池单体欠压
+
+#define BATT_OVER_CHG       0x0010 //电池过充
+#define BATT_OVER_DHG       0x0020 //电池过放
+
+
+#define BATT_VOLT_HIGH      0x0004  //电池总体过压
+#define BATT_VOLT_LOW       0x0008  //电池总体欠压
+
+
+# define BATT_SHORT         0x8000 //电池短路
+
+
 #define cNew(p, t)                    \
 	p = (t *)pvPortMalloc(sizeof(t)); \
 	p->Init();
@@ -252,19 +282,19 @@ enum AlarmType
 	BMS_ENV_LOWTEMP,   // BMS环境低温保护																			  32
 	MONOMER_OverVOL,   // 单体过压保护																					33
 	TOTVOL_OverVOL,	   // 总压过压保护																					34
-	Cell_OverTEMP,	   // 电芯过温保护																					35
-	Cell_LowTEMP,	   // 电芯低温保护																					36
+	Batt_OverTEMP,	   // 电池过温保护																					35
+	Batt_LowTEMP,	   // 电池低温保护																					36
 	DisOverCurrent,	   // 电芯放电过流保护																			37
 	ChargeOverCurrent, // 电芯充电过流保护																			38
 	MosOverTemp,	   // MOS过温保护																						39
 	MosLowTemp,		   // MOS欠温保护																						40
-	SOC,			   // SOC过低告警																						41
+	SOC,			   // SOC																						41
 	DiffVol,		   // 压差过大告警																					42
 	BMS_ENV_OVERTEMP, // BMS环境高温保护					43
 	MONOMER_LowVOL,	  // 单体欠压保护						44
 	TOTVOL_LowVOL,	  // 总压欠压保护						45
 	BATSAFEOUT,		  // 安全电量								46
-	BATOFFLINE,		  // 锂电通讯故障 						47
+	BATOFFLINE,		  // 电池 						47
 	
 	//DCDC Warnning
 	RELAY,            // 继电器  48
@@ -321,6 +351,9 @@ enum AlarmBehavior
 	SHORT_CIRCUIT,	// 短路
 	SUCCESSFUL,			//成功
 	FAIL,						//失败
+	OVER_DHG, //过放
+	   OVER_CHG, //过充
+	   VOLT_DIFF_OVER,//电压差大
 	MAX_BEH
 };
 
@@ -514,6 +547,89 @@ typedef struct
 }CapCalStru;
 
 
+#pragma pack(1)  // 声明结构体不进行内存对齐
+typedef struct 
+{
+    // 第一部分遥测量
+    u8 dataFlag;                      // DATA_FLAG，1字节
+    u8 packGroupPosition;             // 上位机需要获取的PACK组位置，1字节
+    u8 cellCount;                     // M（单体电池数量，固定为16），1字节
+    u16 cellVoltage[16];              // 单体电池1~16电压，每个2字节
+    u8 coreTempCount;                 // N（电芯温度数量，固定为4），1字节
+    
+    // 第二部分遥测量
+    u16 coreTemp[4];                  // 电芯温度1~4数据，每个2字节
+    u16 ambientTemp;                  // 环境温度数据，2字节
+    u16 mosTemp;                      // MOS温度数据，2字节
+    u16 batteryCurrent;               // 电池电流数据，2字节
+    u16 batteryTotalVoltage;          // 电池总压数据，2字节
+    u16 batteryRemainingCapacity;     // 电池剩余容量，2字节
+    u16 batteryTotalCapacity;         // 电池总容量，2字节
+    u16 batteryCycleCount;            // 电池循环次数，2字节
+    u8 customTelemetryCount;          // 自定义遥测量数量P，1字节
+    u16 soc;                          // 电池组荷电状态（SOC），2字节
+    u16 soh;                          // 电池组健康状态（SOH），2字节
+    u16 reserved;                     // 预留今后扩展，2字节
+} TelemetryDataStruct;
+
+
+
+#pragma pack()
+
+
+
+//typedef struct
+//{
+//	u16 Vbus;				//总线电压
+//	u16 Vbat;				//电池电压
+//	s16 Ibat;				//电池电流
+//	s16 Ibus;       //总线电流
+//	u16 B_SOC;
+//	u16 B_SOH;
+//	u16 B_capacity;		//电池额定容量
+//	u16 Cell_Num;			//电池芯数量
+//	u8 B_Status;			//电池充放电状态
+//	u8 Nexttime;
+//	u8 WorkMode; //工作模式
+//	u16 Set_BattV;		//放电电池电压设定值
+//	u16 Set_BattA;		//放电电池电流百分比
+//	u16 MOS_Charg;						//充电回路控制
+//	u16 MOS_DisCharg;						//放电回路控制
+//	u16 Set_Batt_ChargA;	//充电电流设定值
+//	u16 Last_Time;	//剩余时间
+//	
+//	u16 CellV[16] ;//单体电压
+//	u16 CellVMax;   //单体电压最大值
+//	u16 CellVMin;   //单体电压最小值
+//	u16 CellTemp[16]; //单体温度
+//	u16 CellTempMax;  //单体温度最大值 
+//	u16 CellTempMin;  //单体温度最小值 
+//	u16 SW_version;
+//	u16 HW_version;
+//	u32 DisCap;
+//	u16 BattWarning;
+//	u16 prBattWarning;
+//	u16 remainCap;
+//}Battery;
+
+
+//typedef struct
+//{
+//	u16 MOS_Charg;						//充电回路控制
+//	u16 MOS_DisCharg;						//放电回路控制
+
+//}SetBattery;
+
+
+typedef enum
+{
+	MOS_ON = 0x0F,
+	MOS_OFF = 0x1F
+} CtrlState;
+
+//extern Battery batt[LI_BATTERY_NUM];
+//extern SetBattery gsetbatt;
+extern u8 battID[3];
 extern u8 capCalStartFlag;
 extern Alarmbit *gpAlarmbit;
 extern u16 gyh[6];
@@ -547,6 +663,7 @@ extern u8 *pwarnRecored;
 
 void InitData();
 u8 setMenu(Item **ppItem);
+//void calc_TOT_SOC();
 void OnTickSetPara(Screen *pCurrentScreen);
 void SpeakOnTick(void); // 错峰时间切换
 void removeModule(u8 nb);
@@ -571,7 +688,9 @@ uint8_t *Fun_UbindModule(uint8_t *UnbindPasswd, uint8_t *SerialCode);
 
 void TIM1_Init(void);
 // void TIM0_Init(void);
-
+void *DuleWithDataBatteryCommon(u8 *pdat,u16 *plen);
+void BattCmdPollingCommon(bool flag);
+//void calculateTotalData(void);
 // 任务函数
 void CAN_Task(void *pvParameters); // CAN接口任务
 void SCREEN_Task(void *pvParameters);
@@ -833,4 +952,6 @@ extern float ydtAvrgV[DCDC_NUM];
 extern CapCalStru capCalPara;
 extern CapCalStru capCalPara;
 extern u8 setFromYdtFlag;
+extern u8 keepstagflag;
+
 #endif

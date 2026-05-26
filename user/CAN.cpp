@@ -445,7 +445,7 @@ void CanPort::rIRQpfn(CanPort &s, u8 fifo)
 		can_message_receive(canPort[s.m_canId], CAN_FIFO1, &RxMessage);
 	}
 	s._rendflag = 1;
-	s.WriteToRecvBuf(&RxMessage, fifo);
+	s.WriteToRecvBuf(&RxMessage, fifo);	//数据格式 can_receive_message_struct -> CanBuf
 }
 
 bool CanPort::onRecvFrame(u8 _fifo, CanBuf *prbuf)

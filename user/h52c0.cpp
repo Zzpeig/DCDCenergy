@@ -693,6 +693,7 @@ void h52c0::InitPara(void)
 
 			gCoBattPara.gCoBattId[i].Batt_SOC = 1000;
 			gCoBattPara.gCoBattId[i].Batt_SOH = 1000;
+			memset(gCoBattPara.gCoBattId[i].BattbindID,0,sizeof(gCoBattPara.gCoBattId[i].BattbindID));
 //			gCoBattPara.gCoBattId[i].Nu_Year = 0;
 //			gCoBattPara.gCoBattId[i].Nu_Mon = 0;
 //			gCoBattPara.gCoBattId[i].Nu_Day = 0;

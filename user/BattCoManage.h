@@ -39,6 +39,7 @@ typedef uint64_t u64;
 #define MANNUALMODE_SINGLE 1		//手动模式下单点
 #define ALLMODE_ON 1						//手动模式下全选开启
 #define ALLMODE_OFF 0						//手动模式下全选关闭
+#define BINDNUM 5 //一个DCDC最多绑定电池数
 class battco
 {
 public:
@@ -72,7 +73,7 @@ public:
 
 	void PowerJudge();
 	void cycleCapCalJudge();
-	bool RecControl(u8 status, u8 type);
+//	bool RecControl(u8 status, u8 type);
 	
 	void calCapJudge();
 	void clearCapacityAlarms();
@@ -117,6 +118,8 @@ typedef struct
 	u16 Charge_LimitI;	   // 充电限流值
 	u16 Batt_LowDiffer;	   // 电池侧恢复压差   防止电池没电自动开机
 	u8 Safe_CapCoe;	  	   // 安全容量系数
+	
+	u8 BattbindID[BINDNUM];
 } Co_BattIDPara;
 
 typedef enum {

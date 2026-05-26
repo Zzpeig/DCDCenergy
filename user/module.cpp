@@ -156,109 +156,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			return;
 		}
 
-		/*
-						  if(addr>=lastaddr)//查找模块加时
-								 {
-										 while((((u32)1<<addr)&m_ModuleCommStatus)==0)//跳过不在线的模块
-										 {
-															addr++;
-													if(addr==32)
-													{
-														addr=0;
-
-														 lastaddr=addr;//保存当次模块查找位，用以下一次查找
-								   m_pmoduleaddr[4]=addr+1;//当前模块
-														if(((CanRuleLn *)pruleCtrl)->m_MoudleCount==0)//模块数为0时
-													  {
-														   m_pmoduleaddr[5]=0;
-															 m_pmoduleaddr[4]=0;
-																for(u8 i=0;i<12;i++)
-																{
-																	m_prfreshdata[i]=0;
-
-																}
-																m_prfreshdata[0]=3;
-															  m_prfreshdata[1]=3;
-														}
-														return;
-													}
-										 }
-
-
-										 u8 type=0;
-
-					  if((*m_psetflag&0x10)==0x10)
-										{
-											type=2;
-											m_pmoduleaddr[5]=m_smrCount;
-										}
-							  else if((*m_psetflag&0x20)==0x20)
-										{
-											type=3;
-										  m_pmoduleaddr[5]=m_scrCount;
-										}
-										   while(typedata[addr]!=type)//查找整流模块,跳过光伏模块
-										 {
-
-															addr++;
-													if(addr==32)
-													{
-														addr=0;
-														 lastaddr=addr;//保存当次模块查找位，用以下一次查找
-								   m_pmoduleaddr[4]=addr+1;//当前模块
-														return ;
-													}
-										 }
-
-								 }
-								 else if(addr<lastaddr)//查找模块减时
-								 {
-									 while((((u32)1<<addr)&m_ModuleCommStatus)==0)//跳过不在线的模块
-										 {
-															addr--;
-															if(addr>=32)
-															{
-																addr=m_pmoduleaddr[2]-1;
-																break;
-															}
-										 }
-
-
-
-
-											u8 type=0;
-
-												if((*m_psetflag&0x10)==0x10)
-													{
-														type=2;
-														m_pmoduleaddr[5]=m_smrCount;
-													}
-													else if((*m_psetflag&0x20)==0x20)	//if(&pSCRMenu==m_messageItem)
-													{
-														type=3;
-														m_pmoduleaddr[5]=m_scrCount;
-													}
-
-											 while( typedata[addr]!=type)//查找整流模块,跳过光伏模块
-										   {
-
-															addr--;
-															if(addr>=32)
-															{
-																addr=m_pmoduleaddr[2]-1;
-																break;
-															}
-										   }
-
-
-								 }
-		*/
+	
 		*m_psetflag = 0;
 		if (typedata[addr] == BATTDCDC)
 		{
 			gid = gbattco.Deal_OnlineFun(counter - 1); // 当前在线是在双向DCDC类型中的第gid个
-//			addr = Online_addr[counter - 1];
-			// E2Pstatus=1;
 		}
 		// 模块限流与故障
 		u8 *pv8 = (u8 *)pdata->GetDataAddr(WRANNING);
@@ -390,7 +292,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			}
 		}
 		// 防盗锁定状态
-		if (genableTP == 1)
+		if (genableTP == 1 || gCoBattPara.DCDCgenableTP==1)
 		{
 
 			pdisDisPlayData[31] = (pv8[addr] & 0xf0) >> 4;
@@ -405,21 +307,11 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			{
 				if((((DCDCLightFlag & 0x0F) >> i) & 0x01) == 0)	//之前不是待机状态
 				{
-					// 上一个位置的常亮灯
-	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
-	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-	//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-	//				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
 					
 					pcanruleln->SetDCDC_Para(lastlight+1, 0, SET__LED_FLASH);
 				}
 				else				//之前是待机状态
 				{
-					// 上一个位置的常亮灯
-	//				((CanRuleLn *)pruleCtrl)->m_setAddr = lastlight + 1;
-	//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-	//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-	//				((CanRuleLn *)pruleCtrl)->m_setData = 2; // 闪灯
 					
 					pcanruleln->SetDCDC_Para(lastlight+1, 2, SET__LED_FLASH);
 				}
@@ -439,10 +331,6 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			if (lightstatus == 1)
 			{
 				lightstatus = 2;
-//				((CanRuleLn *)pruleCtrl)->m_setAddr = addr + 1;
-//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-//				((CanRuleLn *)pruleCtrl)->m_setData = 4; // 闪灯 
 				if(typedata[addr] == BATTDCDC)
 				{
 					pcanruleln->SetDCDC_Para(addr+1, 4, SET__LED_FLASH);
@@ -456,7 +344,7 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 				}
 				
 				
-				if(genableTP==1)
+				if(genableTP==1 || gCoBattPara.DCDCgenableTP==1)
 				{
 					  memset(gmoduleSN,0x20,16);
 					  gmoduleSN[16]='\0';
@@ -472,10 +360,6 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 		{
 			DCDCLightFlag = 0;	//标志退出模块信息页面,同时清零标志重新设置灯
 			lightstatus = 1;
-//			((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
-//			((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-//			((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-//			((CanRuleLn *)pruleCtrl)->m_setData = 0; // 常亮
 			
 			if(typedata[lastlight] == BATTDCDC)
 			{
@@ -483,10 +367,6 @@ void Module::AssignAndGetData(CanRuleLn *pruleCtrl, DATABASE *pdata)
 			}
 			else if(typedata[lastlight] == ACDC)
 			{
-//				((CanRuleLn *)pruleCtrl)->m_setAddr = 0;
-//				((CanRuleLn *)pruleCtrl)->m_setCmd = SET__LED_FLASH;
-//				((CanRuleLn *)pruleCtrl)->m_isCmd = 1;
-//				((CanRuleLn *)pruleCtrl)->m_setData = 0; // 闪灯 
 				pcanruleln->SetDCDC_Para(0, 0, SET__LED_FLASH, ACDC);
 			}
 			else if(typedata[lastlight] == DCDC)

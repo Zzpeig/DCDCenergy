@@ -451,7 +451,7 @@ void Monitor::LimitI(void *prule)
 
 	if ((gWorkShiftMode == 1) && (gAcFlag == 1)) // 使能错峰且有电
 	{
-		if ((((*m_pbattI) < m_stopEualI) || (m_stopEualI == 0)) && TOT_SOC > 0)
+		if ((((*m_pbattI) < m_stopEualI) || (m_stopEualI == 0)) && Total_SOC*10 > 0)
 		{
 
 			m_nolimitIflag = 1;
@@ -490,7 +490,7 @@ void Monitor::LimitI(void *prule)
 
 	// m_ploadI=(u16 *)&gpSysData[USER_CURR];  m_ploadI 与 gpSysData[USER_CURR]相绑定
 //	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (*m_pbattI) - ((u16)(RealTimeBatcur / 10)); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
-	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流 - 铅酸电流 - 锂电电流
+	(*m_ploadI) = *((u16 *)&gpSysData[LOADCURR]) - (gs16_totalBatI / 10); // qpz：负载电流 = 模块输出电流  - 锂电电流
 
 	if ((msmrCount > 0) || (mscrCount > 0)) // 模块数量大于0，即最小存在一个模块（整流模块 光伏模块）  市电停电不存在模块
 	{

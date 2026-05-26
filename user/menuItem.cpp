@@ -125,9 +125,9 @@ const u8 *ALarmList[] = {(const u8 *)"无", (const u8 *)"输出电压", (const u8 *)"
 						(const u8 *)"门禁", (const u8 *)"水浸", (const u8 *)"烟雾", (const u8 *)"防雷", (const u8 *)"风机", (const u8 *)"空调", 
 						(const u8 *)"市电输入", (const u8 *)"油机输入", (const u8 *)"防雷开关", (const u8 *)"电池熔丝", (const u8 *)"熔丝(1)",(const u8 *)"熔丝(2)", 
 						(const u8 *)"电池反接", (const u8 *)"传感器", (const u8 *)"MOS", (const u8 *)"锂电熔丝", 
-						(const u8 *)"环境低温", (const u8 *)"单体过压", (const u8 *)"总压过压", (const u8 *)"电芯过温", (const u8 *)"电芯低温", 
-						(const u8 *)"电芯放电过流", (const u8 *)"电芯充电过流", (const u8 *)"MOS过温", (const u8 *)"MOS欠温", (const u8 *)"SOC",
-						(const u8 *)"压差", (const u8 *)"环境高温", (const u8 *)"单体欠压", (const u8 *)"总压欠压", (const u8 *)"到达安全电量", (const u8 *)"锂电", 
+						(const u8 *)"环境低温", (const u8 *)"单体过压", (const u8 *)"总压过压", (const u8 *)"电池过温", (const u8 *)"电池低温", 
+						(const u8 *)"电芯放电过流", (const u8 *)"电芯充电过流", (const u8 *)"MOS过温", (const u8 *)"MOS欠温", (const u8 *)"电池SOC",
+						(const u8 *)"压差", (const u8 *)"环境高温", (const u8 *)"单体欠压", (const u8 *)"总压欠压", (const u8 *)"到达安全电量", (const u8 *)"电池", 
 						(const u8 *)"继电器", (const u8 *)"母线测", (const u8 *)"电池测", (const u8 *)"模块风扇", (const u8 *)"模块温度", (const u8 *)"DC_E2",
 						(const u8 *)"均流", (const u8 *)"风扇驱动", (const u8 *)"核容", (const u8 *)"无", NULL,
 						(const u8 *)" ", (const u8 *)"OutputVolt", (const u8 *)"BattCurr", (const u8 *)"Volt A", (const u8 *)"Volt B", 
@@ -148,10 +148,10 @@ const u8 *ALarmnbList[] = {(const u8 *)" ", (const u8 *)"1", (const u8 *)"2", (c
 };
 
 const u8 *BehaviorList[] = {(const u8 *)" ", (const u8 *)"过低", (const u8 *)"过高", (const u8 *)"异常", (const u8 *)"断开", (const u8 *)"下电", (const u8 *)"故障", (const u8 *)"通信故障", 
-							(const u8 *)"停电",(const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", (const u8 *)"过流", (const u8 *)"短路", (const u8 *)"成功",(const u8 *)"失败",NULL,
+							(const u8 *)"停电",(const u8 *)"低压", (const u8 *)"高压", (const u8 *)"保护", (const u8 *)"过流", (const u8 *)"短路", (const u8 *)"成功",(const u8 *)"失败",(const u8 *)"过放",(const u8 *)"过充",(const u8 *)"单体压差大",NULL,
 							(const u8 *)" ", (const u8 *)" Low", (const u8 *)" High", (const u8 *)" Abnormal", (const u8 *)" OFF", (const u8 *)" Down", (const u8 *)" Fault", (const u8 *)" COMMError", 
 							(const u8 *)" AC OFF", (const u8 *)" LowVolt", (const u8 *)" HighVolt", (const u8 *)" Protect", (const u8 *)"Overcur", (const u8 *)"Short_cir",
-							(const u8 *)"Successful",(const u8 *)"Fail",NULL};
+							(const u8 *)"Successful",(const u8 *)"Fail",(const u8 *)"OverDischarge",(const u8 *)"OverCharge",(const u8 *)"OverVCell",NULL};
 
 void *AlarmMunklis[] = {ALarmList, ALarmnbList, BehaviorList};
 
@@ -530,11 +530,13 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"输入 %F.1V  %F.2A", (u8 *)"In %F.1V  %F.2A", (u8 *)&pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);	// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"温度     %F.2℃", (u8 *)"Temp     %F.2℃", (u8 *)&pdisDisPlayData[10], 0, SCREEN_TWO_BYTE);
 			SetScreenItem(NULL, (u8 *)" %l", NULL, SwitchModule, &pdisDisPlayData[12], MODIFI_PARA); // 0 1	 extern u32 reInitCount;
+			
 			SetScreenItem(NULL, (u8 *)" %F.0", NULL, (u8 *)&reInitCount, NULL, SCREEN_FOUR_BYTE);
+			SetScreenItem(NULL, (u8 *)"M/SN:%l", NULL, MSNList, NULL, NONE_DO);
+			SetScreenItem(NULL, (u8 *)"解绑状态:%l", (u8 *)"UnbindStatus:%l", ModuletPList, &pdisDisPlayData[31], NONE_DO);
+				
 			if (genableTP == 1)																												// 启用防盗功能时，才显才解绑口令
 			{
-				SetScreenItem(NULL, (u8 *)"M/SN:%l", NULL, MSNList, NULL, NONE_DO);
-				SetScreenItem(NULL, (u8 *)"解绑状态:%l", (u8 *)"UnbindStatus:%l", ModuletPList, &pdisDisPlayData[31], NONE_DO);
 				SetScreenItem(NULL, (u8 *)"解绑口令:%l%l%l%l%l%l%l%l", (u8 *)"UnbindCmd:%l%l%l%l%l%l%l%l", Cmdlist, &pdisDisPlayData[14], MODIFI_PARA); // 14 15 16 17 18 19 20 21
 				SetScreenItem(NULL, (u8 *)"锁定延时 %O小时", (u8 *)"LockDelay %O小时", (u8 *)&pdisDisPlayData[30], NULL, MODIFI_PARA);					// 30
 			}
@@ -587,16 +589,17 @@ u8 setMenu(Item **ppItem)
 		{
 			// 12 13 被占用
 			SetScreenItem(pBDCDCMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &ModuleOnlineMessage[4], 0, MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[38], NONE_DO);						 // 0
+//			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[38], NONE_DO);						 // 0
 			SetScreenItem(NULL, (u8 *)"工作状态  %l/%l", (u8 *)"WorkStatus   %l/%l", Workstatuslist1, &pdisDisPlayData[0], NONE_DO);		// 0 1
 			SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[2], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
 			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.2V  %F.2A", &pdisDisPlayData[6], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
 			SetScreenItem(NULL, (u8 *)"实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[36], NULL, SCREEN_TWO_BYTE); // 36 37
 			SetScreenItem(NULL, (u8 *)"温度     %F.2℃", (u8 *)"Temp     %F.2℃", &pdisDisPlayData[10], 0, SCREEN_TWO_BYTE);					// 10  11
+			SetScreenItem(NULL, (u8 *)"M/SN:%l", NULL, MSNList, NULL, NONE_DO);
+				SetScreenItem(NULL, (u8 *)"解绑状态:%l", (u8 *)"UnbindStatus:%l", ModuletPList, &pdisDisPlayData[31], NONE_DO);
 			if (gCoBattPara.DCDCgenableTP == 1)																												// 启用防盗功能时，才显才解绑口令
 			{
-				SetScreenItem(NULL, (u8 *)"M/SN:%l", NULL, MSNList, NULL, NONE_DO);
-				SetScreenItem(NULL, (u8 *)"解绑状态:%l", (u8 *)"UnbindStatus:%l", ModuletPList, &pdisDisPlayData[31], NONE_DO);
+				
 				SetScreenItem(NULL, (u8 *)"解绑口令:%l%l%l%l%l%l%l%l", (u8 *)"UnbindCmd:%l%l%l%l%l%l%l%l", Cmdlist, &pdisDisPlayData[14], MODIFI_PARA); // 14 15 16 17 18 19 20 21
 				SetScreenItem(NULL, (u8 *)"锁定延时 %O小时", (u8 *)"LockDelay %O小时", (u8 *)&pdisDisPlayData[30], NULL, MODIFI_PARA);					// 30
 			}
@@ -612,11 +615,7 @@ u8 setMenu(Item **ppItem)
 	}
 	else if (ppItem == &pBATMenu) // 储能电池界面
 	{
-		if(battHasComm==0)
-			// array_address[1]=pModule->m_batdcCount;	//电池无通讯，采用DCDC数
-			array_address[1]=DCDC_NUM;	//电池无通讯，采用DCDC数
-		else
-		 	array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //电池有通讯，采用在线并机数		
+		array_address[1]=battID[1];  //电池在线数		
 		array_address[0] = 1;
 		pBATMenu = pdisPlayItem;
 		memset(DcdcPhyArray, 0, DCDC_NUM);
@@ -632,17 +631,14 @@ u8 setMenu(Item **ppItem)
 		if(pBATMenu != NULL)
 		{
 			SetScreenItem(pBATMenu, (u8 *)"当前模块        %O/$O", (u8 *)"CurrModule       %O/$O", &array_address[0], 0, MODIFI_PARA);
-			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[0], NONE_DO);						 // 0
-			//SetScreenItem(NULL, (u8 *)"母线 %F.2V  %F.2A", (u8 *)"Bus %F.2V  %F.2A", &pdisDisPlayData[1], NULL, SCREEN_TWO_BYTE);			// 2 3 4 5
-			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 6 7 8 9
-			SetScreenItem(NULL, (u8 *)"核容状态  %l", (u8 *)"CapCalStatus   %l", CapCallist, &pdisDisPlayData[22], NONE_DO);		// 0 1
+//			SetScreenItem(NULL, (u8 *)"电池类型        %l", NULL, BattLis, &pdisDisPlayData[0], NONE_DO);						 // 0
+
+			SetScreenItem(NULL, (u8 *)"电池 %F.2V  %F.2A", (u8 *)"Batt %F.1V  %F.2A", &pdisDisPlayData[5], NULL, SCREEN_TWO_BYTE);			// 5 6 7 8
 			SetScreenItem(NULL, (u8 *)"SOC   %F.1 %", NULL, (u16 *)&pdisDisPlayData[9], NULL, SCREEN_TWO_BYTE);							// 32 33
-			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35
-			SetScreenItem(NULL, (u8 *)"电池实际容量 %F.1Ah", (u8 *)"ActualCap %F.1Ah", (u16 *)&pdisDisPlayData[13], NULL, SCREEN_TWO_BYTE); // 36 37
-			
-			SetScreenItem(NULL, (u8 *)"单体电压  %F.1V-%F.1V", (u8 *)"CellVol %F.1V-%F.1V", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);			// 22 23 24	25
-			SetScreenItem(NULL, (u8 *)"单体温度  %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					// 10  11
-			
+			SetScreenItem(NULL, (u8 *)"SOH   %F.1 %", NULL, (u16 *)&pdisDisPlayData[11], NULL, SCREEN_TWO_BYTE);							// 34 35		
+			SetScreenItem(NULL, (u8 *)"单体电压  %F.1V-%F.1V", (u8 *)"CellVol %F.1V-%F.1V", &pdisDisPlayData[15], 0, SCREEN_TWO_BYTE);			// 15 16 17 18
+			SetScreenItem(NULL, (u8 *)"单体温度  %d℃-%d℃", (u8 *)"CellTmp    %d℃-%d℃", &pdisDisPlayData[19], 0, SCREEN_TWO_BYTE);					//19 20 21 22
+		
 			SetScreenItem(NULL);				  // 结束
 			SetScreenItemSelectFirst(pBATMenu); // 设置为选择翻页
 			return 1;
@@ -799,11 +795,11 @@ u8 setMenu(Item **ppItem)
 	{
 		pBADCMenu = pdisPlayItem;
 
-		for (u8 i = 0; i < 16; i++)
+		for (u8 i = 0; i < 18; i++)
 		{
 			pdisDisPlayData[i] = 0;
 		}
-
+		pdisDisPlayData[17]=1;
 		if (pBADCMenu != NULL)
 		{
 			SetScreenItem(pBADCMenu, (u8 *)"当前槽位模块 %O/$O", NULL, &DCDC_List, NULL, MODIFI_PARA);								 // 19
@@ -815,6 +811,9 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"放电优先级   %D", NULL, (u8 *)&pdisDisPlayData[4], NULL, MODIFI_PARA);						 // 4
 			SetScreenItem(NULL, (u8 *)"充电截至电压 %F.1", NULL, (u8 *)&pdisDisPlayData[15], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 15 16
 			SetScreenItem(NULL, (u8 *)"放电截至电压 %F.1", NULL, (u8 *)&pdisDisPlayData[13], NULL, MODIFI_PARA | SCREEN_TWO_BYTE); // 13 14
+			
+			SetScreenItem(NULL, (u8 *)"电池选择   %D", NULL, (u8 *)&pdisDisPlayData[17], NULL, MODIFI_PARA);	
+			SetScreenItem(NULL, (u8 *)"绑定地址   %D", NULL, (u8 *)&pdisDisPlayData[18], NULL, MODIFI_PARA);	
 			SetScreenItem(NULL); // 结束
 			SetScreenItemSelectFirst(pBADCMenu);//设置为选择翻页
 			return 1;
@@ -970,7 +969,7 @@ u8 setMenu(Item **ppItem)
 		pdisDisPlayData[3] = 0;
 		pdisDisPlayData[4] = 0;
 		pdisDisPlayData[5] = 0;
-
+		pdisDisPlayData[7] = 0;
 		if (pFactorySettingMenu != NULL)
 		{
 
@@ -978,6 +977,7 @@ u8 setMenu(Item **ppItem)
 			SetScreenItem(NULL, (u8 *)"清除告警记录     %l", (u8 *)"ClearAlarms     %l", OnOffLis, &pdisDisPlayData[1], MODIFI_PARA); // 1
 			//SetScreenItem(NULL, (u8 *)"清除电量信息     %l", (u8 *)"ClearPowerInfo  %l", OnOffLis, &pdisDisPlayData[4], MODIFI_PARA);
 			SetScreenItem(NULL, (u8 *)"清除收益电量     %l", (u8 *)"ClearProfitPower  %l", OnOffLis, &pdisDisPlayData[2], MODIFI_PARA);
+			SetScreenItem(NULL,(u8 *)"恢复共管参数     %l", (u8 *)"ClearBATT  %l",OnOffLis, &pdisDisPlayData[7],MODIFI_PARA);
 
 			SetScreenItem(NULL); // 结束
 			return 1;

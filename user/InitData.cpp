@@ -198,7 +198,7 @@ u8 gSpeakFlag[30] =
 		0x33,
 		0x33,
 }; // 60个错峰时段的错峰标志  60个小时段初始错峰状态为未用
-u8 battID[2] = {0, 8};					 // 电池模块数列表   0:第?个电池   1:总锂电模块数 电池组数  用于锂电页面的显示控制
+u8 battID[3] = {0,0,8};					 // 电池模块数列表   0:第?个电池   1:电池在线数   2：总锂电模块数 电池组数  用于锂电页面的显示控制
 u8 ExistModuleType = 1;					 // 系统是否有模块 1：有 0：没有
 u8 VolOffset = 1;						 // 1->0.1V
 float PhModule_Total_OutELectricity = 0; // 光伏累计发电量
@@ -266,7 +266,8 @@ extern Queue<CanBuf> gCan2SendBuf2;
 uTIME gtestStarTimer, gtestStopTimer; // 保存测试起止时间 结束时间
 
 u8 send1363buf[2048];
-
+//Battery batt[LI_BATTERY_NUM];
+//SetBattery gsetbatt={{0,0,0,0,0},5400,1500,0x0001,0x0001,0x0101};
 
 void InitData()
 {

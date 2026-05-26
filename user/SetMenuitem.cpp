@@ -25,7 +25,7 @@ extern s16 preDayCount;
 extern s16 preBattTestCount;
 extern Item *pSysParaSetMenu;
 extern SysCurState SysCurState_para;
-extern s32 RealTimeBatcur;
+//extern s32 RealTimeBatcur;
 
 extern u8 locatFlag_day;
 extern u8 dayFullFlag;
@@ -94,7 +94,8 @@ u8 CheckParaBoundary8(u8 *para, u8 l, u8 h)
 
 extern u8 char_error_flag;
 extern s16 gs16_totalBatI;
-extern u32 currentCapacity;
+//extern u32 currentCapacity;
+extern u32 totalBreamin;
 void SetDCDMenu(Screen *pCurrentScreen) // Ê×Ò³
 {
 	pdisDisPlayData[0] = gcourrentWorkStatus;
@@ -115,9 +116,9 @@ void SetDCDMenu(Screen *pCurrentScreen) // Ê×Ò³
 	//µç³ØµçÁ÷
 	*(s32 *)&pdisDisPlayData[5] = gs16_totalBatI;
 	//ÒÑ·ÅµçÁ¿
-	if(currentCapacity != 0)
+	if(gCoBattPara.Total_Bat_Cap != 0)
 	{
-		*(u16 *)&pdisDisPlayData[13] = (currentCapacity - Remain_Cap)/1000;
+		*(u16 *)&pdisDisPlayData[13] = (gCoBattPara.Total_Bat_Cap*100 - totalBreamin/100)/100;
 	}
 	else
 	{
@@ -350,6 +351,10 @@ void SetPeakPara(Screen *pCurrentScreen) // ´í·åÊ±¶ÎÉèÖÃ
 			genterflag = 0;
 			SetSpeakFlag(pdisDisPlayData[0] - 1, pdisDisPlayData[1] - 1, (SpeakFlag)pdisDisPlayData[10]);
 			pgh52c0->savePara(&gSpeakFlag[(pdisDisPlayData[0] - 1) * 6 + (pdisDisPlayData[1] - 1) / 2]);
+			if(keepstagflag==(pdisDisPlayData[1] - 1))//Èç¹ûÉèÖÃµÄÊÇµ±Ç°Õâ¸öĞ¡¶Î£¬ÔòÈ¡Ïû¹Ì¶¨±êÖ¾Î»
+			{
+				keepstagflag=0xFF;//È¡Ïû¹Ì¶¨³ä·ÅÄ£Ê½
+			}
 		}
 	}
 	// ³ä·ÅÄ£Ê½
@@ -365,6 +370,10 @@ void SetPeakPara(Screen *pCurrentScreen) // ´í·åÊ±¶ÎÉèÖÃ
 			genterflag = 0;
 			gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type = pdisDisPlayData[18];
 			pgh52c0->savePara(&gsPeakTimeInteval[tmp1_b].st_tyclr[tmp1_s].st_type);
+			if(keepstagflag==tmp1_s)//Èç¹ûÉèÖÃµÄÊÇµ±Ç°Õâ¸öĞ¡¶Î£¬ÔòÈ¡Ïû¹Ì¶¨±êÖ¾Î»
+			{
+				keepstagflag=0xFF;//È¡Ïû¹Ì¶¨³ä·ÅÄ£Ê½
+			}
 		}
 	}
 	// ³ä·ÅÏµÊı
@@ -1229,6 +1238,19 @@ void FactorySettingPara(Screen *pCurrentScreen) // ¹¤³§ÉèÖÃ£¨»Ö¸´Ä¬ÈÏ²ÎÊı£¬É¾³ı¸
 		pdisDisPlayData[2] = 0;
 		genterflag = 0;
 	}
+	 else if(((pCurrentScreen->m_pItem[pCurrentScreen->m_head+pCurrentScreen->m_coursItem]).st_pParalist==&pdisDisPlayData[7])&&(genterflag==1))
+	 {
+		 
+		 if(pdisDisPlayData[7]==1)
+		 {
+			 u16 _flag=0;
+			   pgh52c0->writeI2C2(COMGPARA_FLAG, (u8 *)&_flag, 2);
+		 }
+		 pdisDisPlayData[7]=0;
+		 genterflag=0;
+	 }
+	 
+	 
 }
 
 void SetUSRPara(Screen *pCurrentScreen)
@@ -1259,6 +1281,7 @@ void SetStaggerPeak(Screen *pCurrentScreen) // ´í·åÉèÖÃ
 		genterflag = 0;
 		gWorkShiftMode = pdisDisPlayData[0];
 		pgh52c0->savePara(&gWorkShiftMode);
+		keepstagflag=0xFF;
 	}
 	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_pParalist == (u8 *)&eleRate[TroughMode])
 	{
@@ -1374,9 +1397,6 @@ void SetBADCDC(Screen *pCurrentScreen) //Ë«ÏòDCDC²ÎÊıÉèÖÃ
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH = 1000;
 			gCoBattPara.gCoBattId[Addr_tmp].Batt_SOC = 1000;
 			
-			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattSOH, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH, 2);
-			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattCAP, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP, 2);
-			// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + Battele, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].BattEle, 2);
 			
 			SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[Addr_tmp].Batt_SOH, &gCoBattPara.gCoBattId[Addr_tmp].Batt_SOH, 2);
 			SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[Addr_tmp].Batt_CAP, &gCoBattPara.gCoBattId[Addr_tmp].Batt_CAP, 2);
@@ -1467,6 +1487,42 @@ void SetBADCDC(Screen *pCurrentScreen) //Ë«ÏòDCDC²ÎÊıÉèÖÃ
 			genterflag = 0;
 		}
 	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[17]) // µç³ØÑ¡Ôñ
+	{
+		CheckParaBoundary8(&pdisDisPlayData[17],1,BINDNUM);
+		if (genterflag == 1)
+		{
+			
+			genterflag = 0;
+		}
+	}
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &pdisDisPlayData[18]) // µç³Ø°ó¶¨µØÖ·
+	{
+		
+		if (genterflag == 1)
+		{
+			//±ÜÃâÒ»¸öË«ÏòDCDCµç³ØµØÖ·ÖØ¸´
+			for(u8 k=0;k<BINDNUM;k++)
+			{
+				if(pdisDisPlayData[18]==gCoBattPara.gCoBattId[Addr_tmp].BattbindID[k] && pdisDisPlayData[18]!=0)
+				{
+					genterflag = 0;
+					break ;
+				}
+				
+				
+				if(k==BINDNUM-1)
+				{
+					gCoBattPara.gCoBattId[Addr_tmp].BattbindID[pdisDisPlayData[17]-1] = pdisDisPlayData[18];
+				// pgh52c0->writeI2C2(COMGPARA_START + DCDCpara_array + Addr_tmp * DCDC_Para_LEN + BattEquChargeV, (u8 *)&gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV, 2);
+					SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[Addr_tmp].BattbindID, &gCoBattPara.gCoBattId[Addr_tmp].BattbindID[pdisDisPlayData[17]-1], 1);
+					
+					genterflag = 0;
+				}
+			}
+		}
+	}
+	
 	if (pCurrentScreen->m_EnterStatus != 3 || (pCurrentScreen->m_EnterStatus == 3 && (pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == &DCDC_List))
 	{
 		pdisDisPlayData[0] = gCoBattPara.gCoBattId[Addr_tmp].Batt_Mode;							// µç³ØÀàĞÍ
@@ -1477,6 +1533,7 @@ void SetBADCDC(Screen *pCurrentScreen) //Ë«ÏòDCDC²ÎÊıÉèÖÃ
 		*(u16 *)&pdisDisPlayData[7] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_Count;			// ·ÅµçÏŞÁ÷ÏµÊı
 		*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[Addr_tmp].DisCharge_cutoffV / 100; // ·Åµç½ØÖ¹µçÑ¹
 		*(u16 *)&pdisDisPlayData[15] = gCoBattPara.gCoBattId[Addr_tmp].Batt_EquChargeV / 100;	// ¾ù³äµçÑ¹£¨µç³Ø²âÉÏÏŞµçÑ¹£©
+		pdisDisPlayData[18] =  gCoBattPara.gCoBattId[Addr_tmp].BattbindID[pdisDisPlayData[17]-1]; //µç³Ø°ó¶¨µØÖ·
 	}
 }
 
@@ -1506,11 +1563,10 @@ void SetREC(Screen *pCurrentScreen) //ÕûÁ÷²ÎÊıÉèÖÃ
 }
 
 extern u8 array_address[2];
-extern u32 OnlineLiBatt;
+//extern u32 OnlineLiBatt;
 u8 DcdcPhyArray[DCDC_NUM];
 void GetBat(Screen *pCurrentScreen) //´¢ÄÜµç³Ø½çÃæ
 {
-	u16 arr_temp[16] = {0};
 	if(array_address[0]>array_address[1])
 	{
 		array_address[0] = 1;
@@ -1523,22 +1579,11 @@ void GetBat(Screen *pCurrentScreen) //´¢ÄÜµç³Ø½çÃæ
 	{
 		array_address[0] = array_address[1];
 	}
-	
-	if(OnlineLiBatt == 0)
-		battHasComm = 0;
 
-	if(battHasComm==0)
-		 	array_address[1]=DCDC_NUM;	//µç³ØÎŞÍ¨Ñ¶£¬²ÉÓÃDCDCÊı
-		else
-		 	array_address[1]=Power_Monitoring_Para_Bat[0].BattOnlineNum;  //µç³ØÓĞÍ¨Ñ¶£¬²ÉÓÃÔÚÏß²¢»úÊı	
 
 	pdisDisPlayData[0] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_Mode; //µç³ØÀàĞÍ
 	if(battHasComm==0)
 	{
-		if(DcdcPhyArray[array_address[0] - 1] == 0)
-		{
-			*(u16 *)&pdisDisPlayData[1] = 0;  //Ä¸ÏßµçÑ¹
-			*(u16 *)&pdisDisPlayData[3] = 0;  //Ä¸ÏßµçÁ÷
 			*(u16 *)&pdisDisPlayData[5] = 0;  //µç³Ø
 			*(u16 *)&pdisDisPlayData[7] = 0;  //µç³Ø
 
@@ -1548,62 +1593,25 @@ void GetBat(Screen *pCurrentScreen) //´¢ÄÜµç³Ø½çÃæ
 			*(u16 *)&pdisDisPlayData[17] = 0;  
 			*(u16 *)&pdisDisPlayData[19] = 0; //µ¥ÌåÎÂ¶È
 			*(u16 *)&pdisDisPlayData[21] = 0;  
-		}
-		else
-		{
-			//µç³ØÎŞÍ¨Ñ¶£¬²ÉÓÃDCDCÄ£¿éÊı¾İ
-			u16 *v16pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE);
-			u16 *vpdata = (u16 *)pModuledata->GetDataAddr(CURRENT);
-			*(u16 *)&pdisDisPlayData[1] = v16pdata[DCbuf[array_address[0] - 1]];  //Ä¸ÏßµçÑ¹
-			*(u16 *)&pdisDisPlayData[3] = vpdata[DCbuf[array_address[0] - 1]];  //Ä¸ÏßµçÁ÷
-			u16 *v16_pdata = (u16 *)pModuledata->GetDataAddr(VOLTAGE_AC);
-			u16 *vAccpdata = (u16 *)pModuledata->GetDataAddr(CURRENT_AC);
-			*(u16 *)&pdisDisPlayData[5] = v16_pdata[DCbuf[array_address[0] - 1]];  //µç³Ø
-			*(u16 *)&pdisDisPlayData[7] = (s16)vAccpdata[DCbuf[array_address[0] - 1]];  //µç³Ø
 
-			*(u16 *)&pdisDisPlayData[9] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOC;  //SOC
-			*(u16 *)&pdisDisPlayData[11] = gCoBattPara.gCoBattId[array_address[0] - 1].Batt_SOH;  //SOH
-			*(u16 *)&pdisDisPlayData[15] = 0; //µ¥ÌåµçÑ¹
-			*(u16 *)&pdisDisPlayData[17] = 0;  
-			*(u16 *)&pdisDisPlayData[19] = 0; //µ¥ÌåÎÂ¶È
-			*(u16 *)&pdisDisPlayData[21] = 0;  
-		}
 	}
 	else
 	{
 		//µç³ØÓĞÍ¨Ñ¶£¬²ÉÓÃµç³ØÊı¾İ
-		*(u16 *)&pdisDisPlayData[1] = Power_Monitoring_Para_Bat[array_address[0] - 1].Vbus;  //Ä¸ÏßµçÑ¹
-		*(u16 *)&pdisDisPlayData[3] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibus;  //Ä¸ÏßµçÁ÷
-		*(u16 *)&pdisDisPlayData[5] = Power_Monitoring_Para_Bat[array_address[0] - 1].Vbat;  //µç³ØµçÑ¹
-		*(u16 *)&pdisDisPlayData[7] = Power_Monitoring_Para_Bat[array_address[0] - 1].Ibat;  //µç³ØµçÁ÷
+		*(u16 *)&pdisDisPlayData[5] = AD_Quan_Data[array_address[0] - 1].Vbat;  //µç³ØµçÑ¹
+		*(u16 *)&pdisDisPlayData[7] =AD_Quan_Data[array_address[0] - 1].Ibat;  //µç³ØµçÁ÷
 		*(u16 *)&pdisDisPlayData[9] = AD_Quan_Data[array_address[0] - 1].SOC / 10;  //SOC
 		*(u16 *)&pdisDisPlayData[11] = AD_Quan_Data[array_address[0] - 1].SOH / 10;  //SOH
 		
-			//»ñÈ¡µ¥Ìå×î¸ßºÍ×îµÍµçÑ¹
-		for(u8 i=0;i<16;i++)
-		{
-			arr_temp[i] = AD_Quan_Data[array_address[0]-1].Monomer_Voltage[i];
-		}
-		Bubble_sort(arr_temp,16);
 		
-		for(u8 j=0;j<16;j++)
-		{
-			if(arr_temp[j]!=0)
-			{
-				(*(u16 *)&pdisDisPlayData[15])=arr_temp[j]/100;		//µ¥ÌåµçÑ¹×îµÍ
-				break;
-			}			
-		}
+		(*(u16 *)&pdisDisPlayData[15])=AD_Quan_Data[array_address[0] - 1].CellVMin/100;		//µ¥ÌåµçÑ¹×îµÍ
+		(*(u16 *)&pdisDisPlayData[17])=AD_Quan_Data[array_address[0] - 1].CellVMax/100;		//µ¥ÌåµçÑ¹×î¸ß 
 		
-		(*(u16 *)&pdisDisPlayData[17])=arr_temp[15]/100;		//µ¥ÌåµçÑ¹×î¸ß 
-		
-		(*(u16 *)&pdisDisPlayData[19])=AD_Quan_Data[array_address[0]-1].Mono_Tempt_Min;
+		(*(u16 *)&pdisDisPlayData[19])=AD_Quan_Data[array_address[0]-1].Mono_Tempt_Min;		//µ¥ÌåÎÂ¶È
 		(*(u16 *)&pdisDisPlayData[21])=AD_Quan_Data[array_address[0]-1].Mono_Tempt_Max;
 		
 
 	}
-	*(u16 *)&pdisDisPlayData[13] = gCoBattPara.gCoBattId[array_address[0] - 1 ].BattEle;  //µç³ØÊµ¼ÊÈİÁ¿
-	pdisDisPlayData[22] = (u8)((capCalPara.ActualValue >> (array_address[0] - 1)) & 0x01);
 }
 
 void GetElectriAccu(Screen *pCurrentScreen)
@@ -1922,7 +1930,7 @@ void SetSysPara(Screen *pCurrentScreen) //ÏµÍ³²ÎÊı½çÃæ
 		}
 	}
 	// MINDV
-	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[5] && genterflag == 1)
+	else if ((pCurrentScreen->m_pItem[pCurrentScreen->m_head + pCurrentScreen->m_coursItem]).st_plink == (u8 *)&pdisDisPlayData[7] && genterflag == 1)
 	{
 		CheckParaBoundary((u16 *)&pdisDisPlayData[7], 4000, syspara_setting.MAXDV);
 
@@ -1975,7 +1983,7 @@ void SetSysPara(Screen *pCurrentScreen) //ÏµÍ³²ÎÊı½çÃæ
 	if (pCurrentScreen->m_EnterStatus != 3)
 	{
 		pdisDisPlayData[0] = gCoBattPara.Charge_Mode;			  // ³äµçÄ£Ê½£º ¹²³ä ÓÅÏÈ³ä
-		pdisDisPlayData[1] = gCoBattPara.DisCharge_Mode;		  // ·ÅµçÄ£Ê½£º×Ô¶¯¹²·Å0£¬ÓÅÏÈ·Å2
+		pdisDisPlayData[1] = gCoBattPara.DisCharge_Mode;		  // ·ÅµçÄ£Ê½£º×Ô¶¯¹²·Å0£¬ÓÅÏÈ·Å1
 		pdisDisPlayData[2] = syspara_setting.Delayed_boot;
 		*(u16 *)&pdisDisPlayData[3] = syspara_setting.Dis_Vol_Diff;
 		*(u16 *)&pdisDisPlayData[5] = syspara_setting.MAXDV;

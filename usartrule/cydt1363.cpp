@@ -864,8 +864,8 @@ void CYDT1363::set4341F(void)
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
 }
-extern u16 TOT_SOC;
-extern u16 TOT_SOH;
+//extern u16 TOT_SOC;
+//extern u16 TOT_SOH;
 u32 hisCharEnergy[8] = {0};
 u32 hisDisEnergy[8] = {0};
 u32 dcdc_hisCharEnergy[8] = {0};
@@ -874,7 +874,7 @@ void CYDT1363::setE141F(void)
 {
 	static u8 firstFlag = 1; // 第一次获取
 	float tmp = 0;
-	u8 onlineNum = 0, lu8_count = 0;
+	u8 lu8_count = 0;
 	u16 char_range = 0, dis_range = 0;
 	u32 lu32_ChargeCal = 0, lu32_DischargeCal = 0;
 	SetOneByteData(m_dataflag);										   // dataflag
@@ -884,16 +884,16 @@ void CYDT1363::setE141F(void)
 	SetFourByteData((float)pModule->m_scrCount * gMaxModuleCurr / 10); // 光伏模块总容量
 	
 	SetFourByteData(gCoBattPara.Total_Bat_Cap/10); // 电池总容量
-	if(battHasComm == 0)
+//	if(battHasComm == 0)
 	{
 		SetFourByteData((float)Total_SOC / 10); // SOC
 		SetFourByteData(100);				   // SOH
 	}
-	else
-	{
-		SetFourByteData((float)TOT_SOC / 100); // SOC
-		SetFourByteData(100);				   // SOH
-	}
+//	else
+//	{
+//		SetFourByteData((float)TOT_SOC / 100); // SOC
+//		SetFourByteData(100);				   // SOH
+//	}
 	
 	SetFourByteData(0, 0x20);			   // 电池连续放电时间 min
 	SetFourByteData(0, 0x20);			   // 市电连续供电时间 s
@@ -916,67 +916,68 @@ void CYDT1363::setE141F(void)
 	SetFourByteData(tmp / 100); // 累计收益
 	SetFourByteData(0, 0x20);	// PUE
 	
-	if(battHasComm == 1)
-	{
-		for (u8 i = 0; i < battID[1]; i++)
-		{
-			if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-			{
-				onlineNum = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-				break;
-			}
-		}
-		
-		for (u8 i = 0; i < battID[1]; i++)
-		{
-			if(i>7)break;
-			char_range = AD_Quan_Data[i].Total_Charge_Wh - hisCharEnergy[i];		//单位为wh
-			if (char_range >= 1500 && firstFlag != 1)		//防止两次跳变太大  1.5kwh
-			{
-				lu32_ChargeCal += hisCharEnergy[i];
-				if (AD_Quan_Data[i].Total_Charge_Wh != 0)
-				{
-					hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
-				}
-			}
-			else
-			{
-				hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
-				lu32_ChargeCal += hisCharEnergy[i];
-			}
+//	if(battHasComm == 1)
+//	{
+////		for (u8 i = 0; i < battID[1]; i++)
+////		{
+////			if (OnlineLiBattCounter[i] != 0)
+////			{
+////				onlineNum = Power_Monitoring_Para_Bat[i].BattOnlineNum;
+////				break;
+////			}
+////		}
+//		
+//		for (u8 i = 0; i < battID[1]; i++)
+//		{
+////			if(i>7)break;
+//			char_range = AD_Quan_Data[i].Total_Charge_Wh - hisCharEnergy[i];		//单位为wh
+//			if (char_range >= 1500 && firstFlag != 1)		//防止两次跳变太大  1.5kwh
+//			{
+//				lu32_ChargeCal += hisCharEnergy[i];
+//				if (AD_Quan_Data[i].Total_Charge_Wh != 0)
+//				{
+//					hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
+//				}
+//			}
+//			else
+//			{
+//				hisCharEnergy[i] = AD_Quan_Data[i].Total_Charge_Wh;
+//				lu32_ChargeCal += hisCharEnergy[i];
+//			}
 
-			dis_range = AD_Quan_Data[i].Total_Dischar_Wh - hisDisEnergy[i];
-			if (dis_range >= 1500 && firstFlag != 1)
-			{
-				lu32_DischargeCal += hisDisEnergy[i];
-				if (AD_Quan_Data[i].Total_Dischar_Wh != 0)
-				{
-					hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
-				}
-			}
-			else
-			{
-				hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
-				lu32_DischargeCal += hisDisEnergy[i];
-			}
+//			dis_range = AD_Quan_Data[i].Total_Dischar_Wh - hisDisEnergy[i];
+//			if (dis_range >= 1500 && firstFlag != 1)
+//			{
+//				lu32_DischargeCal += hisDisEnergy[i];
+//				if (AD_Quan_Data[i].Total_Dischar_Wh != 0)
+//				{
+//					hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
+//				}
+//			}
+//			else
+//			{
+//				hisDisEnergy[i] = AD_Quan_Data[i].Total_Dischar_Wh;
+//				lu32_DischargeCal += hisDisEnergy[i];
+//			}
 
-			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
-			{
-				lu8_count++;
-			}
-		}
-	}
-	else
+//			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
+//			{
+//				lu8_count++;
+//			}
+//		}
+//	}
+//	else
 	{
 		for (u8 i = 0; i < DCDC_NUM; i++)
 		{
-			if(i>7)break;
+//			if(i>7)break;
 			
 			char_range = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i] - dcdc_hisCharEnergy[i];		
 			
-			if(char_range >= 3000 && firstFlag != 1) //3kwh
+			if(char_range >= 3000 && firstFlag != 1) //防止两次跳变太大 3kwh
 			{
-				lu32_ChargeCal += dcdc_hisCharEnergy[i] * ydtAvrgV[i];
+//				lu32_ChargeCal += dcdc_hisCharEnergy[i] * ydtAvrgV[i];
+				lu32_ChargeCal += dcdc_hisCharEnergy[i] ;
 				if(gCoBattPara.gCoBattId[i].DCDC_ChargeCAP != 0)
 				{
 					dcdc_hisCharEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_ChargeCAP * ydtAvrgV[i];
@@ -993,7 +994,8 @@ void CYDT1363::setE141F(void)
 			
 			if(dis_range >= 3000 && firstFlag != 1)
 			{
-				lu32_DischargeCal += dcdc_hisDisEnergy[i] * ydtAvrgV[i];
+//				lu32_DischargeCal += dcdc_hisDisEnergy[i] * ydtAvrgV[i];
+				lu32_DischargeCal += dcdc_hisDisEnergy[i];
 				if(gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP != 0)
 				{
 					dcdc_hisDisEnergy[i] = gCoBattPara.gCoBattId[i].DCDC_DisChargeCAP * ydtAvrgV[i];
@@ -1005,31 +1007,31 @@ void CYDT1363::setE141F(void)
 				lu32_DischargeCal += dcdc_hisDisEnergy[i];
 			}
 			
-			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
-			{
-				lu8_count++;
-			}
+//			if (AD_Quan_Data[i].Total_Charge_Wh != 0 && AD_Quan_Data[i].Total_Dischar_Wh != 0)
+//			{
+//				lu8_count++;
+//			}
 		}
 	}
 
 
-	if(battHasComm == 1)
-	{
-		// 不等于在线电池数，数据无效
-		if (lu8_count != onlineNum)
-		{
-			lu32_ChargeCal = 0;
-			lu32_DischargeCal = 0;
-		}
-	}
-	else
-	{
-		if (lu8_count != pModule->m_batdcCount)
-		{
-			lu32_ChargeCal = 0;
-			lu32_DischargeCal = 0;
-		}
-	}
+//	if(battHasComm == 1)
+//	{
+//		// 不等于在线电池数，数据无效
+//		if (lu8_count != battID[1])
+//		{
+//			lu32_ChargeCal = 0;
+//			lu32_DischargeCal = 0;
+//		}
+//	}
+//	else
+//	{
+//		if (lu8_count != pModule->m_batdcCount)
+//		{
+//			lu32_ChargeCal = 0;
+//			lu32_DischargeCal = 0;
+//		}
+//	}
 	
 
 	SetFourByteData(lu32_ChargeCal / 1000.0);	 // 总充累计 kwh
@@ -1085,13 +1087,13 @@ void CYDT1363::set4A41F(void) // 获取锂电池组信息
 		ReturnVailData(6);
 		return;
 	} // 无效命令;
-	if (command_group > battID[1] || command_group <= 0)
+	if (command_group > battID[2] || command_group <= 0)
 		return;
 	if(battHasComm == 1)
 	{
 		SetOneByteData(m_dataflag);														 // dataflag
 		SetFourByteData((float)AD_Quan_Data[command_group - 1].SOC / 100);				 // SOC
-		SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Vbat / 100); // 电池组电压
+		SetFourByteData((float)AD_Quan_Data[command_group - 1].Vbat / 100); // 电池组电压
 		SetOneByteData(16);																 // 16个单体
 		for (u8 i = 0; i < 16; i++)
 		{
@@ -1102,15 +1104,14 @@ void CYDT1363::set4A41F(void) // 获取锂电池组信息
 		SetFourByteData(0, 0x20); // 电池组温度
 		SetFourByteData(0, 0x20); // PCBA温度
 
-		SetOneByteData(8); // 16个单体温度
+		SetOneByteData(16); // 16个单体温度
 
-		for (u8 j = 0; j < 8; j++)
+		for (u8 j = 0; j < 16; j++)
 		{
 			SetFourByteData((float)AD_Quan_Data[command_group - 1].TemP[j]); // 单体温度
 		}
 
-		SetFourByteData((float)Power_Monitoring_Para_Bat[command_group - 1].Ibat / 100); // 电池组电流
-		// SetFourByteData(0,0x20);//电池组电流
+		SetFourByteData((float)AD_Quan_Data[command_group - 1].Ibat / 100); // 电池组电流
 		SetFourByteData(0, 0x20);										   // 电池组内阻
 		SetFourByteData((float)AD_Quan_Data[command_group - 1].SOH / 100); // SOH
 		SetOneByteData(0);												   // 自定义数P=0
@@ -1119,16 +1120,20 @@ void CYDT1363::set4A41F(void) // 获取锂电池组信息
 	else
 	{
 		SetOneByteData(m_dataflag);
-		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOC / 10);				// SOC
-		SetFourByteData((float)v16pdata[DCbuf[command_group - 1]] / 100); 			// 电池组电压
+//		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOC / 10);				// SOC
+		SetFourByteData(0, 0x20);
+//		SetFourByteData((float)v16pdata[DCbuf[command_group - 1]] / 100); 			// 电池组电压
+		SetFourByteData(0, 0x20);
 		SetOneByteData(0);
 		SetFourByteData(0, 0x20); // 环境温度
 		SetFourByteData(0, 0x20); // 电池组温度
 		SetFourByteData(0, 0x20); // PCBA温度
 		SetOneByteData(0); // 单体温度
-		SetFourByteData((float)vAccpdata[DCbuf[command_group - 1]] / 10); 			// 电池组电流
+//		SetFourByteData((float)vAccpdata[DCbuf[command_group - 1]] / 10); 			// 电池组电流
+		SetFourByteData(0, 0x20);
 		SetFourByteData(0, 0x20);										   // 电池组内阻
-		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOH / 10); // SOH
+//		SetFourByteData((float)gCoBattPara.gCoBattId[command_group - 1].Batt_SOH / 10); // SOH
+		SetFourByteData(0, 0x20);
 		SetOneByteData(0);												   // 自定义数P=0
 		SetFourByteData(0);	   // 循环次数
 	}
@@ -1371,56 +1376,23 @@ void CYDT1363::set4A43F(void) // 获取锂电开关状态
 	
 	if(battHasComm == 1)
 	{
-		SetOneByteData(battID[1]); // 电池组数
+		SetOneByteData(battID[2]); // 电池组数
 
-		for (u8 i = 0; i < battID[1]; i++)
+		for (u8 i = 0; i < battID[2]; i++)
 		{
-			u8 tmp = AD_Quan_Data[i].BMS_Running_state & 0x00ff;
-			switch (tmp)
-			{
-				case 1:
-				case 2:
-				case 4:
-				case 5:
-					SetOneByteData(0);
-					break; // 浮充
-
-				case 3:
-				case 6:
-				case 7:
-					SetOneByteData(2);
-					break; // 放电
-				case 8:
-					SetOneByteData(3);
-					break; // 待机
-				case 10:
-					SetOneByteData(5);
-					break; // 保护
-				case 11:
-					SetOneByteData(6);
-					break; // 故障
-				case 14:
-					SetOneByteData(4);
-					break; // 休眠
-
-				default:
-					SetOneByteData(0, 0x20);
-			}
+			
+			SetOneByteData(AD_Quan_Data[i].B_Status);
+			
 		}
 
-		SetOneByteData(battID[1]); // 自定义数P
+		SetOneByteData(battID[2]); // 自定义数P
 
-		for (u8 j = 0; j < battID[1]; j++)
+		for (u8 j = 0; j < battID[2]; j++)
 		{
-			if (((AlarmAndProtectionFlag[j].bms_warnType1.warn1_value >> 2) & 0x01) == 1)
-			{
-				SetOneByteData(1);
-			}
-			else
-			{
-				SetOneByteData(0);
-			}
-			SetOneByteData(0, 0x20);
+			
+				SetOneByteData(0,0x20);  //均衡状态
+			
+			SetOneByteData(0, 0x20);//阀门状态
 		}
 
 	}
@@ -1805,167 +1777,7 @@ void CYDT1363::set4444F(void)
 // 用于锂电上行协议中的告警部分
 void CYDT1363::set4a44(u8 battNum)
 {
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType1.warn1_value >> 2) & 0x01) == 1) // 电池反接
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType2.warn2_value >> 2) & 0x01) == 1) // 短路保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType3.warn3_value >> 9) & 0x01) == 1) // 环境温度过高保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType3.warn3_value >> 8) & 0x01) == 1) // 环境温度过低保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_protType.protection_value) & 0x01) == 1) // 单体过压保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_protType.protection_value >> 1) & 0x01) == 1) // 总体过压保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_protType.protection_value >> 2) & 0x01) == 1) // 单体欠压保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_protType.protection_value >> 3) & 0x01) == 1) // 总体欠压保护
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 8) & 0x01) == 1) // 环境温度过高告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 9) & 0x01) == 1) // 环境温度过低告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 11) & 0x01) == 1) // SOC过低告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 12) & 0x01) == 1) // 压差过大告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value) & 0x01) == 1) // 单体过压告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 1) & 0x01) == 1) // 单体欠压告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 2) & 0x01) == 1) // 总体过压告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 3) & 0x01) == 1) // 总体欠压告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 4) & 0x01) == 1) // 充过流告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
-
-	if (((AlarmAndProtectionFlag[battNum - 1].bms_warnType5.warn5_value >> 5) & 0x01) == 1) // 放过流告警
-	{
-		SetOneByteData(1); // 0正常 1告警
-	}
-	else
-	{
-		SetOneByteData(0);
-	}
+	
 }
 void CYDT1363::set4A44F(void) // 获取锂电告警状态
 {
@@ -1982,16 +1794,16 @@ void CYDT1363::set4A44F(void) // 获取锂电告警状态
 	{
 		if (command_group == 0xff)
 		{
-			for (u8 i = 0; i < battID[1]; i++)
-			{
-				if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-				{
-					temp = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-					break;
-				}
-			}
+//			for (u8 i = 0; i < battID[1]; i++)
+//			{
+//				if (OnlineLiBattCounter[i] != 0)
+//				{
+//					temp = Power_Monitoring_Para_Bat[i].BattOnlineNum;
+//					break;
+//				}
+//			}
 
-			SetOneByteData(temp); // 发送在线电池数
+			SetOneByteData(battID[1]); // 发送在线电池数
 			for (u8 i = 1; i <= temp; i++)
 			{
 				set4a44(i);
@@ -1999,7 +1811,7 @@ void CYDT1363::set4A44F(void) // 获取锂电告警状态
 		}
 		else
 		{
-			if (command_group > battID[1] || command_group <= 0)
+			if (command_group > battID[2] || command_group <= 0)
 				return;
 			set4a44(command_group); //
 		}
@@ -2171,7 +1983,7 @@ void CYDT1363::set4446F(void)
 	SetFourByteData(syspara_setting.MINDV);	//母排下限电压
 	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Batt_EquChargeV);	//电池上限电压
 	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].DisCharge_cutoffV);	//电池下限电压
-	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Batt_CAP);	//电池下限电压
+	SetFourByteData(gCoBattPara.gCoBattId[command_group-1].Batt_CAP);	//电池额定容量
 	
 	SetDataLen(m_sdatlen);
 	Set1363Packet();
@@ -3332,7 +3144,7 @@ void CYDT1363::set40D2F(void)
 	//	   SetTowByeteData(gdisDeep);//错峰保留电量
 	SetTowByeteData(4800, 0x20);			  // 峰期终止电压
 	SetTowByeteData(4800, 0x20);			  // 平时终止电压
-	SetTowByeteData(SafeDischargePower * 10); // 错峰保留电量
+	SetTowByeteData(syspara_setting.SafeCap_Coe * 10); // 错峰保留电量
 	SetTowByeteData(syspara_setting.DisCAP_Coe * 10); // 错峰保留电量
 	SetTowByeteData(0, 0x20);				  // 削峰功能
 	//	   SetTowByeteData(1-gSinglePhase);//削峰配置
@@ -3405,7 +3217,7 @@ void CYDT1363::set4AD2F(void) // 获取锂电扩展参数
 		SetTowByeteData(BattMinDV);
 		SetTowByeteData(20, 0x20);
 		SetTowByeteData(20, 0x20);
-		SetOneByteData(battID[1]);			 // 电池数
+		SetOneByteData(battID[2]);			 // 电池总数
 		SetTowByeteData(batt_cap);			 // 单个电池容量
 		SetTowByeteData(RechargePower / 10); // 回充电量
 		SetTowByeteData(VolOffset * 10);	 // 放电压差
@@ -3511,7 +3323,7 @@ void CYDT1363::set4AD3F(void) // 设置锂电扩展参数
 		AsciitoHex(&tmp3, &m_recvdata[20]); // 电池组数
 		if (tmp3 <= 32)
 		{
-			battID[1] = tmp3;
+			battID[2] = tmp3;
 			pgh52c0->savePara(&battID);
 		}
 
@@ -3580,7 +3392,7 @@ void CYDT1363::set40D3F(void)
 	AsciitoHex16(&tmp6, &m_recvdata[32]); // 安全电量
 	if (tmp6 < 1000 || tmp6 >= 10000)
 		tmp6 = 1000; // 1000对应10%
-	SafeDischargePower = tmp6 / 10;
+	syspara_setting.SafeCap_Coe = tmp6 / 10;
 	
 	AsciitoHex16(&tmp6, &m_recvdata[36]); // 放电深度
 	if (tmp6 < 1000 || tmp6 >= 10000)
@@ -3596,7 +3408,7 @@ void CYDT1363::set40D3F(void)
 	pgh52c0->savePara(&eleRate[TroughMode]);
 	pgh52c0->savePara(&eleRate[DeepTroughMode]);
 	pgh52c0->savePara(&gWorkShiftMode);		// 保存错峰模式
-	pgh52c0->savePara(&SafeDischargePower); // 保存安全放电电量
+	pgh52c0->savePara(&syspara_setting.SafeCap_Coe); // 保存安全放电电量
 }
 
 /////////////////////////其它////////////////////////////////////////////

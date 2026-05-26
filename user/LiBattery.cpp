@@ -7,20 +7,23 @@
 #include <stdlib.h>
 #include "BattCoManage.h"
 
-Power_Monitoring_Para_Type Power_Monitoring_Para_Bat[BatteryPack_Max]; // 电池设置参数
-Get_AD_Quantitative_Data_Type AD_Quan_Data[BatteryPack_Max];		   // 电池设置信息
-// State_BMS_Type 								State_BMS[BatteryPack_Max];                //BMS状态
-// BMS_Alarm_Now_Type 						BMSAlarmStr[BatteryPack_Max];               //BMS告警
-// BMS_Alarm_Numb_Count_Type 		alarm_numb_count[BatteryPack_Max];              //告警数量		//保存实际发生的告警和告警总数
-// Run_State_Type 								Run_State_Data[BatteryPack_Max];                //BMS的运行状态
-// Battery_State_Now_Type        Battery_State_Now[BatteryPack_Max] = {0};             //电池状态
-// Bat_Online_Mess_Type          Bat_Online_Mess;                   //电池在线状态
-BMS_WARNandPROTECTION_t AlarmAndProtectionFlag[BatteryPack_Max];
+#define  BATT_ONLINE_DELAT 200
+#define BATTCOMM_SOI 0x7E
+#define BATTCOMM_EOI 0x0D
+#define BATTCOMM_VER 0x20
+#define BATT_MAX_NUM BatteryPack_Max
+#define BATTERY_START_ADDR 1
+#define SINGLE_HEX_FRAME_LENGTH 250   //原来64
+
+
+//Power_Monitoring_Para_Type Power_Monitoring_Para_Bat[BatteryPack_Max]; // 电池设置参数
+Get_AD_Quantitative_Data_Type AD_Quan_Data[BatteryPack_Max];		   // 电池信息
+//BMS_WARNandPROTECTION_t AlarmAndProtectionFlag[BatteryPack_Max];
 SysCurState SysCurState_para;
 
-u32 OnlineLiBatt = 0;
+//u32 OnlineLiBatt = 0;
 u32 LiBatcomm = 0;							   // 标志那个电池已出通讯告警
-u8 OnlineLiBattCounter[BatteryPack_Max] = {0}; // 32位对应32个电池
+u8 OnlineLiBattCounter[BatteryPack_Max] = {0}; // 32位对应32个电池,倒计时
 u8 cir_num = 1;
 u8 ydt1363_readOthers = 0;
 u8 temp1 = 1, temp2 = 1; // 1号电池，第一条指令
@@ -40,16 +43,13 @@ u8 Set_Ibat_Numb = 0, Set_MOS_Type = 0;
 u8 chksum_01H = 0, chksum_rev_01H;
 u8 ChargeCoe = 15;		// 停电来电后按照0.15c来充电
 u8 send_addr[33] = {0}; // 前32个为需要设置的地址，第33个为需要设置的个数 用于控制某一电池MOS管的开关以及电压电流设置
-// u8 recharge_flag = 0;
+
 
 // 计算收益和发电量
 
 u8 save_day_record_flag = 1; // 一天标志位
 u8 Day_Record_Flag = 1;
 
-//////////
-
-// u8 warning_flag[800];				//用于存放告警值
 
 // 突发指令使用
 u8 Emerg_Flag = 0;
@@ -61,17 +61,12 @@ u8 SafePowerFlag = 0, AHUsedOutFlag = 0;
 
 u32 InDischarAH = 0; // 刚进入时段时的总放
 
-// u8 char_error_flag = 0;		//判断是否时异常状态
-
-// u16 BattMinDV = 4950;	//系统最小电压
-// u16 BattMaxDV = 5400; // 系统最大电压
 
 u16 v_dischar2 = 5350, v_dischar = 5350;
 u16 chksum_rev2 = 0;
 u16 chksum_bms = 0;
 u16 command_data = 0;
-u16 TOT_SOC = 0, TOT_SOH = 0;
-// u16 Bats_Capacity =60;
+//u16 TOT_SOC = 0, TOT_SOH = 0;
 
 u8 AHUTimeOut = 1;
 
@@ -79,15 +74,16 @@ u16 CLR_Now = 0;
 
 u8 battHasComm = 0;
 
-// u32 test_dataTime = 0;
-// u32 test_errTime = 0;
-// u32 test_errTimeDCDC = 0;
 u32 ydt1363_mouduleCommerr = 0;
 
 s32 RealTimeBatcur = 0; // 统计实时电流
 u16 Load_Current = 0;	// 负载电流
 u16 UsedPowerAH = 0;
 u32 OutDischarAH = 0;
+
+
+
+u16 BattOnlineFLAG=0;	//电池在线标志
 extern u8 char_error_flag;	// 判断是否时异常状态
 extern u8 loadcur_flag;		// 更新负载电流标志位
 extern u8 offsetChangeFlag; // 压差偏移改变标志位
@@ -148,451 +144,7 @@ void Bubble_sort(u16 arr[], u8 size)
 	}
 }
 
-/**
- * @Brief 	计算校验码
- * @para		addr：指令内容 num:指令字节数
- * @return 	校验码
- * @sample usage
- */
-u16 count_CRC(u8 *addr, int num)
-{
-	u16 crc = 0xFFFF;
-	int i;
-	while (num--)
-	{
-		crc ^= *addr++;
-		for (i = 0; i < 8; i++)
-		{
-			if (crc & 1)
-			{
-				crc >>= 1;
-				crc ^= 0xA001;
-			}
-			else
-			{
-				crc >>= 1;
-			}
-		}
-	}
-	return crc;
-}
 
-/**
- * @Brief			读取电池信息指令
- * @para			bat_addr：锂电池地址( D6(214)-F5(245) ) regstar_addr：寄存器起始地址 reg_num：读取寄存器的数量 cir:1循环 0间隔
- * @return
- * @sample usage
- */
-u8 send_dataG[] = {0x00, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-void Libattery_03H(u8 bat_addr, u16 regstar_addr, u16 reg_num, u8 cir = 1)
-{
-	u16 crc = 0;
-	if (cir != 1)
-		return;
-
-	send_dataG[0] = 0xD5 + bat_addr;
-	send_dataG[2] = regstar_addr >> 8;
-	send_dataG[3] = regstar_addr & 0X00FF;
-	send_dataG[4] = reg_num >> 8;
-	send_dataG[5] = reg_num & 0X00FF;
-
-	crc = count_CRC(send_dataG, 6);
-	send_dataG[6] = crc;
-	send_dataG[7] = crc >> 8;
-	pusart1->SendDataEx(send_dataG, 8);
-}
-
-u8 circmd = 1;
-u8 AllSend = 1;
-void South_Comct_TaskF()
-{
-	if (Emerg_Flag > 0) // 存在突发指令
-	{
-		if ((Emerg_Flag & Set_Ibat) != 0) // 充电电流系数指令
-		{
-			if (Pho_ExcessPower_Charge_Flag > 0)
-			{
-				// u8 ret = check_CLR();
-				u8 ret = check_clr_manual();
-				Set_Ibat_BMS(); // ibat设置
-				if (ret == 1)
-				{
-					Set_Emerg_Flag(Set_Ibat, t_RESET);
-				}
-				return;
-			}
-			else
-			{
-				if (Set_Ibat_Numb <= battID[1])
-				{
-					check_clr_manual(); // 检查充电电流限制系数是否设置成功			//检查所有电池组 ibat_set
-					Set_Ibat_BMS();		// 均充电流设置 		ibat设置
-					return;
-				}
-			}
-		}
-		else if ((Emerg_Flag & Set_CMos) != 0) // 设置充电MOS
-		{
-			if (Pho_ExcessPower_Charge_Flag > 0)
-			{
-				check_mos_manual();
-				Set_GroupCharge_BMS(); // 控制单个mos管的关断
-				return;
-			}
-			else if (Set_MOS_Type == 0)
-			{
-				check_mos_manual();
-				Set_ChargeMos_BMS(0, 0); // 控制整个mos管的关断
-				return;
-			}
-			else // Set_MOS_Type>0
-			{
-				Set_ChargeMos_BMS(Set_MOS_Type, Charge_MOS_Off); // Set_MOS_Type不为0，充电MOS断开
-				Set_MOS_Type = 0;
-				Set_Emerg_Flag(Set_CMos, t_RESET);
-				return;
-			}
-		}
-		cir_num = Get_Twoway_DC;
-	}
-	else // 周期指令轮询
-	{
-		// 控制指令循环与电池循环
-		if (((*bat_NO) > battID[1])) // 电池数是否超过最大在线电池数
-		{
-			*bat_NO = 1; // 电池数重新置1
-
-			if (cir_num >= Get_Sixth_mes)
-			{
-				cir_num = Get_First_mes;
-			}
-			else
-			{
-				cir_num++; // 执行下一条大指令
-			}
-		}
-		else // 下发指令
-		{
-			if (cir_num == Get_First_mes)
-			{
-				Libattery_03H((*bat_NO), 0x0000, 7); // 读取vbus vbat Tmax Tmin
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Second_mes)
-			{
-
-				Libattery_03H((*bat_NO), 0x0012, 32); // 读取16个单体温度和单体电压
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Third_mes)
-			{
-
-				Libattery_03H((*bat_NO), 0x1010, 10); // 读取vbus_set ibat_set 放电深度 电芯数量
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Fourth_mes)
-			{
-
-				Libattery_03H((*bat_NO), 0x1030, 29); // ibus ibat 循环次数 soc soh 告警状态 保护状态
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Fifth_mes)
-			{
-
-				Libattery_03H((*bat_NO), 0x107D, 2); // 充放回路控制 剩余放电时间
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Sixth_mes)
-			{
-				if (set_vbus_flag == 1)
-				{
-					Set_Vbus_BMS();
-					cir_num = 1;
-					return;
-				}
-				else
-				{
-					cir_num = 1;
-				}
-			}
-		}
-	}
-}
-// 南向通信（电池通信）
-void South_Comct_Task()
-{
-	if (Emerg_Flag > 0) // 存在突发指令
-	{
-		if ((Emerg_Flag & Set_Ibat) != 0) // 充电电流系数指令
-		{
-			if (Pho_ExcessPower_Charge_Flag > 0)
-			{
-				// u8 ret = check_CLR();
-				u8 ret = check_clr_manual();
-				Set_Ibat_BMS(); // ibat设置
-				if (ret == 1)
-				{
-					Set_Emerg_Flag(Set_Ibat, t_RESET);
-				}
-				return;
-			}
-			else
-			{
-				if (Set_Ibat_Numb <= battID[1])
-				{
-					check_clr_manual(); // 检查充电电流限制系数是否设置成功			//检查所有电池组 ibat_set
-					Set_Ibat_BMS();		// 均充电流设置 		ibat设置
-					return;
-				}
-			}
-		}
-		else if ((Emerg_Flag & Set_CMos) != 0) // 设置充电MOS
-		{
-			if (Pho_ExcessPower_Charge_Flag > 0)
-			{
-				check_mos_manual();
-				Set_GroupCharge_BMS(); // 控制单个mos管的关断
-				return;
-			}
-			else if (Set_MOS_Type == 0)
-			{
-				check_mos_manual();
-				Set_ChargeMos_BMS(0, 0); // 控制整个mos管的关断
-				return;
-			}
-			else // Set_MOS_Type>0
-			{
-				Set_ChargeMos_BMS(Set_MOS_Type, Charge_MOS_Off); // Set_MOS_Type不为0，充电MOS断开
-				Set_MOS_Type = 0;
-				Set_Emerg_Flag(Set_CMos, t_RESET);
-				return;
-			}
-		}
-		cir_num = Get_Twoway_DC;
-	}
-	else // 周期指令
-	{
-
-		// 所有电池执行完一条指令在进行下一个指令
-		if (((*bat_NO) > battID[1])) // 电池数是否超过最大在线电池数
-		{
-			*bat_NO = 1;	   // 电池数重新置1
-			if ((*cmd_NO) > 7) // 一条大指令是否被执行完 1条大指令包含7条小指令
-			{
-
-				*cmd_NO = 1; // 小指令置1
-				if (cir_num >= 3)
-				{
-					cir_num = 1;
-				}
-				else
-				{
-					cir_num++; // 执行下一条大指令
-				}
-			}
-			else
-			{
-				*cmd_NO = (*cmd_NO) + 1; // 发下一条小指令
-			}
-		}
-		else
-		{
-			if (cir_num == Get_AD_Para) // 获取模拟量
-			{
-				switch ((*cmd_NO))
-				{
-				case CELL_VOL:
-					Libattery_03H((*bat_NO), 0x0022, 16, circmd); // 读取16个单体电压 每个单体电压占2个字节
-					break;
-				case CELL_TMP:
-					Libattery_03H((*bat_NO), 0x0012, 16, circmd); // 读取16个单体温度 每个单体温度占2个字节
-					break;
-				case BMS_WARN_STATE:
-					Libattery_03H((*bat_NO), 0x1037, 5); // 读取10个字节的BMS告警状态
-					break;
-				case BMS_RunAndProtect_STATE:
-					Libattery_03H((*bat_NO), 0x103C, 2, circmd); // 读取BMS运行状态和保护状态，每个两字节
-					break;
-				case CAP_SOC_SOH_CIRNUM:
-					Libattery_03H((*bat_NO), 0x1032, 4); // 读取容量、soc、soh、循环次数,每个占用两个字节
-					break;
-				case TOT_ChargeOrDischarge_CAP_TIME_WH:
-					Libattery_03H((*bat_NO), 0x1040, 12); // 读取总充容量\时间\WH、总放容量\时间\WH,每个占用4个字节
-					break;
-				case CELL_MaxAndMin_TMP:
-					Libattery_03H((*bat_NO), 0x0005, 2, circmd); // 读取单体最高温度和最低温度,每个占用2个字节
-					break;
-				}
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0)) // 对于不在线的电池跳过
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Get_Twoway_DC) // 获取双向DCDC数据
-			{
-				switch ((*cmd_NO))
-				{
-				case Vbus_Vbat:
-					Libattery_03H((*bat_NO), 0x0000, 2); // 读取Vbus Vbat 每个占2个字节
-					break;
-				case Ibus_Ibat:
-					Libattery_03H((*bat_NO), 0x1030, 2); // 读取Ibus Ibat 每个占2个字节
-					break;
-				case SetAndQuery:
-					Libattery_03H((*bat_NO), 0x1010, 10); // 读取Vbus_set Ibus_set Pbus_set Ibat_set Vbus_set_dod 放电深度DOD 模式控制 RS485modbus地址偏移 电芯温度探头数 电芯数量设置
-					break;
-				case Batt_Online_Num:
-					Libattery_03H((*bat_NO), 0x103F, 1, circmd); // 读取并机在线个数
-					break;
-				case ChargeAndDischarge_circuit:
-					Libattery_03H((*bat_NO), 0x107D, 2, circmd); // 读取充电回路和放电回路的状态
-					break;
-				case MOS_TMP:
-					Libattery_03H((*bat_NO), 0x104C, 1, circmd); // 读取MOS温度
-					break;
-				case Residual_Discharge_Time:
-					Libattery_03H((*bat_NO), 0x1080, 1, circmd); // 读取剩余放电时间
-					break;
-				}
-
-				if (AllSend == 1) // 开机第一次需要访问全部电池  在线电池数与
-				{
-					*bat_NO = (*bat_NO) + 1;
-				}
-				else
-				{
-					while ((((OnlineLiBatt >> (*bat_NO)) & 0x01) == 0))
-					{
-						*bat_NO = (*bat_NO) + 1;
-						if (*bat_NO > battID[1])
-							break;
-					}
-					*bat_NO = (*bat_NO) + 1;
-				}
-			}
-			else if (cir_num == Set_Vbus)
-			{
-				if (set_vbus_flag == 1)
-				{
-					Set_Vbus_BMS();
-					cir_num = 1;
-					return;
-				}
-				else
-				{
-					cir_num = 1;
-				}
-			}
-			else if ((cir_num == Get_Other_Mes) && (ydt1363_readOthers == 1)) // 只有上位机需要时才获取这些其他信息
-			{
-				switch ((*cmd_NO))
-				{
-				case TMP_PROBE:
-					Libattery_03H((*bat_NO), 0x1036, 1); // 读取电池温度探头数
-				case BMS_RUN_TIME:
-					Libattery_03H((*bat_NO), 0x0209, 2); // 读取BMS运行时间（H）
-				case BMS_VerAndCell_Num:
-					Libattery_03H((*bat_NO), 0x0101, 15); // 读取软件版本、硬件版本、电池芯数
-					break;
-				case BMS_HMS:
-					Libattery_03H((*bat_NO), 0x1000, 6); // 读取bms的时分秒
-					break;
-				case BMS_PCB_BarCode:
-					Libattery_03H((*bat_NO), 0x104D, 10); // 读取PCB条码（ASCII）
-					break;
-				case BMS_SYS_BarCode:
-					Libattery_03H((*bat_NO), 0x1065, 10); // 读取系统条码(ASCII)
-					break;
-				case PMaxVbus_Sn_Ibus:
-					Libattery_03H((*bat_NO), 0x107F, 13); // 读取自管理Vbus最大值、sn出厂时间、并机BUS总电流
-					break;
-				}
-				*bat_NO = (*bat_NO) + 1;
-			}
-		}
-	}
-}
 
 /**
  * @Brief		16进制转为u16 u32 Done_u16_data[32]为两字节处理结果 Done_u32_data[16]为4字节处理结果
@@ -616,7 +168,7 @@ s8 HexToU16_U32(u8 *get_data, u8 type)
 		return -1;
 	}
 
-	if (batNO >= 1 && batNO <= battID[1])
+	if (batNO >= 1 && batNO <= battID[2])
 	{
 		batt_rec_No = batNO;
 	}
@@ -662,745 +214,7 @@ s8 HexToU16_U32(u8 *get_data, u8 type)
  * @return
  * @sample usage
  */
-void Process_BMS_AlarmAndProtection()
-{
-	u8 APFlag_warn = 0, APFlag_prot = 0;
-	u8 temp1 = 0, temp2 = 0;
-	//   告警部分
 
-	if (TOT_SOC <= (SafeDischargePower * 10) && TOT_SOC != 0) // SafeDischarPower 2000
-	{
-		if (((LiBWarnFlag >> AHSafe_FLAG) & 0x01) == 0)
-		{
-			addAlarm(BATSAFEOUT, 0, NO);
-			LiBWarnFlag |= 1 << AHSafe_FLAG;
-		}
-		SafePowerFlag = 1; // 小于安全电量进行保护 保护标志位为1
-	}
-	else
-	{
-		if (((LiBWarnFlag >> AHSafe_FLAG) & 0x01) == 1)
-		{
-			minusAlarm(BATSAFEOUT, 0, NO);
-			LiBWarnFlag &= ~(1 << AHSafe_FLAG);
-		}
-		SafePowerFlag = 0;
-	}
-
-	for (u8 i = 0; i < battID[1]; i++) // 电池数
-	{
-		if (((OnlineLiBatt >> i) & 0x01) == 0)
-			continue;
-		for (u8 j = 0; j < 5; j++) // 共有5个告警状态
-		{
-			for (u8 k = 0; k < 16; k++) // 对应告警状态下的某一位
-			{
-				temp1 = (AD_Quan_Data[i].State_BMS[j] >> k) & 0x01; // 对读回来的告警状态每一位进行检查
-
-				// 剔除协议中是 “保留、预留”
-				if (((j == 0) && (k == 7 || k == 8 || k == 9 || k == 10)) || ((j == 1) && (k == 3 || k == 14 || k == 15)) || ((j == 2) && (k == 10 || k == 11 || k == 12 || k == 13 || k == 14)) ||
-					((j == 3) && (!(k == 1 || k == 2 || k == 3 || k == 4 || k == 7))) || ((j == 4) && (k == 15)))
-				{
-					continue;
-				}
-
-				switch (j + 1) // j（0-4）j+1是为了跟告警和保护状态对应
-				{
-				case 1:																				 // 告警状态1
-					APFlag_warn = (AlarmAndProtectionFlag[i].bms_warnType1.warn1_value >> k) & 0x01; // 对相应位置检查已保存的标志位
-					if (temp1 == 1)																	 // 产生告警
-					{
-						if (APFlag_warn == 0) // 若保存的标志位为0（之前没有出现告警）
-						{
-							// 添加进告警队列
-							switch (k)
-							{
-							case 2:
-								addAlarm(BATTERY_REVERSE, i + 1, BROKEN);
-								LiBMSWarnNums++;
-								break; // 电池反接告警  i+1是为了与实际电池的排序一致
-
-							case 0:
-							case 1:
-							case 12:
-							case 15:
-								addAlarm(SENSOR, i + 1, BROKEN);
-								LiBMSWarnNums++;
-								break; // 传感器失效告警 传感器（电压采样线 电压元件 NTC断线 ADC损坏）
-
-							case 13:
-							case 14:
-								addAlarm(MOS, i + 1, BROKEN);
-								LiBMSWarnNums++;
-								break; // BMS故障 （充放电MOS管损坏）
-							}
-							AlarmAndProtectionFlag[i].bms_warnType1.warn1_value |= (0x01 << k); // 将标志位置1
-						}
-					}
-					else
-					{
-						if (APFlag_warn == 1) // 若保存的标志位为1（之前出现告警）
-						{
-							// 告警队列中删除
-							switch (k)
-							{
-							case 2:
-								minusAlarm(BATTERY_REVERSE, i + 1, BROKEN);
-								LiBMSWarnNums--;
-								break;
-
-							case 0:
-							case 1:
-							case 12:
-							case 15:
-								minusAlarm(SENSOR, i + 1, BROKEN);
-								LiBMSWarnNums--;
-								break;
-
-							case 13:
-							case 14:
-								minusAlarm(MOS, i + 1, BROKEN);
-								LiBMSWarnNums--;
-								break;
-							}
-							AlarmAndProtectionFlag[i].bms_warnType1.warn1_value &= ~(0x01 << k); // 将标志位置0
-						}
-					}
-					break;
-
-				case 2:																				 // 告警状态2
-					APFlag_warn = (AlarmAndProtectionFlag[i].bms_warnType2.warn2_value >> k) & 0x01; // 对相应位置检查已保存的标志位
-					if (temp1 == 1)
-					{
-						if (APFlag_warn == 0) // 若标志位为0
-						{
-							switch (k)
-							{
-							case 8:
-							case 6:
-								addAlarm(Cell_OverTEMP, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // 电芯过温保护
-
-							case 9:
-							case 7:
-								addAlarm(Cell_LowTEMP, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // 电芯欠温保护
-							}
-							AlarmAndProtectionFlag[i].bms_warnType2.warn2_value |= (0x01 << k); // 将标志位置1
-						}
-					}
-					else
-					{
-						if (APFlag_warn == 1) // 若标志位为0
-						{
-							switch (k)
-							{
-							case 8:
-							case 6:
-								minusAlarm(Cell_OverTEMP, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // 电芯过温保护
-
-							case 9:
-							case 7:
-								minusAlarm(Cell_LowTEMP, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // 电芯欠温保护
-							}
-							AlarmAndProtectionFlag[i].bms_warnType2.warn2_value &= ~(0x01 << k);
-						}
-					}
-					break;
-
-				case 3:																				 // 告警状态3
-					APFlag_warn = (AlarmAndProtectionFlag[i].bms_warnType3.warn3_value >> k) & 0x01; // 对相应位置检查已保存的标志位
-					if (temp1 == 1)
-					{
-						if (APFlag_warn == 0) // 若标志位为0
-						{
-							// 添加进告警队列
-							switch (k)
-							{
-							case 5:
-								addAlarm(MosOverTemp, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // mos过温保护
-							case 6:
-								addAlarm(MosLowTemp, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // mos低温保护
-
-							case 8:
-								addAlarm(BMS_ENV_OVERTEMP, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // 环境高温保护
-							case 9:
-								addAlarm(BMS_ENV_LOWTEMP, i + 1, PROTECT);
-								LiBMSWarnNums++;
-								break; // 环境低温保护
-							}
-							AlarmAndProtectionFlag[i].bms_warnType3.warn3_value |= (0x01 << k); // 将标志位置1
-						}
-					}
-					else
-					{
-						if (APFlag_warn == 1) // 若标志位为0
-						{
-							switch (k)
-							{
-							case 5:
-								minusAlarm(MosOverTemp, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // mos过温保护
-							case 6:
-								minusAlarm(MosLowTemp, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // mos低温保护
-
-							case 8:
-								minusAlarm(BMS_ENV_OVERTEMP, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // 环境高温保护
-							case 9:
-								minusAlarm(BMS_ENV_LOWTEMP, i + 1, PROTECT);
-								LiBMSWarnNums--;
-								break; // 环境低温保护
-							}
-							AlarmAndProtectionFlag[i].bms_warnType3.warn3_value &= ~(0x01 << k); // 将标志位置1
-						}
-					}
-					break;
-
-				case 4:																				 // 告警状态4
-					APFlag_warn = (AlarmAndProtectionFlag[i].bms_warnType4.warn4_value >> k) & 0x01; // 对相应位置检查已保存的标志位
-					if (temp1 == 1)
-					{
-						if (APFlag_warn == 0) // 若标志位为0
-						{
-							// 添加进告警队列
-							if (k == 4)
-							{
-								addAlarm(FUSES, i + 1, BROKEN); // 熔丝告警
-								LiBMSWarnNums++;
-							}
-							AlarmAndProtectionFlag[i].bms_warnType4.warn4_value |= (0x01 << k); // 将标志位置1
-						}
-					}
-					else
-					{
-						if (APFlag_warn == 1) // 若标志位为1
-						{
-							// 添加进告警队列
-							if (k == 4)
-							{
-								minusAlarm(FUSES, i + 1, BROKEN); // 熔丝告警
-								LiBMSWarnNums--;
-							}
-							AlarmAndProtectionFlag[i].bms_warnType4.warn4_value &= ~(0x01 << k); // 将标志位置0
-						}
-					}
-					break;
-
-				case 5:																				 // 告警状态5
-					APFlag_warn = (AlarmAndProtectionFlag[i].bms_warnType5.warn5_value >> k) & 0x01; // 对相应位置检查已保存的标志位
-					if (temp1 == 1)
-					{
-						if (APFlag_warn == 0) // 若标志位为0
-						{
-							// 添加进告警队列
-							switch (k)
-							{
-							case 11:
-								addAlarm(SOC, i + 1, LOW_);
-								LiBMSWarnNums++;
-								break; // SOC低
-							case 12:
-								addAlarm(DiffVol, i + 1, HIGH_);
-								LiBMSWarnNums++;
-								break; // 压差高
-							}
-							AlarmAndProtectionFlag[i].bms_warnType5.warn5_value |= (0x01 << k); // 将标志位置1
-						}
-					}
-					else
-					{
-						if (APFlag_warn == 1) // 若标志位为0
-						{
-							// 添加进告警队列
-							switch (k)
-							{
-							case 11:
-								minusAlarm(SOC, i + 1, LOW_);
-								LiBMSWarnNums--;
-								break; // SOC低
-							case 12:
-								minusAlarm(DiffVol, i + 1, HIGH_);
-								LiBMSWarnNums--;
-								break; // 压差高
-							}
-							AlarmAndProtectionFlag[i].bms_warnType5.warn5_value &= ~(0x01 << k); // 将标志位置0
-						}
-					}
-					break;
-				}
-			}
-		}
-
-		// 保护部分
-		for (u8 k = 0; k < 16; k++)
-		{
-			temp2 = (AD_Quan_Data[i].BMS_Protect_state >> k) & 0x01;							 // 获取每一位的保护信息
-			APFlag_prot = (AlarmAndProtectionFlag[i].bms_protType.protection_value >> k) & 0x01; // 检查已保存的标志位
-			if (temp2 == 1)
-			{
-				if (APFlag_prot == 0)
-				{
-					switch (k)
-					{
-					case 0:
-						addAlarm(MONOMER_OverVOL, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-					case 1:
-						addAlarm(TOTVOL_OverVOL, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-					case 2:
-						addAlarm(MONOMER_LowVOL, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-					case 3:
-						addAlarm(TOTVOL_LowVOL, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-
-					case 4:
-					case 5:
-						addAlarm(ChargeOverCurrent, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-					case 6:
-					case 7:
-						addAlarm(DisOverCurrent, i + 1, PROTECT);
-						LiBMSWarnNums++;
-						break;
-					}
-					AlarmAndProtectionFlag[i].bms_protType.protection_value |= (0x01 << k); // 将标志位置1
-				}
-			}
-			else
-			{
-				if (APFlag_prot == 1)
-				{
-					switch (k)
-					{
-					case 0:
-						minusAlarm(MONOMER_OverVOL, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-					case 1:
-						minusAlarm(TOTVOL_OverVOL, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-					case 2:
-						minusAlarm(MONOMER_LowVOL, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-					case 3:
-						minusAlarm(TOTVOL_LowVOL, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-
-					case 4:
-					case 5:
-						minusAlarm(ChargeOverCurrent, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-					case 6:
-					case 7:
-						minusAlarm(DisOverCurrent, i + 1, PROTECT);
-						LiBMSWarnNums--;
-						break;
-					}
-					AlarmAndProtectionFlag[i].bms_protType.protection_value &= ~(0x01 << k); // 将标志位置1
-				}
-			}
-		}
-	}
-}
-void *DuleWithDataBatteryF(u8 *pdat, u16 *plen)
-{
-	u8 len = 0, battNumber = 0;
-	u16 crc_check = 0, crc_H = 0, crc_L = 0, crc = 0;
-
-	// 校验码计算
-	if (pdat[1] == 0x03)
-	{
-		len = 3 + pdat[2];
-	}
-	else if (pdat[1] == 0x06)
-	{
-		len = 6;
-	}
-	else if (pdat[1] == 0x10)
-	{
-		len = 7 + pdat[6];
-	}
-
-	crc_H = pdat[len];
-	crc_L = pdat[len + 1];
-	crc = crc_L << 8 | crc_H;
-
-	crc_check = count_CRC(pdat, len);
-	if (crc_check != crc)
-	{
-		return NULL; // 校验失败，退出
-	}
-	
-	//标记电池有协议	
-	battHasComm = 1;
-
-	// 记录在线电池编号
-	battNumber = pdat[0] - 0xD6;
-	if (battNumber < 32)
-		OnlineLiBatt |= 0x01 << battNumber;
-	OnlineLiBattCounter[battNumber] = 30; // 给对应的电池分配一个在线计数器 30s
-
-	if (cir_num == Get_First_mes)
-	{
-		if (HexToU16_U32(pdat, EX_U16) == 0)
-		{
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbus = Done_u16_data[0]; // 读取Vbus
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbat = Done_u16_data[1]; // 读取Vbat
-
-			AD_Quan_Data[batt_rec_No - 1].Mono_Tempt_Max = Done_u16_data[5]; // 读取单体温度最大值
-			AD_Quan_Data[batt_rec_No - 1].Mono_Tempt_Min = Done_u16_data[6]; // 读取单体温度最小值
-		}
-		memset(&Done_u16_data, 0, sizeof(Done_u16_data)); // 清空数据
-	}
-	else if (cir_num == Get_Second_mes)
-	{
-		if (HexToU16_U32(pdat, EX_U16) == 0)
-		{
-			for (u8 i = 0; i < 16; i++) // 根据协议最大16串电池,每个单体电压占用两个字节
-			{
-				AD_Quan_Data[batt_rec_No - 1].Monomer_Voltage[i] = Done_u16_data[i]; // 读取16个单体电压 每个单体电压2个字节
-			}
-
-			for (u8 j = 0; j < 16; j++) // 根据协议最大16串电池,每个单体电压占用两个字节
-			{
-				AD_Quan_Data[batt_rec_No - 1].Monomer_Voltage[j] = Done_u16_data[16 + j]; // 读取16个单体温度 每个单体电压2个字节
-			}
-		}
-		memset(&Done_u16_data, 0, sizeof(Done_u16_data)); // 清空数据
-	}
-	else if (cir_num == Get_Third_mes)
-	{
-		if (HexToU16_U32(pdat, EX_U16) == 0)
-		{
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbus_set = Done_u16_data[0];	   // vbus
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibus_set = Done_u16_data[1];	   // ibus_set
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Pbus_set = Done_u16_data[2];	   // pbus_set
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibat_set = Done_u16_data[3];	   // ibat_set
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].D_Vbus_set = Done_u16_data[4];  // Vbus_set_dod
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Battery_DOD = Done_u16_data[5]; // 放电深度
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].D_Vbus_set = Done_u16_data[6];  // Vbus_set_dod
-		}
-		memset(&Done_u16_data, 0, sizeof(Done_u16_data)); // 清空数据
-	}
-	else if (cir_num == Get_Fourth_mes)
-	{
-		if (HexToU16_U32(pdat, EX_U16) == 0)
-		{
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibus = Done_u16_data[0]; // Ibus
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibat = Done_u16_data[1]; // Ibat
-																				// 电池满充容量2
-			AD_Quan_Data[batt_rec_No - 1].Cycles = Done_u16_data[3]; // 读循环次数
-			AD_Quan_Data[batt_rec_No - 1].SOC = Done_u16_data[4];	 // SOC
-			AD_Quan_Data[batt_rec_No - 1].SOH = Done_u16_data[5];	 // SOH
-																  // 电池温度探头数6
-			for (u8 i = 0; i < 5; i++)
-			{
-				AD_Quan_Data[batt_rec_No - 1].State_BMS[i] = Done_u16_data[7 + i]; // 读取BMS告警状态 每个占2个字节
-			}
-
-			AD_Quan_Data[batt_rec_No - 1].BMS_Protect_state = Done_u16_data[12]; // 保护状态
-			AD_Quan_Data[batt_rec_No - 1].BMS_Running_state = Done_u16_data[13]; // 运行状态
-																				 // 预留14
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].BattOnlineNum = Done_u16_data[15];							// 在线并机数
-			AD_Quan_Data[batt_rec_No - 1].Total_Charge_Capacity = ((Done_u16_data[16] << 16) & Done_u16_data[17]);	// 读取总充容量
-			AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Capacity = ((Done_u16_data[18] << 16) & Done_u16_data[19]); // 读取总放容量
-
-			AD_Quan_Data[batt_rec_No - 1].Total_Charge_Time = ((Done_u16_data[20] << 16) & Done_u16_data[21]);	// 读取总充时间
-			AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Time = ((Done_u16_data[22] << 16) & Done_u16_data[23]); // 读取总放时间
-
-			AD_Quan_Data[batt_rec_No - 1].Total_Charge_Wh = ((Done_u16_data[24] << 16) & Done_u16_data[25]);  // 总充WH
-			AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Wh = ((Done_u16_data[26] << 16) & Done_u16_data[27]); // 总放WH
-
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].MOS_temp = Done_u16_data[28]; // MOS管温度
-		}
-		memset(&Done_u16_data, 0, sizeof(Done_u16_data)); // 清空数据
-	}
-	else if (cir_num == Get_Fifth_mes)
-	{
-		if (HexToU16_U32(pdat, EX_U16) == 0)
-		{
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Charge_circuit = Done_u16_data[0];	 // 充电回路控制
-			Power_Monitoring_Para_Bat[batt_rec_No - 1].Discharge_circuit = Done_u16_data[1]; // 放电回路控制
-		}
-		memset(&Done_u16_data, 0, sizeof(Done_u16_data)); // 清空数据
-	}
-}
-
-void *DuleWithDataBattery(u8 *pdat, u16 *plen)
-{
-	u8 len = 0, battNumber = 0;
-	u16 crc_check = 0, crc_H = 0, crc_L = 0, crc = 0;
-
-	// 校验码计算
-	if (pdat[1] == 0x03)
-	{
-		len = 3 + pdat[2];
-	}
-	else if (pdat[1] == 0x06)
-	{
-		len = 6;
-	}
-	else if (pdat[1] == 0x10)
-	{
-		len = 7 + pdat[6];
-	}
-
-	crc_H = pdat[len];
-	crc_L = pdat[len + 1];
-	crc = crc_L << 8 | crc_H;
-
-	crc_check = count_CRC(pdat, len);
-	if (crc_check != crc)
-	{
-		return NULL; // 校验失败，退出
-	}
-
-	// 记录在线电池编号
-	battNumber = pdat[0] - 0xD6;
-	if (battNumber < 32)
-		OnlineLiBatt |= 0x01 << battNumber;
-	OnlineLiBattCounter[battNumber] = 30; // 给对应的电池分配一个在线计数器 30s
-
-	if (cir_num == Get_AD_Para)
-	{
-		switch ((*cmd_NO))
-		{
-		case CELL_VOL:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				for (u8 i = 0; i < 16; i++) // 根据协议最大16串电池,每个单体电压占用两个字节
-				{
-					AD_Quan_Data[batt_rec_No - 1].Monomer_Voltage[i] = Done_u16_data[i]; // 读取16个单体电压 每个单体电压2个字节
-				}
-			}
-
-			break;
-		case CELL_TMP:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-
-				for (u8 i = 0; i < 16; i++) // 根据协议最大16串电池,每个单体温度占用两个字节
-				{
-					AD_Quan_Data[batt_rec_No - 1].TemP[i] = Done_u16_data[i]; // 读取16个单体温度 每个单体温度占2个字节
-				}
-			}
-			break;
-		case BMS_WARN_STATE:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-
-				for (u8 i = 0; i < 5; i++)
-				{
-					AD_Quan_Data[batt_rec_No - 1].State_BMS[i] = Done_u16_data[i]; // 读取BMS告警状态 每个占2个字节
-					if (AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0080 && AD_Quan_Data[batt_rec_No - 1].State_BMS[0] != 0x0000)
-					{
-						// u8 abc = 1;
-					}
-				}
-			}
-			break;
-
-		case BMS_RunAndProtect_STATE:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{ // 读取两字节的BMS运行状态和两字节的保护状态
-				AD_Quan_Data[batt_rec_No - 1].BMS_Protect_state = Done_u16_data[0];
-				AD_Quan_Data[batt_rec_No - 1].BMS_Running_state = Done_u16_data[1];
-			}
-			break;
-		case CAP_SOC_SOH_CIRNUM:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				for (u8 i = 0; i < 4; i++) // 读取容量、循环次数、soc、soh,每个占用两个字节
-				{
-					if (i == 0)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Battery_Capacity = Done_u16_data[i]; // 读取容量
-					}
-					else if (i == 1)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Cycles = Done_u16_data[i]; // 读循环次数
-					}
-					else if (i == 2)
-					{
-						AD_Quan_Data[batt_rec_No - 1].SOC = Done_u16_data[i]; // 读SOC
-					}
-					else if (i == 3)
-					{
-						AD_Quan_Data[batt_rec_No - 1].SOH = Done_u16_data[i]; // 读SOH
-					}
-				}
-			}
-			break;
-		case TOT_ChargeOrDischarge_CAP_TIME_WH:
-
-			if (HexToU16_U32(pdat, EX_U32) == 0)
-			{
-				for (u8 i = 0; i < 6; i++) // 读取总充容量\时间\WH、总放容量\时间\WH,每个占用4个字节
-				{
-					if (i == 0)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Charge_Capacity = Done_u32_data[i]; // 读取总充容量
-					}
-					else if (i == 1)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Capacity = Done_u32_data[i]; // 读总放容量
-					}
-					else if (i == 2)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Charge_Time = Done_u32_data[i]; // 读总充时间
-					}
-					else if (i == 3)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Time = Done_u32_data[i]; // 读总放时间
-					}
-					else if (i == 4)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Charge_Wh = Done_u32_data[i]; // 读总充WH
-					}
-					else if (i == 5)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Total_Dischar_Wh = Done_u32_data[i]; // 读总放WH
-					}
-				}
-			}
-			break;
-		case CELL_MaxAndMin_TMP:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				for (u8 i = 0; i < 2; i++) // 读取单体最高、最低温度
-				{
-					if (i == 0)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Mono_Tempt_Max = Done_u16_data[i]; // 读取单体最高温度
-					}
-					else if (i == 1)
-					{
-						AD_Quan_Data[batt_rec_No - 1].Mono_Tempt_Min = Done_u16_data[i]; // 读取单体最低温度
-					}
-				}
-			}
-			break;
-		}
-	}
-	else if (cir_num == Get_Twoway_DC)
-	{
-		switch ((*cmd_NO))
-		{
-		case Vbus_Vbat:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbus = Done_u16_data[0]; // 读取Vbus
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbat = Done_u16_data[1]; // 读取Vbat
-			}
-			break;
-		case Ibus_Ibat:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibus = Done_u16_data[0]; // 读取Ibus
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibat = Done_u16_data[1]; // 读取Ibat
-			}
-			break;
-		case SetAndQuery:
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				for (u8 i = 0; i < 6; i++) // 读取Vbus_set Ibus_set Pbus_set Ibat_set Vbus_set_dod 放电深度DOD  每个占2个字节
-				{
-					if (i == 0)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].Vbus_set = Done_u16_data[i]; // 读取vbus_set
-					}
-					else if (i == 1)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibus_set = Done_u16_data[i];
-					}
-					else if (i == 2)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].Pbus_set = Done_u16_data[i];
-					}
-					else if (i == 3)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].Ibat_set = Done_u16_data[i];
-					}
-					else if (i == 4)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].D_Vbus_set = Done_u16_data[i]; // Vbus电压阶梯设定值
-					}
-					else if (i == 5)
-					{
-						Power_Monitoring_Para_Bat[batt_rec_No - 1].Battery_DOD = Done_u16_data[i];
-					}
-				}
-			}
-			break;
-		case Batt_Online_Num: // 读取在线电池数
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].BattOnlineNum = Done_u16_data[0];
-			}
-			break;
-		case ChargeAndDischarge_circuit: // 充放回路控制
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Charge_circuit = Done_u16_data[0];
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].Discharge_circuit = Done_u16_data[1];
-			}
-			break;
-		case MOS_TMP: // MOS管温度
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].MOS_temp = Done_u16_data[0];
-			}
-			break;
-		case Residual_Discharge_Time: // 剩余放电时间
-
-			if (HexToU16_U32(pdat, EX_U16) == 0)
-			{
-				Power_Monitoring_Para_Bat[batt_rec_No - 1].RemDischargeTime = Done_u16_data[0];
-			}
-			break;
-		}
-	}
-}
 
 /**
  * @Brief 切换时段
@@ -1414,910 +228,8 @@ extern u8 ModeSwitch_Flag;
 extern u8 CurrentVGet_FLag;
 extern Queue<u8> priorityThatWarning;
 u32 currentCapacity = 0;
-void calc_InDischarAH_manual()
-{
-	u32 inah_temp = 0;
-	u8 cur_battOnlineNum = 0;
-	u8 cur_mode = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type;
-	u8 cur_clr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
-	u8 count = 0;
-	u8 nextFlag = 0;
 
-	for (u8 i = 0; i < 32; i++)
-	{
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-		{
-			cur_battOnlineNum = Power_Monitoring_Para_Bat[i].BattOnlineNum; // 当前在线电池数
-			break;
-		}
-	}
 
-	for (u8 i = 0; i < 32; i++)
-	{
-		if (AD_Quan_Data[i].Total_Dischar_Capacity != 0)
-		{
-			nextFlag = 1; // 读到锂电池总放信息
-			break;
-		}
-	}
-
-	if ((pre_mode_manual == cur_mode) && (pre_clr_manual == cur_clr) && (pre_stagger_mode == ACRunMode) && (pre_onlineBatNum == cur_battOnlineNum) && calAHFlag == 0)
-	{
-		return;
-	}
-	else
-	{
-		if (nextFlag == 0 && battHasComm == 1) // 未获取到模拟量信息不做判断
-		{
-			return;
-		}
-		else
-		{
-
-			for (int i = 0; i < battID[1]; i++)
-			{
-				if (AD_Quan_Data[i].Total_Dischar_Capacity != 0)
-				{
-					count++;
-					inah_temp += AD_Quan_Data[i].Total_Dischar_Capacity;
-				}
-				else
-				{
-					continue;
-				}
-			}
-
-			// 确保所有电池的总放都读取到后再参与到时段电量的计算
-			if (count == cur_battOnlineNum)
-			{
-				InDischarAH = inah_temp;
-				pre_onlineBatNum = cur_battOnlineNum;
-				count = 0;
-				calAHFlag = 0;
-			}
-			else
-			{
-				InDischarAH = 0;
-			}
-			disCap = 0;
-			AHUsedOutFlag = 0;		  // 保证市电停电和切换错峰时可以正常计算总放
-			if (char_error_flag == 0) // 停电后不进行错峰转换
-			{
-				//充放电切换才情况队列
-				if(SysCurState_para.cur_typeAndclr.st_type == Discharge_mode)
-				{
-					currentCapacity = 0;
-					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type != Discharge_mode)
-					{
-						priorityThatWarning.clear();
-					}
-				}
-				else
-				{
-					currentCapacity = Remain_Cap;
-					if(gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type == Discharge_mode)
-					{
-						priorityThatWarning.clear();
-						CurrentVGet_FLag = 0;
-					}
-				}
-
-				pre_mode_manual = cur_mode;
-				pre_clr_manual = cur_clr;
-				pre_stagger_mode = ACRunMode;
-				ModeSwitch_Flag = 0;	
-				
-				// 模式切换要重新赋值
-				SysCurState_para.cur_stagger = ACRunMode;													// 当前错峰模式
-				SysCurState_para.cur_typeAndclr.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type; // 当前充放模式
-				SysCurState_para.cur_typeAndclr.st_clr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
-				CLR_Now = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
-				Fun_Clear_Pho_ChargeCur();
-			}
-		}
-	}
-}
-
-extern u8 vol_setCount;
-u8 check_vbus_manual()
-{
-	s32 I_set;
-	//	float i_temp3, i_temp4 = 0;
-	float i_temp = RealTimeBatcur; // RealTimeBatcur 统计实时的电池总电流
-								   //	TypeAndClr temp = gsPeakTimeInteval[cur_b].st_tyclr[cur_s];
-	u8 BatHostAddrIndex = 0, conut_temp, conut_temp2;
-	u8 Online_batt = 0, breaker_warn = 0;
-	// 检查电池组主机地址索引   第一个在线电池的地址
-	for (int i = 0; i < battID[1]; i++)
-	{
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0)
-		{
-			BatHostAddrIndex = i;
-			Online_batt = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-			break;
-		}
-	}
-
-	// Power_Monitoring_Para_Bat 电池设置参数
-	if ((char_error_flag == 1 || gWorkShiftMode == 0) && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set == BattMinDV) // 充电异常状态下 电压设置均为49.5 错峰不使能
-	{
-		return 1;
-	}
-	else if ((char_error_flag == 1 || gWorkShiftMode == 0) && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set != BattMinDV)
-	{
-		return 0;
-	}
-
-	if (SysCurState_para.cur_typeAndclr.st_type == 0) // 可充
-	{
-		if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set == BattMinDV)
-			return 1;
-		else
-			return 0;
-	}
-	else
-	{
-		conut_temp = Online_batt;
-		conut_temp2 = Online_batt;
-		for (int i = 0; i < battID[1]; i++)
-		{
-			breaker_warn = AD_Quan_Data[i].State_BMS[3] & 0x0010;													  // 断路器
-			if (AD_Quan_Data[i].SOC == 10000 || breaker_warn == 1 || Power_Monitoring_Para_Bat[i].BattOnlineNum == 0) // 电池满电、断路器告警、电池掉线
-				conut_temp--;
-			if (breaker_warn != 1)
-				conut_temp2--; // 没有告警的电池数量
-		}
-		if (SysCurState_para.cur_typeAndclr.st_type == 3) // 不充不放
-		{
-			if ((i_temp > -150 && i_temp < 150) || (*(pMonitor->m_psysV)) <= BattMinDV + 20) // *(pMonitor -> m_psysV) 获取系统电压
-				return 1;
-			else
-				return 0;
-		}
-		else if (SysCurState_para.cur_typeAndclr.st_type == 1) // 充电时
-		{
-
-			if ((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-				(Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-				(Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR))
-			{
-				if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set != 5250)
-					return 0;
-				else
-					return 1;
-			}
-
-			I_set = (SysCurState_para.cur_typeAndclr.st_clr * batt_cap * conut_temp);
-
-			// 最大允许每个电池电流偏差1.5A
-			if ((i_temp < (I_set - (conut_temp * 150))) && ((*(pMonitor->m_psysV)) > BattMinDV))
-				return 0;
-			else
-				return 1;
-		}
-		else if (SysCurState_para.cur_typeAndclr.st_type == 2) // 放电设置
-		{
-			//			i_temp3 = (float)(SysCurState_para.cur_typeAndclr.st_clr * batt_cap * conut_temp2) / 100;
-			//			i_temp4 = i_temp / 100;
-			//			if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set >= BattMaxDV - 10 && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set <= BattMaxDV + 10) // 5-18DT??
-			//				return 1;
-			//			else
-			//				return 0;
-
-			// 下发设置指令后等待延时过后再检查，防止多次下发
-			if (offsetChangeFlag == 0x10 && vol_setCount != 0)
-			{
-				return 1;
-			}
-
-			// vbus_set超出范围 监控重设放电压差
-			if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set > BattMaxDV || Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set < BattMinDV || (offsetChangeFlag & 0x01) == 1)
-				return 0;
-			else
-			{
-				if (Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set >= v_dischar - 10 && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set <= v_dischar + 10)
-				{
-					offsetChangeFlag = 0;
-					return 1;
-				}
-				else
-					return 0;
-			}
-		}
-		return 1;
-	}
-}
-
-void get_send_addr(u8 type1, u8 in_numb)
-{
-	u8 j, temp, f_temp = 0;
-	temp = battID[1];
-	if (type1 == 1) // 清除地址
-	{
-		for (j = 0; j < temp; j++)
-		{
-			if (send_addr[j] == in_numb)
-			{
-				send_addr[j] = 0;
-				send_addr[32]--;
-				// memcpy(&send_addr[j],&send_addr[j+1],(32-(j+1)));
-				// for(  )
-
-				break;
-			}
-		}
-	}
-	else // 添加地址
-	{
-		for (j = 0; j < temp; j++)
-		{
-			if (send_addr[j] == in_numb)
-			{
-				f_temp = 1; // 要发送的地址已经存在队列中
-				break;
-			}
-		}
-		for (j = 0; j < temp; j++)
-		{
-			if (send_addr[j] == 0 && f_temp == 0)
-			{
-				send_addr[j] = in_numb;
-				send_addr[32]++; // 需要发送的地址总数
-				break;
-			}
-		}
-	}
-}
-
-/**
- * 检查充电MOS管
- */
-u8 check_mos_manual()
-{
-	u8 bat_temp, rtr = 1;
-	bat_temp = battID[1];
-	// check_temp = check_vbus_manual();
-	//	TypeAndClr temp = gsPeakTimeInteval[cur_b].st_tyclr[cur_s];
-
-	// Power_Monitoring_Para_Bat[i].State_BMS[2] & 0x0080;
-
-	if (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 0) //					if (temp.st_type == 1 || H_Charge_Flag == 1)
-	{
-		if (((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-			 (Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-			 (Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)) &&
-			Single_ChargeBat_Add > 0)
-		{
-
-			for (u8 i = 0; i < battID[1]; i++)
-			{
-				if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&
-					((Pho_ExcessPower_ChargeCur[i] > 0 && (AD_Quan_Data[i].State_BMS[2] & 0x0002) != 0) || // 该组电池应该打开充电MOS && 实际充电MOS关闭
-					 (Pho_ExcessPower_ChargeCur[i] == 0 && (AD_Quan_Data[i].State_BMS[2] & 0x0002) == 0))) // 该组电池应该关闭充电MOS && 实际充电MOS打开
-				{
-					return 0;
-				}
-			}
-			return 1;
-		}
-
-		// check_temp == 1   电压设置成功
-		for (int i = 0; i < bat_temp; i++)
-		{ // 强制充电MOS开启 单体过压保护 充电 充电MOS导通 电池在线
-			if ((AD_Quan_Data[i].State_BMS[2] & 0x0001) != 0 || (AD_Quan_Data[i].BMS_Protect_state & 0x0001) != 0 ||
-				(AD_Quan_Data[i].State_BMS[1] & 0x0001) != 0 ||
-				((AD_Quan_Data[i].State_BMS[1] & 0x1000) == 0 && Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)) // 删掉了 Battery_State_Now[i].tmpt_fault == 1
-			{
-
-				get_send_addr(1, i + 1); // 删除地址
-
-				continue;
-			}
-			else if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-			{
-				get_send_addr(0, i + 1); // 添加地址
-				rtr = 0;
-			}
-		}
-		return rtr;
-	}
-	else if (SysCurState_para.cur_typeAndclr.st_type == 2 || SysCurState_para.cur_typeAndclr.st_type == 3) // 放电、不充不放应该关闭充电MOS管 else if (temp.st_type == 2 || H_Dischar_Flag == 1 || temp.st_type == 3)
-	{
-		for (int i = 0; i < bat_temp; i++)
-		{
-			if ((AD_Quan_Data[i].State_BMS[2] & 0x0002) != 0) // 强制充电mos管关闭
-			{
-				get_send_addr(1, i + 1); // 删除地址，不需要设置MOS管
-				continue;
-			}
-			else if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-			{
-				get_send_addr(0, i + 1); // 添加地址，需要设置MOS管
-				rtr = 0;
-			}
-		}
-		return rtr;
-	}
-	return 1;
-}
-
-/**
- * 检查充电系数  1成功 0失败
- */
-u8 check_clr_manual()
-{
-	u8 bat_temp = battID[1];
-	u16 charge_data = 0;
-	float cap_temp;
-	cap_temp = batt_cap; // 电池容量
-	cap_temp = cap_temp / 10;
-	//	TypeAndClr tmp;
-	//	tmp.st_clr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_clr;
-	//	tmp.st_type = gsPeakTimeInteval[cur_b].st_tyclr[cur_s].st_type;
-
-	if (SysCurState_para.cur_typeAndclr.st_type == 2 || SysCurState_para.cur_typeAndclr.st_type == 3)
-	{
-		return 1;
-	}
-	else if (SysCurState_para.cur_typeAndclr.st_type == 1 && ((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-															  (Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-															  (Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)))
-	{
-		// 检查电池组是否按照保存的光伏充电电流进行充电
-		for (u8 i = 0; i < battID[1]; i++)
-		{
-			if (Pho_ExcessPower_ChargeCur[i] > 0 && (Pho_ExcessPower_ChargeCur[i] != Power_Monitoring_Para_Bat[i].Ibat_set / 100))
-			{
-				return 0;
-			}
-		}
-		model_check1 = 1; // 标志充电系数检查通过
-		return 1;
-	}
-
-	else if (SysCurState_para.cur_typeAndclr.st_type == 0)
-	{
-		charge_data = ChargeCoe;
-		for (int i = 0; i < bat_temp; i++)
-		{
-			if (Power_Monitoring_Para_Bat[i].Ibat_set != 0)
-			{
-				if ((Power_Monitoring_Para_Bat[i].Ibat_set > ((charge_data * 10 * cap_temp) - 5)) && (Power_Monitoring_Para_Bat[i].Ibat_set < ((charge_data * 10 * cap_temp) + 5)))
-				{
-					get_send_addr(1, i + 1);
-					continue;
-				}
-				else if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-				{
-					get_send_addr(0, i + 1);
-					return 0;
-				}
-			}
-		}
-		return 1;
-	}
-
-	else if (SysCurState_para.cur_typeAndclr.st_type == 1)
-	{
-		charge_data = SysCurState_para.cur_typeAndclr.st_clr;
-		for (int i = 0; i < bat_temp; i++) // bat_temp 电池组数
-		{
-			if (Power_Monitoring_Para_Bat[i].Ibat_set != 0) // 均充电流设置百分比1000 = 10%
-			{
-				if ((Power_Monitoring_Para_Bat[i].Ibat_set > ((charge_data * 10 * cap_temp) - 20)) &&
-					(Power_Monitoring_Para_Bat[i].Ibat_set < ((charge_data * 10 * cap_temp) + 20))) // 允许偏差0.2A
-				{
-					get_send_addr(1, i + 1); // 清除地址(需要设置的电池地址)
-					continue;
-				}
-				else if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-				{
-					get_send_addr(0, i + 1); // 添加地址(需要设置的电池地址)
-					return 0;
-				}
-			}
-		}
-		return 1;
-	}
-
-	else // 考虑可以删除
-	{
-		for (int i = 0; i < bat_temp; i++) // temp 电池组数
-		{
-			if (Power_Monitoring_Para_Bat[i].Ibat_set != 0) // 均充电流设置百分比1000 = 10%
-			{
-				if ((Power_Monitoring_Para_Bat[i].Ibat_set > ((charge_data * 100) - 20)) &&
-					(Power_Monitoring_Para_Bat[i].Ibat_set < ((charge_data * 100) + 20)))
-				{
-					get_send_addr(1, i + 1); // 清除地址
-					continue;
-				}
-				else if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-				{
-					get_send_addr(0, i + 1);
-					return 0;
-				}
-			}
-		}
-		return 1;
-	}
-}
-
-void Set_ChargeMos_BMS(u8 in_addr, u8 in_act) // 设置充电MOS管的开关
-{
-	//	TypeAndClr tyclr;
-	//	tyclr = gsPeakTimeInteval[cur_b].st_tyclr[cur_s];
-	if (in_addr == 0)
-	{
-		//			if ((tyclr.st_type == 1 || H_Charge_Flag == 1 || tyclr.st_type == 0)) // 充电 在充电/手动充电/只充不放
-		if ((SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 0)) // 充电 在充电/手动充电/只充不放
-		{
-			// if (Battery_State_Now[Set_MOS_Num].tmpt_fault == 0)	   // 温度正常情况下
-			// MOS_Switch(send_addr[Set_MOS_Num], Charge_MOS_On); // 充电mos闭合
-			Set_Data_06H(send_addr[Set_MOS_Num], 0x107D, 1);
-		}
-		// else if ((BatRunFlag == 2 || tyclr.st_type == 2) || (BatRunFlag == 3 || tyclr.st_type == 3)) // 放电 在放电/手动放电/不充不放
-		else if (SysCurState_para.cur_typeAndclr.st_type == 2 || SysCurState_para.cur_typeAndclr.st_type == 3) // 放电 在放电/手动放电/不充不放
-			// MOS_Switch(send_addr[Set_MOS_Num], Charge_MOS_Off);																// 充电mos断开  set_mos_num为当前要打开的电池（可设置32个）
-			Set_Data_06H(send_addr[Set_MOS_Num], 0x107D, 0X55);
-		// temp2 = check_Vbus(); // 检查VBUS
-		temp2 = check_vbus_manual();
-		Set_MOS_Num++;
-		// 最多三十二组电池 一个柜子最多8组电池 最多可以并4个柜子
-		if (send_addr[32] >= 32)
-			send_addr[32] = 32; // send_addr[32]为需要设置的电池个数
-
-		if ((Set_MOS_Num >= send_addr[32])) // send_addr[32] 这个电池组数为32组时候错误
-		{
-			tick_tock = 0;					   // 时钟节拍   原750ms 间隔置1
-			Set_Emerg_Flag(Set_CMos, t_RESET); // 关闭充电MOS管
-			Set_MOS_Num = 0;				   // MOS已设置数量置0
-											   //			if ((H_Charge_Flag == 0 && H_Dischar_Flag == 0) && (temp2 == 0))
-											   //			{
-											   //				set_vbus_flag = 1;
-											   //			}
-											   //			else if (H_Charge_Flag == 1)
-											   //				h_setchar_flag = 1;
-											   //			else if (H_Dischar_Flag == 1)
-											   //				h_setdisch_flag = 1;
-
-			//			check_charge_flag2 = 1; // 充电MOS管开关控制完毕
-		}
-		//	else
-		//	{
-		//		//MOS_Switch(in_addr, in_act); // 充电mos断开
-		//		//Set_Data_06H(in_addr+1,0x107D ,0X55);
-		//	}
-	}
-}
-
-void Set_GroupCharge_BMS()
-{
-	static u8 i = 0;
-
-	// if(BatRunFlag==1 && Pho_ExcessPower_Charge_Flag > 0 )
-	if (Pho_ExcessPower_Charge_Flag > 0)
-	{
-		for (; i < battID[1]; i++)
-		{
-			if (Pho_ExcessPower_ChargeCur[i] > 0 && (AD_Quan_Data[i].State_BMS[2] & 0x0002) != 0) // 该组电池应该打开充电mos管 && 充电MOS关闭   删除&& Battery_State_Now[i].tmpt_fault == 0
-			{
-				// MOS_Switch(i + 1, Charge_MOS_On); // 充电mos闭合
-				Set_Data_06H(i + 1, 0x107D, 1);
-				i++;
-				break;
-			}
-
-			else if (Pho_ExcessPower_ChargeCur[i] == 0 && (AD_Quan_Data[i].State_BMS[2] & 0x0002) == 0) // 该组电池应该关闭充电MOS && 充电MOS打开
-			{
-				// MOS_Switch(i + 1, Charge_MOS_Off); // 充电mos断开
-				Set_Data_06H(i + 1, 0x107D, 0X55);
-				i++;
-				break;
-			}
-		}
-
-		if (i >= battID[1])
-		{
-			i = 0;
-			Set_Emerg_Flag(Set_CMos, t_RESET); // 设置完充电MOS管，标志位复位
-			// if (check_CLR() == 0)			   // 再次检查充电是否有异常（排查MOS管打开后是否还会存在充电问题）
-			if (check_clr_manual() == 0)
-			{
-				Set_Emerg_Flag(Set_Ibat, t_SET);
-			}
-		}
-		return;
-	}
-}
-
-/**
- * @Brief		modbus  下发设置指令
- * @para		bat_addr：电池起始地址（0为广播） reg_addr:BMS寄存器地址  set_data：需要设置的数据
- * @return
- * @sample usage
- */
-u8 MonToBMS_cmdList[] = {0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
-void Set_Data_06H(u8 bat_addr, u16 reg_addr, u16 set_data) // 设定双向DC监控参数   93H
-{
-	u16 crc;
-
-	if (bat_addr != 0)
-	{
-		MonToBMS_cmdList[0] = 0XD5 + bat_addr;
-	}
-	else
-	{
-		MonToBMS_cmdList[0] = bat_addr;
-	}
-
-	MonToBMS_cmdList[2] = reg_addr >> 8; // 寄存器高字节
-	MonToBMS_cmdList[3] = reg_addr;		 // 寄存器低字节
-	MonToBMS_cmdList[4] = set_data >> 8; // 数据高字节
-	MonToBMS_cmdList[5] = set_data;		 // 数据低字节
-
-	crc = count_CRC(MonToBMS_cmdList, 6);
-
-	MonToBMS_cmdList[6] = crc;		// 校验码低字节
-	MonToBMS_cmdList[7] = crc >> 8; // 校验码高字节
-	pusart1->SendDataEx(MonToBMS_cmdList, 8);
-}
-
-void Set_Emerg_Flag(u8 ftype, u8 act) // 设置Emerg_Flag标志
-{
-	u8 type_temp, act_temp;
-	type_temp = ftype;
-	act_temp = act;
-	switch (type_temp)
-	{
-	case Set_Ibat:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Set_Ibat; // 将Emerg设置成Set_Ibat
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xFE; // 将Emerg设置成0
-		break;
-	}
-	case Set_CMos:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Set_CMos; // 将Emerg设置成Set_CMos
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xFD; // 将Emerg设置成0
-		break;
-	}
-	case ShutDown:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= ShutDown;
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xFB;
-		break;
-	}
-	case Set_Domancy:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Set_Domancy;
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xF7;
-		break;
-	}
-	case Led_Flash:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Led_Flash;
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xEF;
-		break;
-	}
-	case Set_Time:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Set_Time;
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xDF;
-		break;
-	}
-	case Get_PCBSN:
-	{
-		if (act_temp == t_SET)
-			Emerg_Flag |= Get_PCBSN;
-		else if (act_temp == t_RESET)
-			Emerg_Flag &= 0xBF;
-		break;
-	}
-	}
-}
-
-void Set_Ibat_BMS(void)
-{
-	u8 temp = 0, temp2 = 0;
-	float cap_temp;
-	u16 data_temp;
-	cap_temp = batt_cap;
-	cap_temp = cap_temp / 10;
-
-	if (SysCurState_para.cur_typeAndclr.st_type == 1) // 充电
-	{
-		if (((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-			 (Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-			 (Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR)))
-		{
-			static u8 i = 0;
-			for (; i < battID[1];)
-			{
-				if (Pho_ExcessPower_ChargeCur[i] > 0 && Pho_ExcessPower_ChargeCur[i] != Power_Monitoring_Para_Bat[i].Ibat_set / 100)
-				{
-					u16 tmp = Pho_ExcessPower_ChargeCur[i] * 100;
-					// Set_TwoWay_DC_Data_93H(i + 1, 11, tmp);//设置充电电流
-					Set_Data_06H(i + 1, 0x1013, tmp);
-					i++;
-					break;
-				}
-				i++;
-			}
-			if (i >= battID[1])
-			{
-				i = 0;
-				Set_Emerg_Flag(Set_Ibat, t_RESET);
-				check_charge_flag1 = 1;
-				// check_model_flag2 = 1;
-			}
-			return;
-		}
-
-		if (SysCurState_para.cur_typeAndclr.st_type == 1)
-		{
-			data_temp = (SysCurState_para.cur_typeAndclr.st_clr * 10 * cap_temp);
-		}
-
-		// Set_TwoWay_DC_Data_93H(send_addr[Set_Ibat_Numb], 11, data_temp); //*6/10
-		Set_Data_06H(send_addr[Set_Ibat_Numb], 0x1013, data_temp);
-	}
-	// else if (BatRunFlag == 0 || tyclr.st_type == 0) // 不充不放
-	else if (SysCurState_para.cur_typeAndclr.st_type == 0) // 可充
-	{
-		// Set_TwoWay_DC_Data_93H(send_addr[Set_Ibat_Numb], 11, (ChargeCoe * 10 * cap_temp));
-		Set_Data_06H(send_addr[Set_Ibat_Numb], 0x1013, (ChargeCoe * 10 * cap_temp));
-	}
-	Set_Ibat_Numb++;
-
-	// if ((Set_Ibat_Numb >= send_addr[32]) || ((tyclr.st_type == 2 || tyclr.st_type == 3) && Manual_Mode == 0))
-	if ((Set_Ibat_Numb >= send_addr[32]) || ((SysCurState_para.cur_typeAndclr.st_type == 2 || SysCurState_para.cur_typeAndclr.st_type == 3))) // 放电、不充不放时，直接退出
-	{
-		Set_Ibat_Numb = 0;
-		Set_Emerg_Flag(Set_Ibat, t_RESET);
-
-		temp = check_mos_manual();
-		temp2 = check_vbus_manual();
-		if (temp == 0)
-			Set_Emerg_Flag(Set_CMos, t_SET);
-		else
-		{
-			if (temp2 == 0)
-				set_vbus_flag = 1;
-			//			else
-			//			{
-			//				if (BatRunFlag == 1)
-			//					check_charge_flag1 = 1;
-			//			}
-		}
-	}
-}
-
-void Set_Vbus_BMS(void) // 设置放电电压
-{
-	u8 chek, chek1, count_temp = 0, i;
-	s16 I_set = 0;
-	u16 v_set = 0, V_target3 = 0;
-
-	s32 i_temp = RealTimeBatcur; // 统计实时电池电流
-
-	u8 BatHostAddrIndex = 0;
-
-	// 检查主机地址
-	for (i = 0; i < battID[1]; i++)
-	{
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0)
-		{
-			BatHostAddrIndex = i;
-			break;
-		}
-	}
-
-	chek = check_vbus_manual(); // 检查放电BUS电压  成功：1   失败：0
-	chek1 = check_mos_manual(); // 检查充电MOS管是否断开/闭合成功  成功：1，不成功：0.
-
-	V_target3 = FloatCharge_Voltage; // 充电机电压  5400
-
-	if ((char_error_flag == 1 || gWorkShiftMode == 0) && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set != BattMinDV) // 充电异常
-	{
-		// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, BattMinDV);
-		// Set_Data_06H(BatHostAddrIndex + 1,0x1010,BattMinDV);  从机跟随失败，采用广播指令
-		Set_Data_06H(0, 0x1010, BattMinDV);
-		return;
-	}
-	else if ((char_error_flag == 1 || gWorkShiftMode == 0) && Power_Monitoring_Para_Bat[BatHostAddrIndex].Vbus_set == BattMinDV) // 充电异常
-	{
-		return;
-	}
-
-	// if ((BatRunFlag != 0) || (tyclr.st_type != 0))
-	if ((SysCurState_para.cur_typeAndclr.st_type != 0))
-	{
-		if (chek1 == 1)
-			set_vbat_flag = 0;
-		if (SysCurState_para.cur_typeAndclr.st_type == 3) // 不充不放 BatRunFlag == 3 || tyclr.st_type ==3
-		{
-			if (chek == 1)
-			{
-				Set_Emerg_Flag(Set_Ibat, t_RESET);
-				//				compst = 0;
-				check_charge_flag2 = 1; // vbus电压设置完毕
-			}
-			if (chek == 0)
-			{
-				if (i_temp < -100) // 放电转
-				{
-					if (*(pMonitor->m_psysV) >= V_target3 + 200) //*(pMonitor -> m_psysV) 获取系统电压
-						v_set = *(pMonitor->m_psysV) - 200;
-					else
-					{
-						if ((*(pMonitor->m_psysV)) > (V_target3 - 150))
-							v_set = (*(pMonitor->m_psysV)) - 100;
-						else
-							v_set = (*(pMonitor->m_psysV)) - 10;
-					}
-				}
-				else if (i_temp > 500) // 充电转
-				{
-					if ((*(pMonitor->m_psysV)) < 5000)
-						v_set = 5000;
-					else
-						v_set = (*(pMonitor->m_psysV)) + 10;
-				}
-				else
-				{
-					Set_Emerg_Flag(Set_Ibat, t_RESET);
-					//					if (BatRunFlag == 3 || tyclr.st_type == 3)
-					if (SysCurState_para.cur_typeAndclr.st_type == 3)
-						check_charge_flag2 = 1;
-					else
-						check_charge_flag1 = 1;
-				}
-				if (v_set < BattMinDV) // 限定其边界值
-					v_set = BattMinDV;
-				if (v_set > BattMaxDV)
-					v_set = BattMaxDV;
-
-				// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, v_set);
-				// Set_Data_06H(BatHostAddrIndex + 1,0x1010,v_set);
-				Set_Data_06H(0, 0x1010, v_set);
-			}
-		}
-		else if (SysCurState_para.cur_typeAndclr.st_type == 1) // 充电 BatRunFlag == 1 || tyclr.st_type == 1
-		{
-			if ((Pho_ExcessPower_Charge_Flag == INCREASE_CHARGE_CUR) ||
-				(Pho_ExcessPower_Charge_Flag == RETURN_BACK) ||
-				(Pho_ExcessPower_Charge_Flag == KEEP_NOW_CUR))
-			{
-				// Set_TwoWay_DC_Data_93H(1,7,SINGLE_CHARGE_BATTERY_VOL);
-				// Set_TwoWay_DC_Data_93H(BatHostAddrIndex+1,7,5300);
-				// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, 5250);
-				// Set_Data_06H(BatHostAddrIndex + 1,0x1010,5250);
-				Set_Data_06H(0, 0x1010, 5250);
-				return;
-			}
-
-			for (i = 0; i < battID[1]; i++)
-			{
-				if (AD_Quan_Data[i].SOC == 10000 || Power_Monitoring_Para_Bat[i].BattOnlineNum == 0) // 删除warning_flag[i] == 1     ||Battery_State_Now[i].tmpt_fault == 1
-					count_temp++;
-			}
-
-			I_set = (CLR_Now * batt_cap * (battID[1] - count_temp)); // 应充电流
-
-			if (i_temp < 0) // 由放电模式转到充电模式
-			{
-				// if(total_voitage-V_target1>=100)
-				v_set = *(pMonitor->m_psysV) - 250;
-
-				// if(v_set>V_target3+200)
-				//	v_set=V_target3+200;
-
-				if (v_set > BattMaxDV)
-					v_set = BattMaxDV;
-				if (v_set < BattMinDV)
-					v_set = BattMinDV;
-
-				// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, v_set); // 设置放电BUS电压
-				// Set_Data_06H(BatHostAddrIndex + 1,0x1010,v_set);
-				Set_Data_06H(0, 0x1010, v_set);
-			}
-			else if (i_temp >= 0 && i_temp < I_set) // 此时在充电
-			{
-				v_set = *(pMonitor->m_psysV) - 250;
-				// if(v_set>V_target3+200)
-				//	v_set=V_target3+200;
-
-				if (v_set > BattMaxDV)
-					v_set = BattMaxDV;
-				if (v_set < BattMinDV)
-					v_set = BattMinDV;
-				// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, v_set); // 设置放电BUS电压
-				// Set_Data_06H(BatHostAddrIndex + 1,0x1010,v_set);
-				Set_Data_06H(0, 0x1010, v_set);
-
-				if (((i_temp > I_set - 500) && (i_temp < I_set + 1500)) || v_set <= BattMinDV)
-				{
-					Set_Emerg_Flag(Set_Ibat, t_RESET); // 将Emerg_Flag设置成0  此时充电电流符合所设
-													   //					compst = 0;
-													   //					if (BatRunFlag == 3 || tyclr.st_type == 3)
-					if (SysCurState_para.cur_typeAndclr.st_type == 3)
-						check_charge_flag2 = 1;
-					else
-						check_charge_flag1 = 1;
-				}
-			}
-			else // 此刻i_temp >= I_set    实际电流 >= 应充电流
-			{
-				Set_Emerg_Flag(Set_Ibat, t_RESET); // 将Emerg_Flag设置成0
-												   //				if (BatRunFlag == 3 || tyclr.st_type == 3)
-				if (SysCurState_para.cur_typeAndclr.st_type == 3)
-					check_charge_flag2 = 1;
-				else
-					check_charge_flag1 = 1;
-			}
-		}
-		else if (SysCurState_para.cur_typeAndclr.st_type == 2) // 放电 BatRunFlag == 2 || tyclr.st_type == 2
-		{
-			if (chek == 1)
-			{
-				set_vbus_flag = 0;
-				if (chek1 == 0)
-					Set_Emerg_Flag(Set_Ibat, t_SET);
-				check_model_flag2 = 1;
-				return;
-			}
-
-			// 设置电压 = 母排电压 + OFFSET(V)
-
-			if (offsetChangeFlag == 0x01)
-			{
-				v_dischar = (*(pMonitor->m_psysV)) + (s8)((VolOffset - pre_VolOffset) * 10); // 修改压差后才执行
-			}
-			else
-			{
-				v_dischar = (*(pMonitor->m_psysV)) + VolOffset * 10;
-			}
-
-			if (v_dischar >= BattMaxDV)
-				v_dischar = BattMaxDV;
-			if (v_dischar <= BattMinDV)
-				v_dischar = BattMinDV;
-			// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, v_dischar);
-			// Set_Data_06H(BatHostAddrIndex + 1,0x1010,v_dischar);
-			Set_Data_06H(0, 0x1010, v_dischar);
-			pre_VolOffset = VolOffset;
-			if (offsetChangeFlag != 0) // 放电压差改变才进行延时计时
-			{
-				vol_setCount = 1; // 开始计时
-				offsetChangeFlag = 0x10;
-			}
-		}
-	}
-	else
-	{
-		// Set_TwoWay_DC_Data_93H(BatHostAddrIndex + 1, 7, BattMinDV); // BatRunFlag == 0    设置电池Vbus电压为充电机电压-2
-		// Set_Data_06H(BatHostAddrIndex + 1,0x1010,BattMinDV);
-		Set_Data_06H(0, 0x1010, BattMinDV);
-		if (chek == 1)
-		{
-			Set_Emerg_Flag(Set_Ibat, t_RESET);
-			check_model_flag2 = 1;
-		}
-	}
-}
 
 void Fun_Clear_Pho_ChargeCur()
 {
@@ -2347,26 +259,23 @@ s8 Fun_Get_AbleCharge_BatteryAdd()
 	{
 		u16 min_soc = 10000;
 
-		for (u8 i = 0; i < battID[1]; i++)
+		for (u8 i = 0; i < battID[2]; i++)
 		{
 			// 电池组出现过压告警/保护 || SOC==100，清空充电电流
-			if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&
-				((AD_Quan_Data[i].State_BMS[4] & 0x0001) != 0 ||	  // 单体过压告警
-				 (AD_Quan_Data[i].BMS_Protect_state & 0x0001) != 0 || // 单体过压保护
+			if (OnlineLiBattCounter[i] > 0 &&
+				((AD_Quan_Data[i].BattWarning & 0x0001) != 0 ||	  // 单体过压告警  单体过压保护
 				 AD_Quan_Data[i].SOC == 10000))
-			{
-				if (Pho_ExcessPower_ChargeCur[i] != 0)
 				{
-					Pho_ExcessPower_ChargeCur[i] = 0;
+					if (Pho_ExcessPower_ChargeCur[i] != 0)
+					{
+						Pho_ExcessPower_ChargeCur[i] = 0;
+					}
 				}
-			}
 			// 挑选符合条件的电池
-			if (Power_Monitoring_Para_Bat[i].BattOnlineNum > 0 &&		// 电池在线
-				(AD_Quan_Data[i].State_BMS[3] & 0x0010) == 0 &&			// 无断路器告警
+			if (OnlineLiBattCounter[i]> 0 &&		// 电池在线
 				AD_Quan_Data[i].SOC <= min_soc &&						// SOC最低
 				AD_Quan_Data[i].SOC < 10000 &&							// 电池未充满
-				(AD_Quan_Data[i].State_BMS[4] & 0x0001) == 0 &&			// 单体过压告警
-				(AD_Quan_Data[i].BMS_Protect_state & 0x0001) == 0 &&	// 单体过压保护
+				(AD_Quan_Data[i].BattWarning & 0x0001) == 0 &&			// 单体过压告警	单体过压保护
 				(Pho_ExcessPower_ChargeCur[i] < batt_cap * 20 / 100) && // 电池最大加12A
 				(Pho_ExcessPower_ChargeCur[i] >= 0))
 			{
@@ -2435,18 +344,8 @@ u16 Fun_Set_CLR_Now(void)
 						if (HisRecord.GetCount() > 0)
 						{
 							Pho_ExcessPower_Charge_Flag = RETURN_BACK;
-							// Active_CLR = 20;		//保证充电模式
 							SysCurState_para.cur_typeAndclr.st_type = 1;
 
-		//					if (HisRecord.GetCount() >= 2)
-		//					{
-		//						HisRecord.pop(); // 出栈
-		//						HisRecord.pop(); // 出栈
-		//					}
-		//					else // count == 1
-		//					{
-		//						HisRecord.pop(); // 出栈
-		//					}
 							HisRecord.pop(); // 出栈
 
 							if (HisRecord.GetCount() > 0)
@@ -2467,7 +366,6 @@ u16 Fun_Set_CLR_Now(void)
 							{
 								SysCurState_para.cur_typeAndclr.st_type = 0;
 							}
-							// Active_CLR = SysCurState_para.cur_typeAndclr.st_clr;//直接返回当时所处时段的系数
 						}
 					}
 
@@ -2484,7 +382,6 @@ u16 Fun_Set_CLR_Now(void)
 						{
 
 							Pho_ExcessPower_Charge_Flag = INCREASE_CHARGE_CUR;
-							// Active_CLR = 20;		//保证充电模式
 							SysCurState_para.cur_typeAndclr.st_type = 1;
 							if(battHasComm == 0)
 								gCoBattPara.Charge_Mode = 1;
@@ -2527,104 +424,17 @@ u16 Fun_Set_CLR_Now(void)
 	}
 }
 
-u8 loadcur_flag = 0; // 更新负载电流
-void calc_TOT_SOC()
-{
-	s32 tmp_batcur = 0;
-	// s16 Load_Current_temp = 0;
-	u32 soc1 = 0, soh1 = 0;
-	for (u8 i = 0; i < battID[1]; i++)
-	{
-		// 单个电池最大 120%*C 输出电流
-		if ((Power_Monitoring_Para_Bat[i].Ibus > (-120 * batt_cap)) && (Power_Monitoring_Para_Bat[i].Ibus < 120 * batt_cap))
-		{
-			tmp_batcur += Power_Monitoring_Para_Bat[i].Ibus; // 获取单个电池的BUS电流
-		}
 
-		if (AD_Quan_Data[i].SOC != 0 && (AD_Quan_Data[i].SOC <= 10000) && (AD_Quan_Data[i].State_BMS[3] & 0x0010) == 0 &&
-			AD_Quan_Data[i].SOH != 0 && (AD_Quan_Data[i].SOH <= 10000) && Power_Monitoring_Para_Bat[i].BattOnlineNum > 0) // 计算SOC，剔除SOC为0的、熔丝断开的、不在线的
-		{
-			soc1 += (AD_Quan_Data[i].SOC * AD_Quan_Data[i].SOH);
-			soh1 += (AD_Quan_Data[i].SOH);
-		}
-	}
 
-	RealTimeBatcur = tmp_batcur;
-
-	soc1 = soc1 / 100;
-	TOT_SOH = soh1 / 100;
-	TOT_SOC = soc1 / TOT_SOH; // 9800   98%
-}
-
-// u16 TD_ALL_DischarAh = 0;
-////u16 TD_Li_DischarAh = 0;
 u16 TD_Standby_DischarAh = 0;
 void powerFailureCalDisAH(u8 tick)
 {
 	pMonitor->getBattDischageSOC(tick); // 计算铅酸总放
-	//	TD_ALL_DischarAh = TD_Li_DischarAh + TD_Standby_DischarAh;  //停电总放 = 锂电总放 + 备电总放
-	// TD_ALL_DischarAh = TD_Standby_DischarAh;
 }
 
-s16 disCap = 0; // 改为u16，可能-1就会变65535导致马上到达时段电量
-void AHUsedJudge()
-{
-	if (AHUsedOutFlag == 0 && InDischarAH != 0) // 时段电量用完标志位为0时，判断时段电量是否用完
-	{
-		u32 outah_temp = 0;
-		u8 count_temp = 0;
 
-		for (u8 i = 0; i < battID[1]; i++)
-		{
-			outah_temp += AD_Quan_Data[i].Total_Dischar_Capacity;
-			// 熔丝告警 电池不在线
-			if ((AD_Quan_Data[i].State_BMS[3] & 0x0010) != 0 || Power_Monitoring_Para_Bat[i].BattOnlineNum == 0)
-				count_temp++;
-		}
 
-		UsedPowerAH = (CLR_Now * batt_cap * (battID[1] - count_temp)) / 100;
-
-		// speak_time_now=GetSpeakTimeNow();
-		//				UsedPowerAH=(float)(1*target_i);
-		//				if(UsedPowerAH<0)
-		//					UsedPowerAH=UsedPowerAH*-1;
-
-		OutDischarAH = outah_temp;
-
-		disCap = OutDischarAH - InDischarAH; // 若相减为负时会一直放电直至安全电量
-
-		//				if(disCap>0 && char_error_flag == 1)
-		//				{
-		//					TD_Li_DischarAh = disCap;		//市电停电后统计锂电总放电量
-		//				}
-
-		if ((disCap >= UsedPowerAH) && (UsedPowerAH > 0)) // 时段电量用完，标志位置1
-		{
-			AHUsedOutFlag = 1;
-			OutDischarAH = 0;
-			InDischarAH = 0;
-		}
-		else
-		{
-			AHUsedOutFlag = 0;
-		}
-	}
-}
-
-extern u8 mscrCount;
-///*统计开机之后光伏模块输入电量（光伏板发电量）KWH*/
-// float Fun_GetPhModule_Total_Ele(void)
-//{
-//		float sum = 0;
-//		for( u8 i = 0; i < mscrCount; i++ )
-//		{
-//				if( Module_Arr[ActivePhoModuleAdd_Arr[i]-1].addr != 0 )
-//						sum += (float)Module_Arr[ActivePhoModuleAdd_Arr[i]-1].energy / 1000;
-//		}
-//		return sum;
-// }
-
-SysProfit GetProfit(u8 * curpage , u8 type)
+SysProfit GetProfit(u8 * curpage , u8 type) //存FLASH收益记录
 {
 	SysProfit Profit;
 	s8 readAddr = 0;
@@ -2723,16 +533,6 @@ u8 save_day_record(u8 day, SysProfit profit)
 	return 1;
 }
 
-//u8 get_day_record(u8 day, SysProfit* profit)
-//{
-//	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + 0 + day * 36, (u8 *)&(profit.sy_year), 2); // 保存当时年
-//	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + 2 + day * 36, (u8 *)&(profit.sy_mon), 1);	// 保存当时月
-//	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + 3 + day * 36, (u8 *)&(profit.sy_day), 1);	// 保存当时日
-
-//	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + 4 + day * 36, (u8 *)&profit.sys_power, 12); // 保存日电量
-//	pgh52c0->readI2C(SYS_EarningsAndPower_DAYSTAR + 16 + day * 36, (u8 *)&profit.sys_cost, 20); // 保存日收益
-//	return 1;
-//}
 
 u8 get_day_record(u8 day, SysProfit* profit)
 {
@@ -3112,148 +912,16 @@ void GetUsedPower(void)
 	}
 }
 
-void LiBattOnlineJudge(void)
-{
-	u8 Lioffline_num = 0, temp = 0;
 
-	for (u8 i = 0; i < battID[1]; i++)
-	{
-		if (Power_Monitoring_Para_Bat[i].BattOnlineNum != 0)
-		{
-			temp = Power_Monitoring_Para_Bat[i].BattOnlineNum;
-			break;
-		}
-	}
-	
-	
-	
-	for (u8 i = 0; i < battID[1]; i++)
-	{
-		if (((OnlineLiBatt >> i) & 0x01) == 0) // 电池是否存在
-		{
-			Lioffline_num++;
-			if (((LiBatcomm >> i) & 0X01) == 0)
-			{
-				addAlarm(BATOFFLINE, i + 1, COMM_BROKEN); // 锂电通讯故障
-				LiBatcomm |= (1 << i);
-			}
-		}
-		else
-		{
-			OnlineLiBattCounter[i]--;
-			if (OnlineLiBattCounter[i] == 0 && ((OnlineLiBatt >> i) & 0x01) == 1) // 电池在线超时，清除电池数据
-			{
-				OnlineLiBatt &= ~(0x01 << i);													// 清除标志位
-				memset(&AD_Quan_Data[i], 0, sizeof(AD_Quan_Data[i]));							// 清空数据
-				memset(&Power_Monitoring_Para_Bat[i], 0, sizeof(Power_Monitoring_Para_Bat[i])); // 清空数据
-			}
-			else
-			{
-				if (((LiBatcomm >> i) & 0X01) == 1)
-				{
-					minusAlarm(BATOFFLINE, i + 1, COMM_BROKEN); // 移除锂电通讯故障
-					LiBatcomm &= ~(1 << i);
-				}
-			}
-		}
-	}
-	// 预防设置8个电池，出了8号告警后，修改为7个电池，但8号告警一直消除不掉
-	for (u8 j = battID[1]; j < 32; j++)
-	{
-		if (LiBatcomm == 0)
-			break;
-
-		if (((LiBatcomm >> j) & 0X01) == 1)
-		{
-			minusAlarm(BATOFFLINE, j + 1, COMM_BROKEN); // 移除锂电通讯故障(移除设置锂电组数之外的离线告警)
-			LiBatcomm &= ~(1 << j);
-		}
-		else
-		{
-			continue;
-		}
-	}
-
-	//所有电池无通讯后，使用其他方式获取信息
-	if(OnlineLiBatt == 0)
-	{
-		battHasComm = 0;
-	}
-
-	if ((battID[1] - Lioffline_num) != temp) // 在线电池数不等于BMS的并机数  重新读取全部电池
-	{
-		AllSend = 1;
-	}
-	else
-	{
-		AllSend = 0;
-	}
-}
 s32 Last_loadcur = 0;
 u16 calLoadTimes = 0;
 u8 calAHFlag = 0;
 
-void updateLoadCur()
-{
-	s16 Load_Current_temp = 0;
-
-	Load_Current_temp = (*(u16 *)&gpSysData[LOADCURR]) - ((u16)(RealTimeBatcur / 10)) - (*(u16 *)&gpSysData[TOTAL_BATTI]); // 放大10倍的负载电流（为了显示）
-	if (Load_Current_temp < 0)
-		Load_Current_temp = 0;
-
-	if (abs(Load_Current_temp - Last_loadcur) > 20) // 当前负载电流 - 上一次负载电流 2V以上变化
-	{
-		calLoadTimes++;
-		if (calLoadTimes >= 100) // 防止负载瞬间跳动过大
-		{
-			calLoadTimes = 0;				  // 更新计数
-			Last_loadcur = Load_Current_temp; // 更新旧值
-			loadcur_flag = 0;				  // 更新负载电流
-		}
-		else
-		{
-			loadcur_flag = 1;
-		}
-	}
-	else
-	{
-		loadcur_flag = 0; // 变化不大，可以直接更新
-		calLoadTimes = 0; // 更新计数
-	}
-
-	if (OnlineLiBatt == 0)
-	{
-		if (*((s16 *)&gpSysData[LOADCURR]) > 0) // 没通讯后不更新负载电流
-		{
-			loadcur_flag = 1;
-		}
-		else
-		{
-			loadcur_flag = 0; // 锂电放空更新负载电流（铅酸电池）
-		}
-	}
-
-	// 纯储情况下，充电模式不更新负载电流
-	if (ExistModuleType == 0 && SysCurState_para.cur_typeAndclr.st_type == 1)
-	{
-		Load_Current_temp = 0; // 负载电流为0
-		loadcur_flag = 0;
-	}
-
-	// 更新负载电流
-	if (loadcur_flag == 0)
-	{
-		Load_Current = Load_Current_temp;
-		loadcur_flag = 1;
-	}
-}
 
 
-
-
+extern s16 gs16_totalBatI;
 void BMS_Task_manual()
 {
-	// u16 Safe_Dischar_Power = SafeDischargePower * 10; // qpz 此处是为了倍数兼容  原来2000 20%  现在200 20%
 	u16 Safe_Backchar_Power = RechargePower * 10;
 	u32 vTaskTick = xTaskGetTickCount();
 
@@ -3279,12 +947,10 @@ void BMS_Task_manual()
 		}
 	}
 
-	// model_check1 = check_clr_manual();	// 检查光伏充电电流是否设置成功
-	calc_InDischarAH_manual();
 	
 		
 		// 市电停电处理
-		if (((RealTimeBatcur / 100) < -5) && (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 3)) // 充电/不充不放 && 放电电流大于 5A
+		if (((gs16_totalBatI / 1000) < -5) && (SysCurState_para.cur_typeAndclr.st_type == 1 || SysCurState_para.cur_typeAndclr.st_type == 3)) // 充电/不充不放 && 放电电流大于 5A
 		{
 			if (PowerIN_Timer == 0) // 开始停电计时
 			{
@@ -3295,7 +961,7 @@ void BMS_Task_manual()
 				PowerIN_Timer = 0;
 				if ((RealTimeBatcur / 100) < -5)
 				{
-					calAHFlag = 1;						 // 开始计算放电容量市电停电
+//					calAHFlag = 1;						 // 开始计算放电容量市电停电
 					char_error_flag = 1;				 // 异常标准位置1
 					pgh52c0->savePara(&char_error_flag); // 保存异常标志位
 				}
@@ -3306,7 +972,7 @@ void BMS_Task_manual()
 
 			if (char_error_flag == 1) // 是否会与浮充均充冲突
 			{
-				if (RealTimeBatcur / 100 >= 0 && TOT_SOC >= Safe_Backchar_Power)
+				if (RealTimeBatcur / 100 >= 0 && Total_SOC*10 >= Safe_Backchar_Power)
 				{
 					if (PowerIN_Timer == 0) // 开始计时
 					{
@@ -3318,8 +984,6 @@ void BMS_Task_manual()
 						char_error_flag = 0; // 异常标准位置0
 						AHUsedOutFlag = 0;
 						TD_Standby_DischarAh = 0;
-						//									 TD_ALL_DischarAh = 0;
-						//									 TD_Li_DischarAh = 0;
 
 						pgh52c0->savePara(&char_error_flag); // 保存异常标志位
 					}
@@ -3350,3 +1014,783 @@ void BMS_Task_manual()
 		
 		
 }
+
+//void calc_TOT_SOC() 
+//{
+//	u32 soc1 = 0, soh1 = 0;
+//	for (u8 i = 0; i < battID[1]; i++)
+//	{
+//		if (AD_Quan_Data[i].SOC != 0 && (AD_Quan_Data[i].SOC <= 10000) &&
+//			AD_Quan_Data[i].SOH != 0 && (AD_Quan_Data[i].SOH <= 10000) && OnlineLiBattCounter[i] > 0) // 计算SOC，剔除SOC为0的、熔丝断开的、不在线的
+//		{
+//			soc1 += (AD_Quan_Data[i].SOC * AD_Quan_Data[i].SOH);
+//			soh1 += (AD_Quan_Data[i].SOH);
+//		}
+//	}
+
+//	RealTimeBatcur = gs16_totalI;
+
+//	 if (soh1 == 0)
+//    {
+//        TOT_SOC = 0;    // 或标记为无效值（如0xFFFF）
+//        TOT_SOH = 0;
+//        return;
+//    }
+
+//	 // 4. 去掉冗余除法，直接计算（数学等价，更高效）
+//    TOT_SOC = (u32)(soc1 / soh1);
+//    TOT_SOH = soh1 / 100;
+
+//    // 5. 钳位到合法范围（0~10000，对应0%~100%）
+//    if (TOT_SOC > 10000) TOT_SOC = 10000;
+//    if (TOT_SOH > 10000) TOT_SOH = 10000;
+//	
+////	原
+////	soc1 = soc1 / 100;
+////	TOT_SOH = soh1 / 100;
+////	TOT_SOC = soc1 / TOT_SOH; // 9800   98%
+//}
+
+/*******************************************************************************************************************/
+//电池容量绑定
+//只要绑定的电池中无掉线，若不同则更新实际容量，保存BattEle
+//只要绑定的电池中有掉线，则容量以双向DCDC实际容量为准
+void BattCapBinding()
+{
+	
+    // 遍历所有 DCDC 模块
+    for (u8 j_num = 0; j_num < pModule->m_batdcCount; j_num++)
+    {
+        u8 i = gbattco.Deal_OnlineFun(j_num);
+		u8 bindcount=0;	//该双向DCDC绑定电池数
+        u32 battcap = 0;
+		u32 battsoc = 0; //总SOC 最后平均
+        bool isBattOffline = true;
+
+        // 遍历绑定的电池列表
+        for (u8 k = 0; k < BINDNUM; k++)
+        {
+            u8 bindId = gCoBattPara.gCoBattId[i].BattbindID[k];
+
+            // 绑定ID为0，跳过
+            if (bindId == 0)
+            {
+                continue;
+            }
+			else
+			{
+				bindcount++;
+			}
+			//如果bindId全为0，会导致BattEle被赋值为0
+			isBattOffline = false;
+			
+            // 电池离线，直接终止循环
+            if (OnlineLiBattCounter[bindId - 1] == 0)
+            {
+                isBattOffline = true;
+                break;
+            }
+
+            // 电池在线，累加容量
+            battcap += AD_Quan_Data[bindId - 1].B_capacity;
+			
+			battsoc+= AD_Quan_Data[bindId - 1].SOC;
+        }
+
+        // 所有电池都在线 → 更新电量并保存
+        if (!isBattOffline)
+        {
+            u16 newBattEle = battcap / 10;
+            if (gCoBattPara.gCoBattId[i].BattEle != newBattEle)
+            {
+                gCoBattPara.gCoBattId[i].BattEle = newBattEle;
+                SAVE_EEPROM(COMGPARA_START, Co_BattPara, gCoBattId[i].BattEle,&gCoBattPara.gCoBattId[i].BattEle, 2);
+            }
+        }
+		
+		// 所有电池都在线 → 更新SOC
+        if (!isBattOffline)
+		{
+			u16 newBattSoc =battsoc /bindcount/10;//取平均SOC
+			gCoBattPara.gCoBattId[i].Batt_SOC=newBattSoc;
+		}
+    }
+}
+
+//u32 totalBattdisCap = 0;
+void SetBattWarning(void)
+{
+	   AlarmType WarnType[11]={ 
+			                        BMS_ENV_OVERTEMP         ,BMS_ENV_LOWTEMP           ,MONOMER_OverVOL   ,
+		                          MONOMER_LowVOL  ,TOTVOL_OverVOL  ,TOTVOL_LowVOL ,
+		                          BATOFFLINE  ,BATOFFLINE    ,BATOFFLINE   ,  
+		                          SOC         ,BATOFFLINE
+		                        };
+ AlarmBehavior Behavior[11]={ BROKEN    ,BROKEN      ,BROKEN    , 
+	                            BROKEN     ,BROKEN     ,BROKEN     ,
+	                            SHORT_CIRCUIT    ,OVER_DHG  ,OVER_CHG , 
+	                            LOW_     ,VOLT_DIFF_OVER
+                             };
+		       u16 WarnCode[11]={ 
+						                  ENVTEMP_TEMP_HIGH  ,ENVTEMP_TEMP_LOW ,BATT_CELL_VOLT_HIGH ,
+					                    BATT_CELL_VOLT_LOW ,BATT_VOLT_HIGH   ,BATT_VOLT_LOW       ,
+					                    BATT_SHORT         ,BATT_OVER_DHG    ,BATT_OVER_CHG       ,
+					                    BATT_SOC_LOW       ,BATT_VOLT_DIFF_OVER
+					                  };
+			
+			 for(u8 i=0;i<BatteryPack_Max;i++)
+			{
+				     for(u8 j=0;j<11;j++)  //环境温度，单体电压，总体电压，短路
+						{
+							   if((AD_Quan_Data[i].prBattWarning & WarnCode[j] ) == 0)
+							{
+							
+								 if((AD_Quan_Data[i].BattWarning & WarnCode[j] ) == WarnCode[j])
+								 {
+									 
+									   addAlarm(WarnType[j],i+1,Behavior[j]);
+									   AD_Quan_Data[i].prBattWarning|= WarnCode[j] ;
+									 
+									
+								 }
+							} 
+							else if((AD_Quan_Data[i].prBattWarning & WarnCode[j]) == WarnCode[j])
+							{
+								  if((AD_Quan_Data[i].BattWarning & WarnCode[j]) == 0)
+								 {
+									   minusAlarm(WarnType[j],i+1,Behavior[j]);
+									   AD_Quan_Data[i].prBattWarning &= ~(WarnCode[j]);
+									 
+									
+								 }
+							}
+							
+						}
+						
+						
+						 //电池温度高
+							if((AD_Quan_Data[i].prBattWarning & BATT_TEMP_HIGH ) == 0)
+							{
+							
+								 if(
+									   ((AD_Quan_Data[i].BattWarning & BATT_DHG_TEMP_HIGH ) == BATT_DHG_TEMP_HIGH) || //电池放电温度高
+							       ((AD_Quan_Data[i].BattWarning & BATT_CHG_TEMP_HIGH ) == BATT_CHG_TEMP_HIGH)  //电池充电温度高
+							     )
+								 
+								 {
+									 
+									   addAlarm(Batt_OverTEMP,i+1,NO);
+									   AD_Quan_Data[i].prBattWarning|= BATT_TEMP_HIGH ;
+									 
+									
+								 }
+							} 
+							else if((AD_Quan_Data[i].prBattWarning & BATT_TEMP_HIGH) == BATT_TEMP_HIGH)
+							{
+								  if(
+										     ((AD_Quan_Data[i].BattWarning & BATT_DHG_TEMP_HIGH) == 0) &&//
+									       ((AD_Quan_Data[i].BattWarning & BATT_CHG_TEMP_HIGH) == 0) 
+								    )
+								 {
+									   minusAlarm(Batt_OverTEMP,i+1,NO);
+									   AD_Quan_Data[i].prBattWarning &= ~(BATT_TEMP_HIGH);
+									 
+									
+								 }
+							}
+							
+							
+							 //电池温度低
+							if((AD_Quan_Data[i].prBattWarning & BATT_TEMP_LOW ) == 0)
+							{
+							
+								 if(
+									   ((AD_Quan_Data[i].BattWarning & BATT_DHG_TEMP_LOW ) == BATT_DHG_TEMP_LOW) || //电池放电温度低
+							       ((AD_Quan_Data[i].BattWarning & BATT_CHG_TEMP_LOW ) == BATT_CHG_TEMP_LOW)  //电池充电温度低
+							     )
+								 
+								 {
+									 
+									   addAlarm(Batt_LowTEMP,i+1,NO);
+									   AD_Quan_Data[i].prBattWarning|= BATT_TEMP_LOW ;
+									 
+									
+								 }
+							} 
+							else if((AD_Quan_Data[i].prBattWarning & BATT_TEMP_LOW) == BATT_TEMP_LOW)
+							{
+								  if(
+										     ((AD_Quan_Data[i].BattWarning & BATT_DHG_TEMP_LOW) == 0) &&//
+									       ((AD_Quan_Data[i].BattWarning & BATT_CHG_TEMP_LOW) == 0) 
+								    )
+								 {
+									   minusAlarm(Batt_LowTEMP,i+1,NO);
+									   AD_Quan_Data[i].prBattWarning &= ~(BATT_TEMP_LOW);
+									 
+									
+								 }
+							}
+			}
+		
+		
+}
+
+
+
+
+
+//计算ydt1363校验码
+u16 CalChecksum(u8* asciiData, u16 dataLength) 
+{
+    u16 sum = 0;
+    
+    // 遍历每个十六进制字节 跳过SOI
+    for (u16 i = 0; i < dataLength; i++) 
+		{        
+        sum += asciiData[i];	// ASCII字符累加
+    }
+    // 取反加1
+    sum = ~sum + 1;
+    
+    return sum;
+}
+
+u8 AsciiToHex(u8 c)
+{
+    if (c >= '0' && c <= '9') return c - '0';
+    if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+    if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+    return 0;
+}
+
+static bool IsValidHexAscii(u8 c)
+{
+    return ((c >= '0' && c <= '9') || 
+            (c >= 'A' && c <= 'F') || 
+            (c >= 'a' && c <= 'f'));
+}
+
+u8 AsciiToByte(u8 high, u8 low)
+{
+    return (AsciiToHex(high) << 4) | AsciiToHex(low);
+}
+
+//将两字节数据交换高低字节
+u16 swapTwoBytes(u16 value) 
+{
+    // 将低字节移到高字节位置，将高字节移到低字节位置
+    return ((value & 0xFF) << 8) | ((value & 0xFF00) >> 8);
+}
+
+//计算ydt1363长度校验
+u16 CalLength(u16 lenId)
+{
+    // 初始化总和为 0
+    u8 sum = 0;
+    // 提取 LENID 的每 4 位并相加
+    for (u8 i = 0; i < 16; i += 4) {
+        sum += (lenId >> i) & 0x0F;
+    }
+    // 计算模 16 的余数
+    u8 remainder = sum % 16;
+    // 对余数取反加 1
+    u8 result = ~remainder + 1;
+    // 组合 LCHKSUM 和 LENID 得到 LENGTH
+    u16 length = (result << 12) | lenId;
+
+    return length;
+}
+
+//HEX数据帧转为ASCII
+void HexFrameToAscii(u8 *frame, u8 hexValue, u8* startPos) 
+{
+    u8 i = 2;
+    u8 tmp;
+		u8* output = &frame[*startPos];
+    while (i--) {
+        tmp = (hexValue >> (4 * i)) & 0x0F; // 提取高4位或低4位
+        if (tmp < 10) {
+            *output = tmp + '0'; // ASCII码0-9
+        } else {
+            *output = tmp + 'A' - 10; // ASCII码A-F
+        }
+        output++; // 移动指针到下一个位置
+    }
+		
+		*startPos += 2;
+}
+
+u8 ydtSendData[30] = {0};
+u16 cycleFrameNumber = 0;
+//打包轮询指令 infoLength HEX字节数  info 16进制数据
+s8 PackBattCmdPolling(u8 addr, u8 cid1, u8 cid2, u16 infoLength, const u8* info)
+{
+	#define SINGLE_ASCII_FRAME_LENGTH 128
+	// 计算实际需要的帧长度
+    u8 cidCount = ((cid1 == 0) ? 0 : 1) + ((cid2 == 0) ? 0 : 1);
+    u16 requiredSize = 1 + 1 + 1 + cidCount + 2 + infoLength + 2 + 1;
+    
+		//最好保证满足一帧的最大长度
+    if (requiredSize > SINGLE_ASCII_FRAME_LENGTH)
+		{
+        return -1; // 缓冲区过小
+    }
+
+    u8 pos = 0;
+		
+    // 起始字节SOI
+		ydtSendData[pos++] = BATTCOMM_SOI;
+    // 协议版本VER
+		HexFrameToAscii(ydtSendData,BATTCOMM_VER,&pos);
+		
+    // 目标地址ADDR
+		HexFrameToAscii(ydtSendData,addr,&pos);
+    
+    // 添加有效CID
+    if (cid1 != 0) 
+			HexFrameToAscii(ydtSendData,cid1,&pos);
+		
+    if (cid2 != 0) 
+			HexFrameToAscii(ydtSendData,cid2,&pos);
+		
+		cycleFrameNumber = cid1 << 8 | cid2;
+    
+    // 数据长度LENGTH
+		if(infoLength == NULL || info == NULL)
+		{
+			HexFrameToAscii(ydtSendData,0,&pos);
+			HexFrameToAscii(ydtSendData,0,&pos);
+		}
+		else
+		{
+			u16 resLength = CalLength(infoLength * 2);
+			u8 highByteLength = (u8)(resLength >> 8);
+			
+			HexFrameToAscii(ydtSendData,highByteLength,&pos);
+			
+			HexFrameToAscii(ydtSendData,(u8)resLength,&pos);
+			
+			for(u8 i = 0; i < infoLength; i++)
+			{
+				HexFrameToAscii(ydtSendData,info[i],&pos);
+			}
+			
+			
+			// 数据字段INFO
+			//memcpy(&ydtSendData[pos], info, infoLength);
+			//pos += infoLength;
+		}
+    
+    // 计算校验和CHKSUM (包含INFO的所有字节)
+    u16 checksum = CalChecksum(&ydtSendData[1], pos - 1);
+		u8 highByteChecksum = (u8)(checksum >> 8);
+		HexFrameToAscii(ydtSendData,highByteChecksum,&pos);
+		HexFrameToAscii(ydtSendData,(u8)checksum,&pos);
+    
+    // 结束字节EOI
+    ydtSendData[pos++] = BATTCOMM_EOI;
+		return pos;
+}
+
+void AsciiFrameToHex(u8* asciiData, u16 asciiDataLength, u8* hexData, u16 hexDataMaxLength, u16* vailHexDataNum)
+{
+    // 初始化有效计数为0，避免未定义值
+    *vailHexDataNum = 0;
+    u16 index = 0;
+
+    // 指针合法性检查：避免空指针访问崩溃
+    if (asciiData == NULL || hexData == NULL || vailHexDataNum == NULL)
+        return;
+
+    // 遍历ASCII数据，每2个字符转换为1个HEX字节
+    for (u16 i = 0; i < asciiDataLength; i += 2)
+    {
+        // 关键修复1：判断是否有完整的2个字符，避免数组越界（处理奇数长度输入）
+        if (i + 1 >= asciiDataLength)
+            break;
+
+        // 关键修复2：判断输出缓冲区是否已满，避免溢出
+        if (index >= hexDataMaxLength)
+            break;
+
+        // 关键修复3：AsciiToByte参数传值错误（原传索引i/i+1，应传对应ASCII字符）
+        u8 highByte = asciiData[i];    // 高4位对应的ASCII字符
+        u8 lowByte = asciiData[i + 1]; // 低4位对应的ASCII字符
+
+        // 新增：ASCII字符合法性检查（仅允许0-9、A-F、a-f）
+        if (!IsValidHexAscii(highByte) || !IsValidHexAscii(lowByte))
+            continue; // 跳过非法字符组，不生成错误HEX
+
+        // 转换并存储HEX字节
+        hexData[index] = AsciiToByte(highByte, lowByte);
+        index++; // 仅转换成功后，索引才递增
+    }
+
+    // 返回实际有效转换的HEX字节数
+    *vailHexDataNum = index;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//u8 ydtQueryCmd[3] = {0x42,0x44,0x47}; 
+u8 ydtQueryCmd[2] = {0x42,0x44}; 
+void BattCmdPollingCommon(bool parseDoneFlag)
+{
+	static u8 timeoutCount = 10;
+	if(parseDoneFlag == false)
+	{
+		timeoutCount--;
+		
+		if(timeoutCount > 0)
+		{
+			return;
+		}
+	}
+	
+	timeoutCount = 10;
+		
+	
+	
+	u8 byteNum = 0;
+	u8 cmdMaxNum = (sizeof(ydtQueryCmd) / sizeof(ydtQueryCmd[0])) - 1;
+	static u8 battNum = BATTERY_START_ADDR;
+	static u8 cmdNum = 0;
+
+	byteNum = PackBattCmdPolling(battNum,0x4A,ydtQueryCmd[cmdNum],NULL,NULL);
+//	if(ydtQueryCmd[cmdNum] == 0x42)
+//		recvBattCount[0]++;
+	pusart1->SendDataEx(ydtSendData,byteNum);
+	
+	if(battNum >= BATT_MAX_NUM)
+	{
+		battNum = BATTERY_START_ADDR;
+		cmdNum++;
+		if(cmdNum > cmdMaxNum)
+			cmdNum = 0;
+	}
+	else
+	{
+		battNum++;
+	}
+}
+
+
+
+u32 totalBreamin=0;
+void updateRemainCap()
+{
+//	u16 totalcap_tmp = 0;
+//	s16 totalbatI_tmp = 0;
+//	s16 totalbusI_tmp = 0;
+//	u16 new_soc=0;
+//	
+//	s16 *BattI = (s16 *)pModuledata->GetDataAddr(CURRENT_AC); // 电池电流
+	
+	Total_SOC=0;
+	if(battHasComm==1)
+	{
+		u16 totalBcap=0;
+		totalBreamin=0;
+		for(u8 i=0;i<BatteryPack_Max;i++)
+		{
+			totalBcap+=AD_Quan_Data[i].B_capacity;
+			totalBreamin+=AD_Quan_Data[i].remainCap*1000;
+		}
+		Total_SOC=totalBreamin/totalBcap;
+	}
+	
+	if(Total_SOC>1000)
+	{
+		Total_SOC=1000;
+	}
+	
+	RealTimeBatcur = gs16_totalI;		//负载电流
+	
+	
+	//告警
+	if (Total_SOC <= syspara_setting.SafeCap_Coe  && Total_SOC != 0) // SafeDischarPower 2000
+	{
+		if (((LiBWarnFlag >> AHSafe_FLAG) & 0x01) == 0)
+		{
+			addAlarm(BATSAFEOUT, 0, NO);
+			LiBWarnFlag |= 1 << AHSafe_FLAG;
+		}
+		SafePowerFlag = 1; // 小于安全电量进行保护 保护标志位为1
+	}
+	else
+	{
+		if (((LiBWarnFlag >> AHSafe_FLAG) & 0x01) == 1)
+		{
+			minusAlarm(BATSAFEOUT, 0, NO);
+			LiBWarnFlag &= ~(1 << AHSafe_FLAG);
+		}
+		SafePowerFlag = 0;
+	}
+	
+	
+}
+
+
+void parseBatteryData(u16 cycleFrameNumber, u8 address, u8* hexFrame, u16 hexDataLength)
+{
+	u8 vCellNum = 0, tmpNum = 0;
+	
+//	AD_Quan_Data[address - 1].Nexttime = BATT_ONLINE_DELAT;//超时计数重置
+	battHasComm=1;	//表示电池有协议
+	if(cycleFrameNumber == 0x4A42)
+	{
+		TelemetryDataStruct* telemetryData = (TelemetryDataStruct*)hexFrame;
+		
+		AD_Quan_Data[address - 1].Cell_Num = telemetryData->cellCount;
+		
+		AD_Quan_Data[address - 1].remainCap = swapTwoBytes(telemetryData->batteryRemainingCapacity);
+		
+		u16 cellVMax = 0,cellVMin = 0;
+		
+		for(u8 i = 0; i < 16; i++)
+		{
+			u16 cellVolValue = swapTwoBytes(telemetryData->cellVoltage[i]);
+			
+			AD_Quan_Data[address - 1].Monomer_Voltage[i] = cellVolValue;
+			
+			if(cellVMax == 0)
+				cellVMax = cellVolValue;
+			
+			if(cellVMin == 0)
+				cellVMin = cellVolValue;
+			
+			if(cellVolValue > cellVMax)
+				cellVMax = cellVolValue;
+			else if(cellVolValue < cellVMin)
+				cellVMin = cellVolValue;
+		}
+		
+		AD_Quan_Data[address - 1].CellVMax = cellVMax;
+		AD_Quan_Data[address - 1].CellVMin = cellVMin;
+		
+		
+		u16 cellTempMax = 0, cellTempMin = 0;
+		
+		for(u8 j = 0; j < 4; j++)
+		{
+			u16 cellTmpValue = swapTwoBytes(telemetryData->coreTemp[j]);
+			cellTmpValue = cellTmpValue / 100;
+			AD_Quan_Data[address - 1].TemP[j] = cellTmpValue;
+			
+			if(cellTempMax == 0)
+				cellTempMax = cellTmpValue;
+			
+			if(cellTempMin == 0)
+				cellTempMin = cellTmpValue;
+			
+			if(cellTmpValue > cellTempMax)
+				cellTempMax = cellTmpValue;
+			else if(cellTmpValue < cellTempMin)
+				cellTempMin = cellTmpValue;
+			
+		}
+		
+		AD_Quan_Data[address - 1].Mono_Tempt_Max = cellTempMax;
+		AD_Quan_Data[address - 1].Mono_Tempt_Min = cellTempMin;
+		
+		AD_Quan_Data[address - 1].Ibat = swapTwoBytes(telemetryData->batteryCurrent);
+		AD_Quan_Data[address - 1].Vbat = swapTwoBytes(telemetryData->batteryTotalVoltage);
+		
+		AD_Quan_Data[address - 1].B_capacity = swapTwoBytes(telemetryData->batteryTotalCapacity); //电池通讯放大100倍
+		AD_Quan_Data[address - 1].SOC = swapTwoBytes(telemetryData->soc) * 100;
+		AD_Quan_Data[address - 1].SOH = swapTwoBytes(telemetryData->soh) * 100;
+		
+		
+//		updateRemainCap();
+	}
+	else if(cycleFrameNumber == 0x4A44)
+	{
+		u16 battWarn = 0;
+		u8 vCellNum = 0, tCellNum =0;
+		u8 index = 3 + 16 + 1 + 4 + 6;	//电压事件代码
+		
+		u8 volEventCode = hexFrame[index];	//电压事件代码
+		
+		if((volEventCode & 0x01) == 1 || ((volEventCode >> 1) & 0x01) == 1)
+		{
+			battWarn |= (1 << 0);	//单体过压告警  单体过压保护
+		}
+		else if(((volEventCode >> 2) & 0x01) == 1 || ((volEventCode >> 3) & 0x01) == 1)
+		{
+			battWarn |= (1 << 1);	//单体欠压告警/保护
+		}
+		else if(((volEventCode >> 4) & 0x01) == 1 || ((volEventCode >> 5) & 0x01) == 1)
+		{
+			battWarn |= (1 << 2);	//总体过压告警/保护
+		}
+		else if(((volEventCode >> 6) & 0x01) == 1 || ((volEventCode >> 7) & 0x01) == 1)
+		{
+			battWarn |= (1 << 3);	//总体欠压告警/保护
+		}
+		
+		u16 tmpEventCode = hexFrame[index + 1];	//温度事件代码
+		
+		if((tmpEventCode & 0x01) == 1 || ((tmpEventCode >> 1) & 0x01) == 1)
+		{
+			battWarn |= (1 << 6);	//电池充过温告警
+		}
+		else if(((tmpEventCode >> 2) & 0x01) == 1  || ((tmpEventCode >> 3) & 0x01) == 1)
+		{
+			battWarn |= (1 << 7);	//电池充欠温告警
+		}
+		else if(((tmpEventCode >> 4) & 0x01) == 1 || ((tmpEventCode >> 5) & 0x01) == 1)
+		{
+			battWarn |= (1 << 13);	//放电过温告警
+		}
+		else if(((tmpEventCode >> 6) & 0x01) == 1 || (((tmpEventCode >> 7) & 0x01) == 1))
+		{
+			battWarn |= (1 << 14);	//放电低温告警
+		}
+		else if(((tmpEventCode >> 8) & 0x01) == 1 || ((tmpEventCode >> 9) & 0x01) == 1)
+		{
+			battWarn |= (1 << 8);	//环境高温告警
+		}
+		else if(((tmpEventCode >> 10) & 0x01) == 1 || ((tmpEventCode >> 11) & 0x01) == 1)
+		{
+			battWarn |= (1 << 9);	//环境低温告警
+		}
+		
+		 
+
+		
+		u8 currentEventCode = hexFrame[index + 3];	//电流事件代码
+		
+		if((currentEventCode & 0x01) == 1 || ((currentEventCode >> 1) & 0x01) == 1)
+		{
+			battWarn |= (1 << 4);	//充过流告警
+		}
+		else if(((currentEventCode >> 2) & 0x01) == 1 || ((currentEventCode >> 3) & 0x01) == 1 || ((currentEventCode >> 4) & 0x01) == 1)
+		{
+			battWarn |= (1 << 5);	//放过流告警
+		}
+		else if(((currentEventCode >> 5) & 0x01) == 1)
+		{
+			battWarn |= (1 << 15);	//短路保护
+		}
+		
+//		u8 mosTmpAlarmState = hexFrame[index - 5];	//MOS温度告警状态
+//		
+//		if(mosTmpAlarmState == HIGH_ALARM)
+//		{
+//			battWarn |= (1 << 10);	//MOS过温告警
+//		}
+		
+		u8 socAlarmState = hexFrame[index + 4];   //荷电状态（SOC）告警
+		  
+		if(socAlarmState == 1)
+		{
+			battWarn |= (1 << 11);	//SOC告警
+		}
+		
+		u8 fetEventCode = hexFrame[index + 5];	//读取充放电MOS状态
+		
+		if(((fetEventCode >> 1) & 0x01) == 1)
+		{
+			AD_Quan_Data[address - 1].MOS_Charg = 1;
+		}
+		else
+		{
+			AD_Quan_Data[address - 1].MOS_Charg = 0x55;
+		}
+		
+		if((fetEventCode & 0x01) == 1)
+		{
+			AD_Quan_Data[address - 1].MOS_DisCharg = 1;
+		}
+		else
+		{
+			AD_Quan_Data[address - 1].MOS_DisCharg = 0x55;
+		}
+		
+		u8 sysStatusCode = hexFrame[index + 6];
+		
+		//待机
+		if((sysStatusCode & 0x01) == 0 && ((sysStatusCode & 0x02) == 0))
+			AD_Quan_Data[address - 1].B_Status = 3;
+		
+		//直通放电
+		if((sysStatusCode & 0x01) != 0 && ((sysStatusCode & 0x02) == 0))
+			AD_Quan_Data[address - 1].B_Status =2;
+		
+		//直通充电
+		if((sysStatusCode & 0x01) == 0 && ((sysStatusCode & 0x02) != 0))
+			AD_Quan_Data[address - 1].B_Status = 1;
+		
+		AD_Quan_Data[address - 1].BattWarning = battWarn;
+		
+	}
+	else if(cycleFrameNumber == 0x4A47)
+	{
+//		u8 index = 1 + 2*7 + 1 + 2*12 + 2*27 + 2*13;
+//		u16 chargeClrValue = hexFrame[index] << 8;
+//		chargeClrValue |= hexFrame[index + 1];   //充电限流
+	}
+	
+}
+
+void *DuleWithDataBatteryCommon(u8 *recData,u16 *dataLength)
+{
+	u16 dataLen = *dataLength;
+	
+	if(dataLen < 1)
+		return NULL;
+	
+	//校验帧头 帧尾
+	if (recData[0] != BATTCOMM_SOI || recData[dataLen - 1] != BATTCOMM_EOI)  
+		return NULL;
+
+	// 解析基本字段
+    u8 version = AsciiToByte(recData[1], recData[2]);
+    u8 address = AsciiToByte(recData[3], recData[4]);
+    u8 rtn = AsciiToByte(recData[7], recData[8]);
+    
+    // 校验版本、地址和RTN
+    if (version != BATTCOMM_VER || 
+        address < BATTERY_START_ADDR || 
+        address > BATT_MAX_NUM ||
+        rtn != 0) {
+        return NULL;
+    }
+	
+	u16 recCRC = AsciiToByte(recData[dataLen - 3], recData[dataLen - 2]);
+	recCRC |= AsciiToByte(recData[dataLen - 5], recData[dataLen - 4]) << 8;
+		
+	u16 calCRC = CalChecksum(&recData[1],dataLen - 6);
+	
+	if(recCRC != calCRC)
+		return NULL;
+
+	//获取数据长度
+	u16 tmpLen = (AsciiToByte(recData[9], recData[10]) << 8) | AsciiToByte(recData[11], recData[12]);
+	tmpLen &= 0x0FFF; 
+	
+	//将ASCII码数据长度转为HEX数据长度
+	u16 hexDataLength = 0;
+	u8 hexFrame[SINGLE_HEX_FRAME_LENGTH] = {0};
+	
+	//将数据段转为HEX
+	AsciiFrameToHex(&recData[13], tmpLen, hexFrame, SINGLE_HEX_FRAME_LENGTH, &hexDataLength);
+	
+	BattOnlineFLAG|=1<<address;//在线标志
+	OnlineLiBattCounter[address-1]= BATT_ONLINE_DELAT;
+	parseBatteryData(cycleFrameNumber, address, hexFrame, hexDataLength);
+	
+	cycleFrameNumber = 0;
+}
+

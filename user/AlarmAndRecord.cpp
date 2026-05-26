@@ -209,7 +209,7 @@ void ledFlash(u8 ledflsah)
 	}
 }
 
-extern u32 OnlineLiBatt;
+//extern u32 OnlineLiBatt;
 extern u8 rectPhase;
 void OnTickAlarm(void)
 {
